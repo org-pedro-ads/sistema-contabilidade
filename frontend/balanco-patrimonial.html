@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sistema de Contabilidade - Balanço Patrimonial</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    @media print {
+      .no-print { display: none !important; }
+      body { background: #fff; }
+      .print-flat { box-shadow: none !important; border: 1px solid #e2e8f0; }
+    }
+  </style>
+</head>
+<body class="bg-slate-100 min-h-screen text-slate-800">
+  <div class="max-w-7xl mx-auto p-6">
+
+    <!-- Cabeçalho -->
+    <header class="bg-white shadow rounded-lg p-6 mb-6 flex flex-col gap-5 print-flat">
+      <div class="flex flex-col md:flex-row justify-between items-center gap-4">
+        <div>
+          <h1 class="text-2xl font-bold text-blue-600">Sistema de Contabilidade</h1>
+          <p class="text-sm text-slate-500">Balanço Patrimonial — posição em uma data</p>
+        </div>
+
+        <div class="flex items-center gap-3 flex-wrap justify-center">
+          <div class="bg-blue-50 border border-blue-200 px-4 py-2 rounded-lg text-right">
+            <span class="block text-xs text-slate-500 uppercase tracking-wider font-semibold">Empresa Ativa</span>
+            <span id="nome-empresa-ativa" class="font-bold text-blue-700">Nenhuma selecionada</span>
+          </div>
+          <a href="index.html" class="bg-slate-200 hover:bg-slate-300 text-slate-700 px-4 py-2 rounded-lg text-sm font-medium transition no-print">
+            Voltar às Empresas
+          </a>
+        </div>
+      </div>
+
+      <!-- Navegação -->
+      <div class="no-print">
+        <div>
+          <h2 class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">Cadastros e Configurações</h2>
+          <div class="flex flex-wrap gap-2">
+            <a href="plano-contas.html" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition">Plano de Contas</a>
+            <a href="saldos-iniciais.html" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition">Saldos Iniciais</a>
+            <a href="produtos.html" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition">Produtos</a>
+            <a href="ativos.html" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition">Ativos</a>
+          </div>
+        </div>
+
+        <div class="mt-4">
+          <h2 class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">Operações Contábeis e Empresariais</h2>
+          <div class="flex flex-wrap gap-2">
+            <a href="lancamentos.html" class="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition">Novo Lançamento</a>
+            <a href="estoque.html" class="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition">Controle de Estoque</a>
+            <a href="compras.html" class="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition">Compras</a>
+            <a href="vendas.html" class="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition">Vendas</a>
+            <a href="depreciacao.html" class="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition">Depreciação</a>
+          </div>
+        </div>
+
+        <div class="mt-4">
+          <h2 class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">Livros Contábeis</h2>
+          <div class="flex flex-wrap gap-2">
+            <a href="livro-diario.html" class="bg-violet-600 hover:bg-violet-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition">Livro Diário</a>
+            <a href="livro-razao.html" class="bg-violet-600 hover:bg-violet-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition">Livro Razão</a>
+            <a href="balancete.html" class="bg-violet-600 hover:bg-violet-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition">Balancete</a>
+          </div>
+        </div>
+
+        <div class="mt-4">
+          <h2 class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">Demonstrativos Contábeis</h2>
+          <div class="flex flex-wrap gap-2">
+            <a href="balanco-patrimonial.html" class="bg-emerald-700 text-white px-4 py-2 rounded-lg text-sm font-medium ring-2 ring-emerald-300">Balanço Patrimonial</a>
+            <a href="dre.html" class="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition">DRE</a>
+            <a href="dfc.html" class="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition">DFC</a>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Filtros -->
+    <section class="bg-white shadow rounded-lg p-6 mb-6 no-print">
+      <h2 class="text-lg font-semibold mb-4 text-slate-700">Data de Referência</h2>
+      <form id="form-filtros" class="grid grid-cols-1 sm:grid-cols-4 gap-4 items-end">
+        <div>
+          <label for="data-referencia" class="block text-sm font-medium text-slate-600 mb-1">Data</label>
+          <input type="date" id="data-referencia" class="w-full border border-slate-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500">
+        </div>
+        <div class="flex gap-2 sm:col-span-3">
+          <button type="submit" class="bg-emerald-600 hover:bg-emerald-700 text-white font-medium px-5 py-2 rounded-lg transition">Gerar Balanço</button>
+          <button type="button" onclick="usarHoje()" class="bg-slate-200 hover:bg-slate-300 text-slate-700 font-medium px-4 py-2 rounded-lg transition">Hoje</button>
+          <button type="button" onclick="window.print()" class="bg-slate-200 hover:bg-slate-300 text-slate-700 font-medium px-4 py-2 rounded-lg transition">Imprimir</button>
+        </div>
+      </form>
+    </section>
+
+    <!-- Resumo -->
+    <section id="resumo" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6"></section>
+
+    <!-- Alertas -->
+    <section id="alertas" class="mb-6 space-y-2"></section>
+
+    <!-- Demonstrativo -->
+    <main id="conteudo" class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <section class="bg-white shadow rounded-lg overflow-hidden print-flat">
+        <header class="p-4 border-b border-slate-200 flex justify-between items-center bg-slate-50">
+          <h2 class="text-lg font-semibold text-slate-700">Ativo</h2>
+          <span id="total-ativo" class="font-mono font-bold text-slate-700">R$ 0,00</span>
+        </header>
+        <div id="ativo-grupos">
+          <p class="p-6 text-center text-slate-400">Gere o relatório para visualizar o Ativo.</p>
+        </div>
+      </section>
+
+      <section class="bg-white shadow rounded-lg overflow-hidden print-flat">
+        <header class="p-4 border-b border-slate-200 flex justify-between items-center bg-slate-50">
+          <h2 class="text-lg font-semibold text-slate-700">Passivo e Patrimônio Líquido</h2>
+          <span id="total-passivo-pl" class="font-mono font-bold text-slate-700">R$ 0,00</span>
+        </header>
+        <div id="passivo-grupos">
+          <p class="p-6 text-center text-slate-400">Gere o relatório para visualizar o Passivo.</p>
+        </div>
+        <div id="pl-conteudo" class="border-t-2 border-slate-200"></div>
+      </section>
+    </main>
+
+    <footer id="rodape" class="mt-6 text-xs text-slate-500 text-center"></footer>
+  </div>
+
+  <script>
+    const API_BASE = 'http://localhost:3000/api/v1';
+    const moeda = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
+    let empresaAtiva = null;
+
+    function escaparHtml(valor) {
+      return String(valor == null ? '' : valor).replace(/[&<>"']/g, (caractere) => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      })[caractere]);
+    }
+
+    function doisDigitos(valor) {
+      return String(valor).padStart(2, '0');
+    }
+
+    function hojeISO() {
+      const agora = new Date();
+      return `${agora.getFullYear()}-${doisDigitos(agora.getMonth() + 1)}-${doisDigitos(agora.getDate())}`;
+    }
+
+    function formatarData(iso) {
+      if (!iso) return '-';
+      const [ano, mes, dia] = iso.split('-');
+      return `${dia}/${mes}/${ano}`;
+    }
+
+    function usarHoje() {
+      document.getElementById('data-referencia').value = hojeISO();
+      gerarBalanco();
+    }
+
+    function carregarEmpresaAtiva() {
+      const salva = localStorage.getItem('empresa_ativa');
+      if (!salva) {
+        document.getElementById('nome-empresa-ativa').textContent = 'Nenhuma selecionada';
+        document.getElementById('conteudo').innerHTML = `
+          <div class="lg:col-span-2 bg-white shadow rounded-lg p-8 text-center text-amber-600 font-medium">
+            Selecione uma empresa na tela inicial para gerar o Balanço Patrimonial.
+          </div>`;
+        return false;
+      }
+
+      try {
+        empresaAtiva = JSON.parse(salva);
+      } catch (erro) {
+        localStorage.removeItem('empresa_ativa');
+        return false;
+      }
+
+      document.getElementById('nome-empresa-ativa').textContent = empresaAtiva.nome || `Empresa ${empresaAtiva.id}`;
+      return true;
+    }
+
+    function renderizarResumo(totais) {
+      const situacaoOk = totais.fecha;
+      document.getElementById('resumo').innerHTML = `
+        <article class="bg-white shadow rounded-lg p-4 border-l-4 border-blue-500">
+          <span class="block text-xs font-semibold text-slate-500 uppercase tracking-wider">Ativo Total</span>
+          <span class="block text-xl font-bold text-blue-700 font-mono">${moeda.format(totais.ativo)}</span>
+        </article>
+        <article class="bg-white shadow rounded-lg p-4 border-l-4 border-amber-500">
+          <span class="block text-xs font-semibold text-slate-500 uppercase tracking-wider">Passivo Total</span>
+          <span class="block text-xl font-bold text-amber-700 font-mono">${moeda.format(totais.passivo)}</span>
+        </article>
+        <article class="bg-white shadow rounded-lg p-4 border-l-4 border-emerald-500">
+          <span class="block text-xs font-semibold text-slate-500 uppercase tracking-wider">Patrimônio Líquido</span>
+          <span class="block text-xl font-bold text-emerald-700 font-mono">${moeda.format(totais.patrimonio_liquido)}</span>
+        </article>
+        <article class="bg-white shadow rounded-lg p-4 border-l-4 ${situacaoOk ? 'border-emerald-500' : 'border-red-500'}">
+          <span class="block text-xs font-semibold text-slate-500 uppercase tracking-wider">Situação</span>
+          <span class="block text-lg font-bold ${situacaoOk ? 'text-emerald-700' : 'text-red-700'}">
+            ${situacaoOk ? 'Balanço fecha' : 'Divergência'}
+          </span>
+          <span class="block text-xs text-slate-500 font-mono">Diferença: ${moeda.format(totais.diferenca)}</span>
+        </article>`;
+    }
+
+    function renderizarGrupos(grupos) {
+      if (!grupos || grupos.length === 0) {
+        return `<p class="p-6 text-center text-slate-400">Nenhuma conta com saldo.</p>`;
+      }
+
+      return grupos.map((grupo) => `
+        <div class="border-b border-slate-100 last:border-0">
+          <div class="flex justify-between items-center bg-slate-50 px-4 py-2">
+            <span class="text-xs font-bold uppercase tracking-wider text-slate-600">${escaparHtml(grupo.subtipo)}</span>
+            <span class="font-mono text-sm font-semibold text-slate-700">${moeda.format(grupo.total)}</span>
+          </div>
+          ${grupo.contas.map((conta) => `
+            <div class="flex justify-between px-4 py-2 text-sm border-t border-slate-50">
+              <span><span class="font-mono text-slate-500 mr-2">${escaparHtml(conta.codigo)}</span>${escaparHtml(conta.nome)}</span>
+              <span class="font-mono ${conta.saldo < 0 ? 'text-red-600' : 'text-slate-700'}">${moeda.format(conta.saldo)}</span>
+            </div>`).join('')}
+        </div>`).join('');
+    }
+
+    function renderizarPatrimonioLiquido(pl) {
+      const contas = pl.contas.length > 0
+        ? pl.contas.map((conta) => `
+            <div class="flex justify-between px-4 py-2 text-sm border-t border-slate-50">
+              <span><span class="font-mono text-slate-500 mr-2">${escaparHtml(conta.codigo)}</span>${escaparHtml(conta.nome)}</span>
+              <span class="font-mono">${moeda.format(conta.saldo)}</span>
+            </div>`).join('')
+        : '<p class="px-4 py-2 text-sm text-slate-400">Nenhuma conta de PL com saldo.</p>';
+
+      return `
+        <div class="flex justify-between items-center bg-emerald-50 px-4 py-2 border-t border-emerald-100">
+          <span class="text-xs font-bold uppercase tracking-wider text-emerald-700">Patrimônio Líquido</span>
+          <span class="font-mono text-sm font-semibold text-emerald-800">${moeda.format(pl.total)}</span>
+        </div>
+        ${contas}
+        <div class="flex justify-between px-4 py-2 text-sm border-t border-slate-100 bg-emerald-50/50">
+          <span class="font-medium text-slate-700">Resultado do Exercício</span>
+          <span class="font-mono ${pl.resultado_exercicio.valor < 0 ? 'text-red-600' : 'text-emerald-700'}">${moeda.format(pl.resultado_exercicio.valor)}</span>
+        </div>
+        <div class="flex justify-between px-4 py-3 bg-slate-100 border-t-2 border-slate-300">
+          <span class="font-bold text-slate-800">Passivo + PL</span>
+          <span id="total-passivo-pl-rodape" class="font-mono font-bold text-slate-800"></span>
+        </div>`;
+    }
+
+    function renderizarAlertas(alertas) {
+      const container = document.getElementById('alertas');
+      if (!alertas || alertas.length === 0) {
+        container.innerHTML = '';
+        return;
+      }
+
+      const estilos = {
+        info: 'bg-blue-50 border-blue-200 text-blue-800',
+        aviso: 'bg-amber-50 border-amber-200 text-amber-800',
+        inconsistencia: 'bg-red-50 border-red-200 text-red-800'
+      };
+
+      container.innerHTML = alertas.map((alerta) => `
+        <div class="border rounded-lg px-4 py-3 text-sm ${estilos[alerta.tipo] || estilos.info}">
+          ${escaparHtml(alerta.mensagem)}
+        </div>`).join('');
+    }
+
+    function renderizarRelatorio(relatorio) {
+      renderizarResumo(relatorio.totais);
+      renderizarAlertas(relatorio.alertas);
+
+      document.getElementById('total-ativo').textContent = moeda.format(relatorio.ativo.total);
+      document.getElementById('total-passivo-pl').textContent = moeda.format(relatorio.totais.passivo_mais_pl);
+      document.getElementById('ativo-grupos').innerHTML = renderizarGrupos(relatorio.ativo.grupos);
+      document.getElementById('passivo-grupos').innerHTML = renderizarGrupos(relatorio.passivo.grupos);
+      document.getElementById('pl-conteudo').innerHTML = renderizarPatrimonioLiquido(relatorio.patrimonio_liquido);
+
+      const rodapeTotal = document.getElementById('total-passivo-pl-rodape');
+      if (rodapeTotal) rodapeTotal.textContent = moeda.format(relatorio.totais.passivo_mais_pl);
+
+      document.getElementById('rodape').textContent =
+        `Posição em ${formatarData(relatorio.data_referencia)} — valores em reais.`;
+    }
+
+    function renderizarErro(mensagem) {
+      document.getElementById('alertas').innerHTML = `
+        <div class="border rounded-lg px-4 py-3 text-sm bg-red-50 border-red-200 text-red-800">${escaparHtml(mensagem)}</div>`;
+      document.getElementById('resumo').innerHTML = '';
+    }
+
+    async function gerarBalanco() {
+      if (!carregarEmpresaAtiva()) return;
+
+      const data = document.getElementById('data-referencia').value;
+      if (!data) {
+        renderizarErro('Informe a data de referência.');
+        return;
+      }
+
+      try {
+        const resposta = await fetch(`${API_BASE}/empresas/${empresaAtiva.id}/relatorios/balanco?data=${encodeURIComponent(data)}`);
+        const dados = await resposta.json();
+
+        if (!resposta.ok) throw new Error(dados.error || 'Erro ao gerar Balanço Patrimonial.');
+
+        renderizarRelatorio(dados);
+      } catch (erro) {
+        console.error(erro);
+        renderizarErro(erro.message);
+      }
+    }
+
+    document.getElementById('form-filtros').addEventListener('submit', (evento) => {
+      evento.preventDefault();
+      gerarBalanco();
+    });
+
+    document.getElementById('data-referencia').value = hojeISO();
+    gerarBalanco();
+  </script>
+</body>
+</html>
