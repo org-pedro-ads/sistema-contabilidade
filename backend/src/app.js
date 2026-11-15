@@ -10,6 +10,9 @@ const app = express();
 
 app.use(cors());
 app.use(express.json());
+app.use(express.static('public'));
+const path = require('path');
+app.use(express.static(path.join(__dirname, '../')));
 
 // Rota de Teste de Conexão com o Banco de Dados
 app.get('/api/v1/health', async (req, res) => {

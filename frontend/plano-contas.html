@@ -73,8 +73,8 @@
 
       <div class="flex flex-wrap gap-2">
         <a href="lancamentos.html"
-          class="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition">
-          Novo Lançamento
+          class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition shadow-sm">
+          Lançamentos
         </a>
 
         <a href="estoque.html"
@@ -273,15 +273,31 @@
     }
 
     function carregarEmpresaAtiva() {
-      const salva = localStorage.getItem('empresa_ativa');
-      if (!salva) {
+      try {
+        const salva = localStorage.getItem('empresa_ativa');
+        if (!salva || salva === 'undefined' || salva === 'null') {
+          throw new Error('Nenhuma empresa encontrada no armazenamento.');
+        }
+        
+        empresaAtiva = JSON.parse(salva);
+        
+        if (!empresaAtiva || !empresaAtiva.id) {
+          throw new Error('Estrutura da empresa inválida.');
+        }
+
+        document.getElementById('nome-empresa-ativa').textContent = empresaAtiva.nome;
+        return true;
+      } catch (e) {
+        console.warn('Aviso de empresa ativa:', e.message);
         document.getElementById('nome-empresa-ativa').textContent = 'Nenhuma selecionada';
-        document.getElementById('tabela-contas').innerHTML = `<tr><td colspan="7" class="p-6 text-center text-amber-600 font-medium">Por favor, selecione uma empresa na tela inicial primeiro.</td></tr>`;
+        document.getElementById('tabela-contas').innerHTML = `
+          <tr>
+            <td colspan="7" class="p-6 text-center text-amber-600 font-medium">
+              Por favor, volte na <a href="index.html" class="underline text-blue-600 font-bold">Tela Inicial</a> e clique em "Selecionar" na empresa desejada.
+            </td>
+          </tr>`;
         return false;
       }
-      empresaAtiva = JSON.parse(salva);
-      document.getElementById('nome-empresa-ativa').textContent = empresaAtiva.nome;
-      return true;
     }
 
     async function listarContas() {

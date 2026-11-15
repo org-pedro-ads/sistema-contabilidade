@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sistema de Contabilidade - Novo Lançamento</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-100 min-h-screen text-slate-800">
+  <div class="max-w-7xl mx-auto p-6 space-y-6">
+    
+    <!-- Cabeçalho -->
+    <header class="bg-white shadow rounded-lg p-6 flex flex-col md:flex-row justify-between items-center gap-4">
+      <div>
+        <h1 class="text-2xl font-bold text-blue-600">Lançamentos Contábeis</h1>
+        <p class="text-sm text-slate-500">Registro de operações financeiras com partidas dobradas</p>
+      </div>
+      <div class="flex items-center gap-4">
+        <div class="bg-blue-50 border border-blue-200 px-4 py-2 rounded-lg text-right">
+          <span class="block text-xs text-slate-500 uppercase tracking-wider font-semibold">Empresa Ativa</span>
+          <span id="nome-empresa-ativa" class="font-bold text-blue-700">Nenhuma selecionada</span>
+        </div>
+        <a href="livro-diario.html" class="bg-slate-200 hover:bg-slate-300 text-slate-700 px-4 py-2 rounded-lg text-sm font-medium transition">Ver Livro Diário</a>
+      </div>
+    </header>
+
+    <!-- Formulário de Novo Lançamento -->
+    <section class="bg-white shadow rounded-lg p-6">
+      <h2 class="text-lg font-semibold mb-4 text-slate-700 border-b pb-2">Novo Lançamento</h2>
+      
+      <form id="form-lancamento" class="space-y-6">
+        <!-- Dados Gerais -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-sm font-medium text-slate-600 mb-1">Data do Lançamento *</label>
+            <input type="date" id="data-lancamento" required class="w-full border border-slate-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500">
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-slate-600 mb-1">Histórico / Descrição *</label>
+            <input type="text" id="historico" required placeholder="Ex: Pagamento de despesas administrativas" class="w-full border border-slate-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500">
+          </div>
+        </div>
+
+        <!-- Partidas Contábeis -->
+        <div>
+          <div class="flex justify-between items-center mb-2">
+            <label class="block text-sm font-semibold text-slate-700">Partidas Contábeis (Débitos e Créditos) *</label>
+            <button type="button" onclick="adicionarLinhaPartida()" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs px-3 py-1.5 rounded-lg font-medium transition">
+              + Adicionar Partida
+            </button>
+          </div>
+
+          <div class="border border-slate-200 rounded-lg overflow-hidden">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-600 uppercase tracking-wider">
+                  <th class="p-3">Conta Contábil</th>
+                  <th class="p-3 w-36 text-center">Natureza</th>
+                  <th class="p-3 w-40 text-right">Valor (R$)</th>
+                  <th class="p-3 w-16 text-center">Ação</th>
+                </tr>
+              </thead>
+              <tbody id="tabela-partidas" class="divide-y divide-slate-100 text-sm">
+                <!-- Linhas injetadas via JavaScript -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Resumo e Indicadores em Tempo Real -->
+        <div class="bg-slate-50 border border-slate-200 rounded-lg p-4 grid grid-cols-1 sm:grid-cols-4 gap-4 text-center items-center">
+          <div>
+            <span class="block text-xs text-slate-500 uppercase font-semibold">Total Débitos</span>
+            <span id="resumo-debitos" class="text-lg font-mono font-bold text-slate-700">R$ 0,00</span>
+          </div>
+          <div>
+            <span class="block text-xs text-slate-500 uppercase font-semibold">Total Créditos</span>
+            <span id="resumo-creditos" class="text-lg font-mono font-bold text-slate-700">R$ 0,00</span>
+          </div>
+          <div>
+            <span class="block text-xs text-slate-500 uppercase font-semibold">Diferença</span>
+            <span id="resumo-diferenca" class="text-lg font-mono font-bold text-amber-600">R$ 0,00</span>
+          </div>
+          <div>
+            <span class="block text-xs text-slate-500 uppercase font-semibold">Situação</span>
+            <span id="resumo-status" class="inline-block px-3 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800">Aguardando dados</span>
+          </div>
+        </div>
+
+        <div id="mensagem-retorno" class="text-sm font-medium text-center"></div>
+
+        <!-- Ações -->
+        <div class="flex justify-end gap-3">
+          <button type="button" onclick="limparFormulario()" class="bg-slate-200 hover:bg-slate-300 text-slate-700 px-5 py-2 rounded-lg text-sm font-medium transition">Limpar</button>
+          <button type="submit" id="btn-salvar" class="bg-blue-600 hover:bg-blue-700 text-white px-6 py-2 rounded-lg text-sm font-medium transition shadow-sm">Salvar Lançamento</button>
+        </div>
+      </form>
+    </section>
+
+    <!-- Histórico de Lançamentos Recentes -->
+    <section class="bg-white shadow rounded-lg p-6">
+      <h2 class="text-lg font-semibold mb-4 text-slate-700">Lançamentos Recentes da Empresa</h2>
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse">
+          <thead>
+            <tr class="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-600 uppercase tracking-wider">
+              <th class="p-3 w-16">ID</th>
+              <th class="p-3 w-28">Data</th>
+              <th class="p-3">Histórico</th>
+              <th class="p-3 text-right w-36">Valor Total</th>
+              <th class="p-3 text-center w-28">Ações</th>
+            </tr>
+          </thead>
+          <tbody id="tabela-historico" class="divide-y divide-slate-100 text-sm">
+            <tr>
+              <td colspan="5" class="p-4 text-center text-slate-400">Carregando histórico...</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    let empresaAtiva = null;
+    let contasDisponiveis = [];
+
+    function carregarEmpresaAtiva() {
+      const salva = localStorage.getItem('empresa_ativa');
+      if (!salva) {
+        document.getElementById('nome-empresa-ativa').textContent = 'Nenhuma selecionada';
+        alert('Por favor, selecione uma empresa na tela inicial primeiro.');
+        window.location.href = 'index.html';
+        return false;
+      }
+      empresaAtiva = JSON.parse(salva);
+      document.getElementById('nome-empresa-ativa').textContent = empresaAtiva.nome;
+      return true;
+    }
+
+    async function buscarContasAtivas() {
+      try {
+        const response = await fetch(`http://localhost:3000/api/v1/empresas/${empresaAtiva.id}/contas`);
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || 'Erro ao carregar contas.');
+        
+        // Filtra apenas contas ativas
+        contasDisponiveis = data.contas.filter(c => c.ativo);
+        if (contasDisponiveis.length === 0) {
+          alert('Esta empresa não possui contas ativas cadastradas. Carregue o plano padrão primeiro.');
+        }
+      } catch (error) {
+        console.error(error);
+        alert('Erro ao buscar plano de contas.');
+      }
+    }
+
+    function adicionarLinhaPartida(contaId = '', natureza = 'D', valor = '') {
+      const tbody = document.getElementById('tabela-partidas');
+      const tr = document.createElement('tr');
+      tr.className = 'linha-partida';
+
+      let optionsContas = '<option value="">Selecione a conta...</option>';
+      contasDisponiveis.forEach(c => {
+        const selected = c.id == contaId ? 'selected' : '';
+        optionsContas += `<option value="${c.id}" ${selected}>${c.codigo} - ${c.nome}</option>`;
+      });
+
+      tr.innerHTML = `
+        <td class="p-3">
+          <select class="conta-select w-full border border-slate-300 rounded-lg px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white" required>
+            ${optionsContas}
+          </select>
+        </td>
+        <td class="p-3">
+          <select class="natureza-select w-full border border-slate-300 rounded-lg px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white" onchange="calcularTotais()">
+            <option value="D" ${natureza === 'D' ? 'selected' : ''}>Débito</option>
+            <option value="C" ${natureza === 'C' ? 'selected' : ''}>Crédito</option>
+          </select>
+        </td>
+        <td class="p-3">
+          <input type="number" step="0.01" min="0.01" value="${valor}" placeholder="0,00" class="valor-input w-full border border-slate-300 rounded-lg px-3 py-1.5 text-right focus:outline-none focus:ring-2 focus:ring-blue-500" oninput="calcularTotais()" required>
+        </td>
+        <td class="p-3 text-center">
+          <button type="button" onclick="removerLinha(this)" class="text-red-500 hover:text-red-700 font-bold px-2 py-1 transition">✕</button>
+        </td>
+      `;
+      tbody.appendChild(tr);
+      calcularTotais();
+    }
+
+    function removerLinha(btn) {
+      const tbody = document.getElementById('tabela-partidas');
+      if (tbody.rows.length <= 1) {
+        alert('O lançamento deve conter pelo menos uma partida.');
+        return;
+      }
+      btn.closest('tr').remove();
+      calcularTotais();
+    }
+
+    function calcularTotais() {
+      let totalD = 0;
+      let totalC = 0;
+
+      const linhas = document.querySelectorAll('.linha-partida');
+      linhas.forEach(linha => {
+        const natureza = linha.querySelector('.natureza-select').value;
+        const valor = parseFloat(linha.querySelector('.valor-input').value) || 0;
+
+        if (natureza === 'D') totalD += valor;
+        if (natureza === 'C') totalC += valor;
+      });
+
+      const diferenca = Math.abs(totalD - totalC);
+
+      document.getElementById('resumo-debitos').textContent = `R$ ${totalD.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`;
+      document.getElementById('resumo-creditos').textContent = `R$ ${totalC.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`;
+      document.getElementById('resumo-diferenca').textContent = `R$ ${diferenca.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`;
+
+      const statusBadge = document.getElementById('resumo-status');
+      if (totalD > 0 && totalC > 0 && diferenca < 0.01) {
+        statusBadge.textContent = 'Equilibrado';
+        statusBadge.className = 'inline-block px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800';
+      } else {
+        statusBadge.textContent = 'Divergência';
+        statusBadge.className = 'inline-block px-3 py-1 rounded-full text-xs font-bold bg-red-100 text-red-800';
+      }
+    }
+
+    function limparFormulario() {
+      document.getElementById('form-lancamento').reset();
+      document.getElementById('tabela-partidas').innerHTML = '';
+      adicionarLinhaPartida();
+      adicionarLinhaPartida();
+      calcularTotais();
+    }
+
+    async function carregarHistorico() {
+      const tbody = document.getElementById('tabela-historico');
+      try {
+        const response = await fetch(`http://localhost:3000/api/v1/empresas/${empresaAtiva.id}/lancamentos`);
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || 'Erro ao carregar histórico.');
+
+        if (data.lancamentos.length === 0) {
+          tbody.innerHTML = `<tr><td colspan="5" class="p-4 text-center text-slate-400">Nenhum lançamento registrado.</td></tr>`;
+          return;
+        }
+
+        tbody.innerHTML = data.lancamentos.map(l => {
+          const dataF = new Date(l.data).toLocaleDateString('pt-BR', { timeZone: 'UTC' });
+          // Calcula o valor total somando os débitos
+          const totalVal = l.linhas.filter(x => x.tipo === 'D').reduce((acc, x) => acc + Number(x.valor), 0);
+
+          return `
+            <tr class="hover:bg-slate-50 transition border-b border-slate-100">
+              <td class="p-3 font-mono text-slate-500">#${l.id}</td>
+              <td class="p-3">${dataF}</td>
+              <td class="p-3 font-medium">${l.historico}</td>
+              <td class="p-3 text-right font-mono">R$ ${totalVal.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</td>
+              <td class="p-3 text-center">
+                <button onclick="excluirLancamento(${l.id})" class="text-red-600 hover:text-red-800 text-xs bg-red-50 px-2.5 py-1 rounded transition font-medium">Excluir</button>
+              </td>
+            </tr>
+          `;
+        }).join('');
+      } catch (error) {
+        console.error(error);
+        tbody.innerHTML = `<tr><td colspan="5" class="p-4 text-center text-red-500">Erro ao carregar histórico.</td></tr>`;
+      }
+    }
+
+    async function excluirLancamento(id) {
+      if (!confirm('Deseja realmente excluir (logicamente) este lançamento?')) return;
+      try {
+        const response = await fetch(`http://localhost:3000/api/v1/empresas/${empresaAtiva.id}/lancamentos/${id}`, {
+          method: 'DELETE'
+        });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || 'Erro ao excluir.');
+        
+        alert('Lançamento excluído com sucesso.');
+        carregarHistorico();
+      } catch (error) {
+        alert(error.message);
+      }
+    }
+
+    // Submissão do formulário
+    document.getElementById('form-lancamento').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const msgDiv = document.getElementById('mensagem-retorno');
+      
+      const data = document.getElementById('data-lancamento').value;
+      const historico = document.getElementById('historico').value;
+
+      const linhas = [];
+      const trs = document.querySelectorAll('.linha-partida');
+      trs.forEach(tr => {
+        linhas.push({
+          conta_id: tr.querySelector('.conta-select').value,
+          tipo: tr.querySelector('.natureza-select').value,
+          valor: parseFloat(tr.querySelector('.valor-input').value)
+        });
+      });
+
+      try {
+        const response = await fetch(`http://localhost:3000/api/v1/empresas/${empresaAtiva.id}/lancamentos`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ data, historico, linhas })
+        });
+
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error || 'Erro ao salvar lançamento.');
+
+        msgDiv.className = 'text-sm font-medium text-center text-emerald-600';
+        msgDiv.textContent = 'Lançamento salvo com sucesso!';
+        limparFormulario();
+        carregarHistorico();
+
+        setTimeout(() => { msgDiv.textContent = ''; }, 4000);
+      } catch (error) {
+        msgDiv.className = 'text-sm font-medium text-center text-red-600';
+        msgDiv.textContent = error.message;
+      }
+    });
+
+    // Inicialização
+    async function init() {
+      if (!carregarEmpresaAtiva()) return;
+      document.getElementById('data-lancamento').valueAsDate = new Date();
+      await buscarContasAtivas();
+      limparFormulario();
+      carregarHistorico();
+    }
+
+    init();
+  </script>
+</body>
+</html>

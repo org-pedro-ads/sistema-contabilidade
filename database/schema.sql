@@ -116,5 +116,40 @@ ALTER TABLE plano_contas ADD CONSTRAINT chk_tipo_conta CHECK (
     tipo IN ('Ativo', 'Passivo', 'Patrimônio Líquido', 'Despesa', 'Receita', 'Apuração do Resultado')
 );
 
+-- Tabela de Produtos por Empresa (Multi-tenant)
+CREATE TABLE IF NOT EXISTS produtos (
+    id SERIAL PRIMARY KEY,
+    empresa_id INT NOT NULL REFERENCES empresas(id) ON DELETE CASCADE,
+    codigo VARCHAR(50) NOT NULL,
+    nome VARCHAR(150) NOT NULL,
+    descricao TEXT,
+    unidade VARCHAR(20) NOT NULL DEFAULT 'unidade',
+    categoria VARCHAR(100),
+    custo_unitario NUMERIC(15, 4) NOT NULL DEFAULT 0.0000,
+    quantidade_disponivel NUMERIC(15, 4) NOT NULL DEFAULT 0.0000,
+    ativo BOOLEAN NOT NULL DEFAULT TRUE,
+    criado_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT uk_produto_codigo_empresa UNIQUE (empresa_id, codigo)
+);
+
+-- Tabela de Histórico de Movimentações de Estoque
+CREATE TABLE IF NOT EXISTS movimentacoes_estoque (
+    id SERIAL PRIMARY KEY,
+    empresa_id INT NOT NULL REFERENCES empresas(id) ON DELETE CASCADE,
+    produto_id INT NOT NULL REFERENCES produtos(id) ON DELETE CASCADE,
+    tipo VARCHAR(20) NOT NULL CHECK (tipo IN ('ENTRADA', 'SAIDA', 'AJUSTE')),
+    quantidade NUMERIC(15, 4) NOT NULL CHECK (quantidade > 0),
+    custo_unitario NUMERIC(15, 4) NOT NULL DEFAULT 0.0000,
+    custo_medio_momento NUMERIC(15, 4) NOT NULL DEFAULT 0.0000,
+    valor_total NUMERIC(15, 4) NOT NULL DEFAULT 0.0000,
+    origem VARCHAR(50) NOT NULL DEFAULT 'MANUAL', -- MANUAL, COMPRA, VENDA
+    referencia_origem_id INT, -- ID da compra/venda se houver
+    justificativa TEXT,
+    criado_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+-- Índices de performance e segurança
+CREATE INDEX IF NOT EXISTS idx_produtos_empresa ON produtos(empresa_id);
+CREATE INDEX IF NOT EXISTS idx_mov_estoque_empresa_produto ON movimentacoes_estoque(empresa_id, produto_id);
 CREATE INDEX IF NOT EXISTS idx_lancamentos_empresa_data ON lancamentos (empresa_id, data);
 CREATE INDEX IF NOT EXISTS idx_lancamento_linhas_conta ON lancamento_linhas (conta_id);
