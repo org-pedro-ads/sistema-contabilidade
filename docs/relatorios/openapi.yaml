@@ -1,0 +1,500 @@
+openapi: 3.0.3
+info:
+  title: Sistema de Contabilidade — Relatórios
+  version: 1.0.0
+  description: |
+    Contrato dos demonstrativos contábeis: Balanço Patrimonial, DRE e DFC.
+    Valores monetários são devolvidos em reais (número JSON, 2 casas decimais).
+    Datas usam o formato YYYY-MM-DD, sem fuso horário.
+servers:
+  - url: http://localhost:3000/api/v1
+
+tags:
+  - name: Relatórios
+    description: Demonstrativos contábeis somente leitura
+
+paths:
+  /empresas/{id}/relatorios/balanco:
+    get:
+      tags: [Relatórios]
+      summary: Balanço Patrimonial
+      description: Posição patrimonial acumulada até a data de referência.
+      operationId: obterBalancoPatrimonial
+      parameters:
+        - $ref: '#/components/parameters/EmpresaId'
+        - name: data
+          in: query
+          required: false
+          description: Data de referência. Padrão — data atual.
+          schema:
+            type: string
+            format: date
+            example: '2026-01-31'
+      responses:
+        '200':
+          description: Balanço gerado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Balanco'
+        '400':
+          $ref: '#/components/responses/Erro400'
+        '404':
+          $ref: '#/components/responses/Erro404'
+        '500':
+          $ref: '#/components/responses/Erro500'
+
+  /empresas/{id}/relatorios/dre:
+    get:
+      tags: [Relatórios]
+      summary: Demonstração do Resultado do Exercício
+      description: Resultado do período por competência, sem a carga de saldos iniciais.
+      operationId: obterDre
+      parameters:
+        - $ref: '#/components/parameters/EmpresaId'
+        - $ref: '#/components/parameters/DataInicial'
+        - $ref: '#/components/parameters/DataFinal'
+      responses:
+        '200':
+          description: DRE gerada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Dre'
+        '400':
+          $ref: '#/components/responses/Erro400'
+        '404':
+          $ref: '#/components/responses/Erro404'
+        '500':
+          $ref: '#/components/responses/Erro500'
+
+  /empresas/{id}/relatorios/dfc:
+    get:
+      tags: [Relatórios]
+      summary: Demonstração do Fluxo de Caixa (método direto)
+      description: |
+        Fluxos de caixa do período classificados em operacional, investimento e
+        financiamento, com conciliação entre o saldo calculado e o saldo contábil.
+      operationId: obterDfc
+      parameters:
+        - $ref: '#/components/parameters/EmpresaId'
+        - $ref: '#/components/parameters/DataInicial'
+        - $ref: '#/components/parameters/DataFinal'
+        - name: metodo
+          in: query
+          required: false
+          description: A v1 suporta apenas o método direto.
+          schema:
+            type: string
+            enum: [direto]
+            default: direto
+      responses:
+        '200':
+          description: DFC gerada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Dfc'
+        '400':
+          $ref: '#/components/responses/Erro400'
+        '404':
+          $ref: '#/components/responses/Erro404'
+        '500':
+          $ref: '#/components/responses/Erro500'
+
+components:
+  parameters:
+    EmpresaId:
+      name: id
+      in: path
+      required: true
+      description: Identificador da empresa.
+      schema:
+        type: integer
+        minimum: 1
+        example: 1
+
+    DataInicial:
+      name: data_inicial
+      in: query
+      required: false
+      description: Início do período (inclusivo). Padrão — primeiro dia do mês atual.
+      schema:
+        type: string
+        format: date
+        example: '2026-01-01'
+
+    DataFinal:
+      name: data_final
+      in: query
+      required: false
+      description: Fim do período (inclusivo). Padrão — data atual.
+      schema:
+        type: string
+        format: date
+        example: '2026-01-31'
+
+  responses:
+    Erro400:
+      description: Parâmetro inválido
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Erro'
+    Erro404:
+      description: Empresa não encontrada
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Erro'
+    Erro500:
+      description: Erro interno
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Erro'
+
+  schemas:
+    Erro:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: string
+          example: Empresa não encontrada.
+
+    Alerta:
+      type: object
+      required: [tipo, mensagem]
+      properties:
+        tipo:
+          type: string
+          enum: [info, aviso, inconsistencia]
+          description: Severidade do alerta.
+        mensagem:
+          type: string
+
+    ContaSaldo:
+      type: object
+      required: [codigo, nome, saldo]
+      properties:
+        codigo:
+          type: string
+          example: '1.0.1'
+        nome:
+          type: string
+          example: Caixa
+        saldo:
+          type: number
+          example: 11000.00
+
+    ContaValor:
+      type: object
+      required: [codigo, nome, valor]
+      properties:
+        codigo:
+          type: string
+          example: '6.0.1'
+        nome:
+          type: string
+          example: Receita de Vendas
+        valor:
+          type: number
+          description: Valor assinado como apresentado na DRE.
+          example: 5000.00
+
+    GrupoBalanco:
+      type: object
+      required: [subtipo, total, contas]
+      properties:
+        subtipo:
+          type: string
+          example: Circulante
+        total:
+          type: number
+          example: 11000.00
+        contas:
+          type: array
+          items:
+            $ref: '#/components/schemas/ContaSaldo'
+
+    GrupoPatrimonial:
+      type: object
+      required: [total, grupos]
+      properties:
+        total:
+          type: number
+          example: 14000.00
+        grupos:
+          type: array
+          items:
+            $ref: '#/components/schemas/GrupoBalanco'
+
+    PatrimonioLiquido:
+      type: object
+      required: [total, contas, resultado_exercicio]
+      properties:
+        total:
+          type: number
+          example: 14000.00
+        contas:
+          type: array
+          items:
+            $ref: '#/components/schemas/ContaSaldo'
+        resultado_exercicio:
+          type: object
+          required: [valor, origem]
+          properties:
+            valor:
+              type: number
+              example: 4000.00
+            origem:
+              type: string
+              example: Receitas − Despesas acumuladas e Apuração do Resultado
+
+    TotaisBalanco:
+      type: object
+      required:
+        [ativo, passivo, patrimonio_liquido, passivo_mais_pl, diferenca, fecha]
+      properties:
+        ativo:
+          type: number
+        passivo:
+          type: number
+        patrimonio_liquido:
+          type: number
+        passivo_mais_pl:
+          type: number
+        diferenca:
+          type: number
+        fecha:
+          type: boolean
+
+    Balanco:
+      type: object
+      required:
+        [empresa_id, data_referencia, ativo, passivo, patrimonio_liquido, totais, alertas]
+      properties:
+        empresa_id:
+          type: integer
+          example: 1
+        data_referencia:
+          type: string
+          format: date
+        ativo:
+          $ref: '#/components/schemas/GrupoPatrimonial'
+        passivo:
+          $ref: '#/components/schemas/GrupoPatrimonial'
+        patrimonio_liquido:
+          $ref: '#/components/schemas/PatrimonioLiquido'
+        totais:
+          $ref: '#/components/schemas/TotaisBalanco'
+        alertas:
+          type: array
+          items:
+            $ref: '#/components/schemas/Alerta'
+
+    LinhaDre:
+      type: object
+      required: [chave, descricao, valor, nivel, tipo, contas]
+      properties:
+        chave:
+          type: string
+          enum:
+            - receita_bruta
+            - custos
+            - lucro_bruto
+            - despesas_operacionais
+            - resultado_operacional
+            - despesas_financeiras
+            - receita_financeira
+            - outras_receitas
+            - outras_despesas
+            - resultado_antes_irpj
+            - irpj
+            - resultado_liquido
+        descricao:
+          type: string
+        valor:
+          type: number
+        nivel:
+          type: integer
+          enum: [0, 1]
+        tipo:
+          type: string
+          enum: [subtotal, total]
+        contas:
+          type: array
+          items:
+            $ref: '#/components/schemas/ContaValor'
+
+    TotaisDre:
+      type: object
+      required:
+        - receita_bruta
+        - custos
+        - lucro_bruto
+        - despesas_operacionais
+        - resultado_operacional
+        - despesas_financeiras
+        - receita_financeira
+        - outras_receitas
+        - outras_despesas
+        - resultado_antes_irpj
+        - irpj
+        - resultado_liquido
+      properties:
+        receita_bruta:
+          type: number
+        custos:
+          type: number
+        lucro_bruto:
+          type: number
+        despesas_operacionais:
+          type: number
+        resultado_operacional:
+          type: number
+        despesas_financeiras:
+          type: number
+        receita_financeira:
+          type: number
+        outras_receitas:
+          type: number
+        outras_despesas:
+          type: number
+        resultado_antes_irpj:
+          type: number
+        irpj:
+          type: number
+        resultado_liquido:
+          type: number
+
+    Dre:
+      type: object
+      required: [empresa_id, periodo, linhas, totais, alertas]
+      properties:
+        empresa_id:
+          type: integer
+          example: 1
+        periodo:
+          $ref: '#/components/schemas/Periodo'
+        linhas:
+          type: array
+          items:
+            $ref: '#/components/schemas/LinhaDre'
+        totais:
+          $ref: '#/components/schemas/TotaisDre'
+        alertas:
+          type: array
+          items:
+            $ref: '#/components/schemas/Alerta'
+
+    Periodo:
+      type: object
+      required: [data_inicial, data_final]
+      properties:
+        data_inicial:
+          type: string
+          format: date
+        data_final:
+          type: string
+          format: date
+
+    ItemDfc:
+      type: object
+      required: [descricao, conta_codigo, conta_nome, valor, natureza]
+      properties:
+        descricao:
+          type: string
+          example: Receita de Vendas
+        conta_codigo:
+          type: string
+          example: '6.0.1'
+        conta_nome:
+          type: string
+          example: Receita de Vendas
+        valor:
+          type: number
+          description: Positivo para entrada, negativo para saída.
+          example: 5000.00
+        natureza:
+          type: string
+          enum: [entrada, saida]
+
+    FluxoDfc:
+      type: object
+      required: [total, itens]
+      properties:
+        total:
+          type: number
+        itens:
+          type: array
+          items:
+            $ref: '#/components/schemas/ItemDfc'
+
+    FluxosDfc:
+      type: object
+      required: [operacional, investimento, financiamento]
+      properties:
+        operacional:
+          $ref: '#/components/schemas/FluxoDfc'
+        investimento:
+          $ref: '#/components/schemas/FluxoDfc'
+        financiamento:
+          $ref: '#/components/schemas/FluxoDfc'
+        nao_classificado:
+          $ref: '#/components/schemas/FluxoDfc'
+
+    Dfc:
+      type: object
+      required:
+        - empresa_id
+        - periodo
+        - metodo
+        - contas_caixa
+        - saldo_inicial_caixa
+        - fluxos
+        - fluxo_liquido
+        - saldo_final_calculado
+        - saldo_final_contabil
+        - conciliacao_ok
+        - transferencias_internas
+        - alertas
+      properties:
+        empresa_id:
+          type: integer
+          example: 1
+        periodo:
+          $ref: '#/components/schemas/Periodo'
+        metodo:
+          type: string
+          enum: [direto]
+        contas_caixa:
+          type: array
+          items:
+            type: string
+          example: ['1.0.1', '1.0.2']
+        saldo_inicial_caixa:
+          type: number
+          example: 10000.00
+        fluxos:
+          $ref: '#/components/schemas/FluxosDfc'
+        fluxo_liquido:
+          type: number
+          example: 1000.00
+        saldo_final_calculado:
+          type: number
+          example: 11000.00
+        saldo_final_contabil:
+          type: number
+          example: 11000.00
+        conciliacao_ok:
+          type: boolean
+          example: true
+        transferencias_internas:
+          type: integer
+          example: 0
+        alertas:
+          type: array
+          items:
+            $ref: '#/components/schemas/Alerta'

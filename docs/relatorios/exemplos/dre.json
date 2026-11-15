@@ -1,0 +1,116 @@
+{
+  "empresa_id": 1,
+  "periodo": {
+    "data_inicial": "2026-01-01",
+    "data_final": "2026-01-31"
+  },
+  "linhas": [
+    {
+      "chave": "receita_bruta",
+      "descricao": "Receita Bruta",
+      "valor": 5000,
+      "nivel": 1,
+      "tipo": "subtotal",
+      "contas": [
+        {
+          "codigo": "6.0.1",
+          "nome": "Receita de Vendas",
+          "valor": 5000
+        }
+      ]
+    },
+    {
+      "chave": "custos",
+      "descricao": "(−) Custos",
+      "valor": 0,
+      "nivel": 1,
+      "tipo": "subtotal",
+      "contas": []
+    },
+    {
+      "chave": "lucro_bruto",
+      "descricao": "= Lucro Bruto",
+      "valor": 5000,
+      "nivel": 0,
+      "tipo": "total",
+      "contas": []
+    },
+    {
+      "chave": "despesas_operacionais",
+      "descricao": "(−) Despesas Operacionais",
+      "valor": -1000,
+      "nivel": 1,
+      "tipo": "subtotal",
+      "contas": [
+        {
+          "codigo": "5.1.2",
+          "nome": "Despesa com Aluguel",
+          "valor": -1000
+        }
+      ]
+    },
+    {
+      "chave": "resultado_operacional",
+      "descricao": "= Resultado Operacional",
+      "valor": 4000,
+      "nivel": 0,
+      "tipo": "total",
+      "contas": []
+    },
+    {
+      "chave": "despesas_financeiras",
+      "descricao": "(−) Despesas Financeiras",
+      "valor": 0,
+      "nivel": 1,
+      "tipo": "subtotal",
+      "contas": []
+    },
+    {
+      "chave": "receita_financeira",
+      "descricao": "(+) Receitas Financeiras",
+      "valor": 0,
+      "nivel": 1,
+      "tipo": "subtotal",
+      "contas": []
+    },
+    {
+      "chave": "resultado_antes_irpj",
+      "descricao": "= Resultado antes do IRPJ e CSLL",
+      "valor": 4000,
+      "nivel": 0,
+      "tipo": "total",
+      "contas": []
+    },
+    {
+      "chave": "irpj",
+      "descricao": "(−) IRPJ e CSLL",
+      "valor": 0,
+      "nivel": 1,
+      "tipo": "subtotal",
+      "contas": []
+    },
+    {
+      "chave": "resultado_liquido",
+      "descricao": "= Resultado Líquido do Exercício",
+      "valor": 4000,
+      "nivel": 0,
+      "tipo": "total",
+      "contas": []
+    }
+  ],
+  "totais": {
+    "receita_bruta": 5000,
+    "custos": 0,
+    "lucro_bruto": 5000,
+    "despesas_operacionais": -1000,
+    "resultado_operacional": 4000,
+    "despesas_financeiras": 0,
+    "receita_financeira": 0,
+    "outras_receitas": 0,
+    "outras_despesas": 0,
+    "resultado_antes_irpj": 4000,
+    "irpj": 0,
+    "resultado_liquido": 4000
+  },
+  "alertas": []
+}

@@ -3,5 +3,8 @@ const router = express.Router({ mergeParams: true });
 const relatorioController = require('../controllers/relatorioController');
 
 router.get('/diario', relatorioController.obterLivroDiario);
+router.get('/balanco', relatorioController.obterBalancoPatrimonial);
+router.get('/dre', relatorioController.obterDre);
+router.get('/dfc', relatorioController.obterDfc);
 
 module.exports = router;

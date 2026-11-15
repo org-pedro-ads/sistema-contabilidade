@@ -1,0 +1,56 @@
+{
+  "empresa_id": 1,
+  "periodo": {
+    "data_inicial": "2026-01-01",
+    "data_final": "2026-01-31"
+  },
+  "metodo": "direto",
+  "contas_caixa": [
+    "1.0.1",
+    "1.0.2"
+  ],
+  "saldo_inicial_caixa": 10000,
+  "fluxos": {
+    "operacional": {
+      "total": 4000,
+      "itens": [
+        {
+          "descricao": "Despesa com Aluguel",
+          "conta_codigo": "5.1.2",
+          "conta_nome": "Despesa com Aluguel",
+          "valor": -1000,
+          "natureza": "saida"
+        },
+        {
+          "descricao": "Receita de Vendas",
+          "conta_codigo": "6.0.1",
+          "conta_nome": "Receita de Vendas",
+          "valor": 5000,
+          "natureza": "entrada"
+        }
+      ]
+    },
+    "investimento": {
+      "total": -3000,
+      "itens": [
+        {
+          "descricao": "Móveis e Utensílios",
+          "conta_codigo": "2.2.3",
+          "conta_nome": "Móveis e Utensílios",
+          "valor": -3000,
+          "natureza": "saida"
+        }
+      ]
+    },
+    "financiamento": {
+      "total": 0,
+      "itens": []
+    }
+  },
+  "fluxo_liquido": 1000,
+  "saldo_final_calculado": 11000,
+  "saldo_final_contabil": 11000,
+  "conciliacao_ok": true,
+  "transferencias_internas": 0,
+  "alertas": []
+}

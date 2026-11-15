@@ -1,0 +1,58 @@
+{
+  "empresa_id": 1,
+  "data_referencia": "2026-01-31",
+  "ativo": {
+    "total": 14000,
+    "grupos": [
+      {
+        "subtipo": "Circulante",
+        "total": 11000,
+        "contas": [
+          {
+            "codigo": "1.0.1",
+            "nome": "Caixa",
+            "saldo": 11000
+          }
+        ]
+      },
+      {
+        "subtipo": "Ativo Imobilizado",
+        "total": 3000,
+        "contas": [
+          {
+            "codigo": "2.2.3",
+            "nome": "Móveis e Utensílios",
+            "saldo": 3000
+          }
+        ]
+      }
+    ]
+  },
+  "passivo": {
+    "total": 0,
+    "grupos": []
+  },
+  "patrimonio_liquido": {
+    "total": 14000,
+    "contas": [
+      {
+        "codigo": "4.0.1",
+        "nome": "Capital Social",
+        "saldo": 10000
+      }
+    ],
+    "resultado_exercicio": {
+      "valor": 4000,
+      "origem": "Receitas − Despesas acumuladas e Apuração do Resultado"
+    }
+  },
+  "totais": {
+    "ativo": 14000,
+    "passivo": 0,
+    "patrimonio_liquido": 14000,
+    "passivo_mais_pl": 14000,
+    "diferenca": 0,
+    "fecha": true
+  },
+  "alertas": []
+}
