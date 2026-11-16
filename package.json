@@ -1,0 +1,21 @@
+{
+  "name": "sistema-contabilidade",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Sistema academico de contabilidade (backend Node.js/Express + frontend estatico)",
+  "workspaces": [
+    "backend"
+  ],
+  "scripts": {
+    "dev": "npm run dev --workspace backend",
+    "start": "npm run start --workspace backend",
+    "test": "npm test --workspace backend",
+    "test:relatorios": "npm run test:relatorios --workspace backend",
+    "test:livros": "npm run test:livros --workspace backend",
+    "db:check": "npm run db:check --workspace backend",
+    "frontend": "serve frontend -l 5500"
+  },
+  "devDependencies": {
+    "serve": "^14.2.4"
+  }
+}
