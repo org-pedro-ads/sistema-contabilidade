@@ -1,5 +1,7 @@
 -- Garante a criação limpa das tabelas respeitando as dependências estrangeiras
 DROP TABLE IF EXISTS auditoria_logs CASCADE;
+DROP TABLE IF EXISTS depreciacoes_ativos CASCADE;
+DROP TABLE IF EXISTS ativos CASCADE;
 DROP TABLE IF EXISTS venda_itens CASCADE;
 DROP TABLE IF EXISTS vendas CASCADE;
 DROP TABLE IF EXISTS compra_itens CASCADE;
@@ -153,9 +155,46 @@ CREATE TABLE IF NOT EXISTS movimentacoes_estoque (
 
 ALTER TABLE produtos ADD COLUMN IF NOT EXISTS descricao TEXT;
 
+-- Tabela de Ativos Imobilizados (bens registrados no Ativo)
+CREATE TABLE IF NOT EXISTS ativos (
+    id SERIAL PRIMARY KEY,
+    empresa_id INT NOT NULL REFERENCES empresas(id) ON DELETE CASCADE,
+    codigo VARCHAR(50) NOT NULL,
+    nome VARCHAR(150) NOT NULL,
+    descricao TEXT,
+    categoria VARCHAR(100),
+    data_aquisicao DATE NOT NULL,
+    valor_aquisicao NUMERIC(15, 2) NOT NULL DEFAULT 0.00 CHECK (valor_aquisicao >= 0),
+    valor_residual NUMERIC(15, 2) NOT NULL DEFAULT 0.00 CHECK (valor_residual >= 0),
+    vida_util_meses INT NOT NULL DEFAULT 60 CHECK (vida_util_meses > 0),
+    conta_ativo_id INT REFERENCES plano_contas(id),
+    conta_depreciacao_id INT REFERENCES plano_contas(id),
+    conta_despesa_id INT REFERENCES plano_contas(id),
+    status VARCHAR(20) NOT NULL DEFAULT 'EM_USO' CHECK (status IN ('EM_USO', 'BAIXADO')),
+    ativo BOOLEAN NOT NULL DEFAULT TRUE,
+    criado_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    atualizado_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT uk_ativo_codigo_empresa UNIQUE (empresa_id, codigo)
+);
+
+-- Histórico de depreciações contabilizadas por ativo
+CREATE TABLE IF NOT EXISTS depreciacoes_ativos (
+    id SERIAL PRIMARY KEY,
+    empresa_id INT NOT NULL REFERENCES empresas(id) ON DELETE CASCADE,
+    ativo_id INT NOT NULL REFERENCES ativos(id) ON DELETE CASCADE,
+    lancamento_id INT REFERENCES lancamentos(id),
+    competencia DATE NOT NULL,
+    valor_depreciacao NUMERIC(15, 2) NOT NULL CHECK (valor_depreciacao > 0),
+    valor_acumulado NUMERIC(15, 2) NOT NULL DEFAULT 0.00,
+    criado_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT uk_depreciacao_ativo_competencia UNIQUE (ativo_id, competencia)
+);
+
 -- Índices de performance e segurança
 CREATE INDEX IF NOT EXISTS idx_produtos_empresa ON produtos(empresa_id);
 CREATE INDEX IF NOT EXISTS idx_mov_estoque_empresa_produto ON movimentacoes_estoque(empresa_id, produto_id);
+CREATE INDEX IF NOT EXISTS idx_ativos_empresa ON ativos(empresa_id);
+CREATE INDEX IF NOT EXISTS idx_depreciacoes_ativos_empresa ON depreciacoes_ativos(empresa_id, ativo_id);
 CREATE INDEX IF NOT EXISTS idx_lancamentos_empresa_data ON lancamentos (empresa_id, data);
 CREATE INDEX IF NOT EXISTS idx_lancamentos_empresa_data_numero ON lancamentos (empresa_id, data, numero);
 CREATE INDEX IF NOT EXISTS idx_lancamento_linhas_conta ON lancamento_linhas (conta_id);

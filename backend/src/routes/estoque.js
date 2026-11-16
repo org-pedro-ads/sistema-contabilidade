@@ -336,4 +336,60 @@ router.patch('/produtos/:id/toggle-ativo', async (req, res) => {
     }
 });
 
+// 8. Excluir Produto
+// Remove definitivamente quando não há histórico; caso contrário, inativa para
+// preservar as movimentações e os relatórios já gerados.
+router.delete('/produtos/:id', async (req, res) => {
+    const { empresa_id, id } = req.params;
+
+    const client = await pool.connect();
+    try {
+        await client.query('BEGIN');
+
+        const produtoRes = await client.query(
+            'SELECT * FROM produtos WHERE id = $1 AND empresa_id = $2 FOR UPDATE',
+            [id, empresa_id]
+        );
+
+        if (produtoRes.rows.length === 0) {
+            await client.query('ROLLBACK');
+            return res.status(404).json({ error: 'Produto não encontrado.' });
+        }
+
+        const produto = produtoRes.rows[0];
+
+        const movRes = await client.query(
+            'SELECT COUNT(*)::int AS total FROM movimentacoes_estoque WHERE produto_id = $1 AND empresa_id = $2',
+            [id, empresa_id]
+        );
+
+        const possuiHistorico = movRes.rows[0].total > 0 || Number(produto.quantidade_disponivel) > 0;
+
+        if (possuiHistorico) {
+            const { rows } = await client.query(
+                'UPDATE produtos SET ativo = FALSE WHERE id = $1 AND empresa_id = $2 RETURNING id',
+                [id, empresa_id]
+            );
+
+            await client.query('COMMIT');
+            return res.json({
+                message: 'Produto excluído do catálogo. O histórico de movimentações foi preservado e o cadastro foi inativado.',
+                inativado: true,
+                produto_id: rows[0].id
+            });
+        }
+
+        await client.query('DELETE FROM produtos WHERE id = $1 AND empresa_id = $2', [id, empresa_id]);
+        await client.query('COMMIT');
+
+        res.json({ message: 'Produto excluído com sucesso.', inativado: false, produto_id: Number(id) });
+    } catch (error) {
+        await client.query('ROLLBACK');
+        console.error('Erro ao excluir produto:', error);
+        res.status(500).json({ error: 'Erro ao excluir produto.' });
+    } finally {
+        client.release();
+    }
+});
+
 module.exports = router;

@@ -1,0 +1,868 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sistema de Contabilidade - Ativos</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-slate-100 min-h-screen text-slate-800">
+  <div class="max-w-7xl mx-auto p-6 space-y-4">
+
+    <!-- Cabeçalho padrão -->
+    <header class="bg-white border border-slate-200 rounded-lg px-6 py-4">
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div>
+          <h1 class="text-xl font-semibold text-slate-800">Ativos</h1>
+          <p class="text-xs text-slate-500">Bens e direitos registrados no Ativo Imobilizado</p>
+        </div>
+
+        <div class="flex items-center gap-3 flex-wrap">
+          <div class="bg-blue-50 border border-blue-200 px-4 py-2 rounded-md text-right">
+            <span class="block text-[11px] text-slate-500 uppercase tracking-wide font-semibold">Empresa Ativa</span>
+            <span id="nome-empresa-ativa" class="font-semibold text-blue-700">Nenhuma selecionada</span>
+          </div>
+          <a href="plano-contas.html" class="bg-slate-700 hover:bg-slate-800 text-white px-4 py-2 rounded-md text-sm font-medium transition">Plano de Contas</a>
+          <a href="index.html" class="bg-slate-200 hover:bg-slate-300 text-slate-700 px-4 py-2 rounded-md text-sm font-medium transition">Voltar</a>
+        </div>
+      </div>
+
+      <nav class="mt-3 pt-3 border-t border-slate-100 flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-500">
+        <a href="plano-contas.html" class="hover:text-blue-700">Plano de Contas</a>
+        <a href="saldos-iniciais.html" class="hover:text-blue-700">Saldos Iniciais</a>
+        <a href="produtos.html" class="hover:text-blue-700">Produtos</a>
+        <a href="ativos.html" class="font-semibold text-blue-700">Ativos</a>
+        <a href="estoque.html" class="hover:text-blue-700">Estoque</a>
+        <a href="lancamentos.html" class="hover:text-blue-700">Lançamentos</a>
+        <a href="livro-diario.html" class="hover:text-blue-700">Livros e Demonstrativos</a>
+      </nav>
+    </header>
+
+    <!-- Estado sem empresa -->
+    <section id="estado-sem-empresa" hidden class="bg-white border border-slate-200 rounded-lg p-6 text-center">
+      <p class="text-amber-700 font-medium mb-3">Selecione uma empresa na tela inicial para gerenciar os ativos.</p>
+      <a href="index.html" class="inline-block bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition">Ir para a Tela Inicial</a>
+    </section>
+
+    <div id="conteudo" hidden class="space-y-4">
+      <!-- Indicadores -->
+      <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+        <div class="bg-white border border-slate-200 rounded-lg px-5 py-4">
+          <span class="block text-[11px] text-slate-500 uppercase tracking-wide font-semibold">Ativos cadastrados</span>
+          <span id="indicador-total" class="text-2xl font-semibold text-slate-800">0</span>
+        </div>
+        <div class="bg-white border border-slate-200 rounded-lg px-5 py-4">
+          <span class="block text-[11px] text-slate-500 uppercase tracking-wide font-semibold">Em uso</span>
+          <span id="indicador-em-uso" class="text-2xl font-semibold text-emerald-700">0</span>
+        </div>
+        <div class="bg-white border border-slate-200 rounded-lg px-5 py-4">
+          <span class="block text-[11px] text-slate-500 uppercase tracking-wide font-semibold">Valor de aquisição</span>
+          <span id="indicador-aquisicao" class="text-2xl font-semibold text-blue-700">R$ 0,00</span>
+        </div>
+        <div class="bg-white border border-slate-200 rounded-lg px-5 py-4">
+          <span class="block text-[11px] text-slate-500 uppercase tracking-wide font-semibold">Depreciação acumulada</span>
+          <span id="indicador-depreciacao" class="text-2xl font-semibold text-amber-700">R$ 0,00</span>
+        </div>
+      </section>
+
+      <!-- Ações e filtros -->
+      <section class="bg-white border border-slate-200 rounded-lg p-4">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          <button type="button" id="btn-novo" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-md text-sm font-medium transition shadow-sm">
+            + Novo Ativo
+          </button>
+
+          <div class="flex flex-col sm:flex-row gap-2 w-full lg:w-auto">
+            <input type="search" id="filtro-busca" placeholder="Buscar por nome ou código..."
+              class="w-full sm:w-64 border border-slate-300 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+            <select id="filtro-categoria" class="border border-slate-300 rounded-md px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+              <option value="">Todas as categorias</option>
+            </select>
+            <select id="filtro-status" class="border border-slate-300 rounded-md px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+              <option value="">Todas as situações</option>
+              <option value="true|EM_USO">Em uso</option>
+              <option value="true|BAIXADO">Baixados</option>
+              <option value="false|">Inativos</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="mensagem-global" hidden class="mt-3 rounded-md px-4 py-2 text-sm font-medium"></div>
+
+        <div id="aviso-plano" hidden class="mt-3 rounded-md px-4 py-2 text-sm bg-amber-50 border border-amber-200 text-amber-800">
+          Esta empresa ainda não possui contas contábeis. <a href="plano-contas.html" class="font-semibold underline">Carregue o plano de contas</a>
+          para vincular as contas do bem, da depreciação e da despesa.
+        </div>
+      </section>
+
+      <!-- Tabela -->
+      <main class="bg-white border border-slate-200 rounded-lg overflow-hidden">
+        <div class="px-5 py-3 border-b border-slate-200 flex items-center justify-between">
+          <h2 class="text-sm font-semibold text-slate-700">Cadastro de Ativos</h2>
+          <span id="contador-ativos" class="text-xs text-slate-500"></span>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-semibold text-slate-600 uppercase tracking-wide">
+                <th class="px-4 py-2.5">Código / Ativo</th>
+                <th class="px-4 py-2.5">Categoria</th>
+                <th class="px-4 py-2.5">Aquisição</th>
+                <th class="px-4 py-2.5 text-right">Valor de Aquisição</th>
+                <th class="px-4 py-2.5 text-right">Depreciação Mensal</th>
+                <th class="px-4 py-2.5 text-right">Dep. Acumulada</th>
+                <th class="px-4 py-2.5 text-right">Valor Contábil</th>
+                <th class="px-4 py-2.5 text-center">Situação</th>
+                <th class="px-4 py-2.5 text-right">Ações</th>
+              </tr>
+            </thead>
+            <tbody id="tabela-ativos" class="divide-y divide-slate-100 text-sm">
+              <tr><td colspan="9" class="px-4 py-8 text-center text-slate-400">Carregando ativos...</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="px-5 py-3 border-t border-slate-200 text-xs text-slate-500">
+          A depreciação contabilizada gera um lançamento no Livro Diário e atualiza automaticamente os demonstrativos.
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <!-- Modal de Cadastro / Edição -->
+  <div id="modal-ativo" hidden class="fixed inset-0 bg-slate-900/50 z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-lg shadow-xl w-full max-w-2xl max-h-[92vh] overflow-y-auto">
+      <header class="px-5 py-3 border-b border-slate-200 flex items-center justify-between">
+        <h2 id="modal-titulo" class="text-base font-semibold text-slate-800">Novo Ativo</h2>
+        <button type="button" id="modal-fechar" class="text-slate-400 hover:text-slate-700 text-xl leading-none px-1">✕</button>
+      </header>
+
+      <form id="form-ativo" class="p-5 space-y-4">
+        <input type="hidden" id="ativo-id">
+        <div id="modal-erro" hidden class="rounded-md px-3 py-2 text-sm bg-red-50 border border-red-200 text-red-700"></div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="ativo-codigo" class="block text-sm font-medium text-slate-600 mb-1">Código do Ativo *</label>
+            <input type="text" id="ativo-codigo" required maxlength="50" placeholder="Ex: VEIC-001"
+              class="w-full border border-slate-300 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+          </div>
+          <div>
+            <label for="ativo-categoria" class="block text-sm font-medium text-slate-600 mb-1">Categoria</label>
+            <input type="text" id="ativo-categoria" maxlength="100" list="sugestoes-categoria" placeholder="Ex: Veículos"
+              class="w-full border border-slate-300 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+            <datalist id="sugestoes-categoria">
+              <option value="Veículos"></option>
+              <option value="Máquinas e Equipamentos"></option>
+              <option value="Móveis e Utensílios"></option>
+              <option value="Imóveis"></option>
+              <option value="Computadores e Periféricos"></option>
+              <option value="Softwares"></option>
+            </datalist>
+          </div>
+        </div>
+
+        <div>
+          <label for="ativo-nome" class="block text-sm font-medium text-slate-600 mb-1">Nome do Ativo *</label>
+          <input type="text" id="ativo-nome" required maxlength="150" placeholder="Ex: Caminhão Baú"
+            class="w-full border border-slate-300 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+        </div>
+
+        <div>
+          <label for="ativo-descricao" class="block text-sm font-medium text-slate-600 mb-1">Descrição</label>
+          <textarea id="ativo-descricao" rows="2" placeholder="Marca, modelo, número de série e demais detalhes"
+            class="w-full border border-slate-300 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"></textarea>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div>
+            <label for="ativo-data" class="block text-sm font-medium text-slate-600 mb-1">Data de Aquisição *</label>
+            <input type="date" id="ativo-data" required
+              class="w-full border border-slate-300 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+          </div>
+          <div>
+            <label for="ativo-valor" class="block text-sm font-medium text-slate-600 mb-1">Valor de Aquisição (R$) *</label>
+            <input type="number" step="0.01" min="0.01" id="ativo-valor" required value="0.00"
+              class="w-full border border-slate-300 rounded-md px-3 py-2 text-sm text-right font-mono focus:outline-none focus:ring-2 focus:ring-blue-500">
+          </div>
+          <div>
+            <label for="ativo-residual" class="block text-sm font-medium text-slate-600 mb-1">Valor Residual (R$)</label>
+            <input type="number" step="0.01" min="0" id="ativo-residual" value="0.00"
+              class="w-full border border-slate-300 rounded-md px-3 py-2 text-sm text-right font-mono focus:outline-none focus:ring-2 focus:ring-blue-500">
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="ativo-vida" class="block text-sm font-medium text-slate-600 mb-1">Vida Útil (meses) *</label>
+            <input type="number" min="1" step="1" id="ativo-vida" required value="60"
+              class="w-full border border-slate-300 rounded-md px-3 py-2 text-sm text-right font-mono focus:outline-none focus:ring-2 focus:ring-blue-500">
+            <p class="text-[11px] text-slate-400 mt-1">Ex.: 5 anos = 60 meses; 10 anos = 120 meses.</p>
+          </div>
+          <div>
+            <label for="ativo-status" class="block text-sm font-medium text-slate-600 mb-1">Situação</label>
+            <select id="ativo-status" class="w-full border border-slate-300 rounded-md px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+              <option value="EM_USO">Em uso</option>
+              <option value="BAIXADO">Baixado</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="rounded-md bg-slate-50 border border-slate-200 px-4 py-3 text-sm">
+          <div class="flex items-center justify-between">
+            <span class="text-slate-600">Depreciação mensal estimada</span>
+            <span id="previa-depreciacao" class="font-mono font-semibold text-blue-700">R$ 0,00</span>
+          </div>
+          <p class="text-[11px] text-slate-500 mt-1">Método linear: (valor de aquisição − valor residual) ÷ vida útil em meses.</p>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="ativo-conta-bem" class="block text-sm font-medium text-slate-600 mb-1">Conta do Bem (Ativo)</label>
+            <select id="ativo-conta-bem" class="w-full border border-slate-300 rounded-md px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+              <option value="">Selecione...</option>
+            </select>
+          </div>
+          <div>
+            <label for="ativo-conta-depreciacao" class="block text-sm font-medium text-slate-600 mb-1">Conta de Depreciação Acumulada</label>
+            <select id="ativo-conta-depreciacao" class="w-full border border-slate-300 rounded-md px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+              <option value="">Selecione...</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label for="ativo-conta-despesa" class="block text-sm font-medium text-slate-600 mb-1">Conta de Despesa com Depreciação</label>
+          <select id="ativo-conta-despesa" class="w-full border border-slate-300 rounded-md px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+            <option value="">Selecione...</option>
+          </select>
+          <p class="text-[11px] text-slate-400 mt-1">As contas de depreciação e de despesa são obrigatórias para contabilizar a depreciação.</p>
+        </div>
+
+        <footer class="flex items-center justify-end gap-2 pt-2">
+          <button type="button" id="modal-cancelar" class="bg-white hover:bg-slate-50 border border-slate-300 text-slate-700 px-4 py-2 rounded-md text-sm font-medium transition">Cancelar</button>
+          <button type="submit" id="btn-salvar" class="bg-blue-600 hover:bg-blue-700 text-white px-5 py-2 rounded-md text-sm font-medium transition">Salvar Ativo</button>
+        </footer>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal de Depreciação -->
+  <div id="modal-depreciacao" hidden class="fixed inset-0 bg-slate-900/50 z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-lg shadow-xl w-full max-w-lg max-h-[90vh] overflow-y-auto">
+      <header class="px-5 py-3 border-b border-slate-200 flex items-center justify-between">
+        <div>
+          <h2 id="depreciacao-titulo" class="text-base font-semibold text-slate-800">Contabilizar Depreciação</h2>
+          <p id="depreciacao-subtitulo" class="text-xs text-slate-500"></p>
+        </div>
+        <button type="button" id="depreciacao-fechar" class="text-slate-400 hover:text-slate-700 text-xl leading-none px-1">✕</button>
+      </header>
+
+      <div class="p-5 space-y-4">
+        <div id="depreciacao-erro" hidden class="rounded-md px-3 py-2 text-sm bg-red-50 border border-red-200 text-red-700"></div>
+
+        <div class="grid grid-cols-3 gap-3 text-center">
+          <div class="bg-slate-50 border border-slate-200 rounded-md px-2 py-2">
+            <span class="block text-[10px] uppercase tracking-wide text-slate-500 font-semibold">Valor de aquisição</span>
+            <span id="dep-aquisicao" class="text-sm font-mono font-semibold text-slate-800">R$ 0,00</span>
+          </div>
+          <div class="bg-slate-50 border border-slate-200 rounded-md px-2 py-2">
+            <span class="block text-[10px] uppercase tracking-wide text-slate-500 font-semibold">Dep. acumulada</span>
+            <span id="dep-acumulada" class="text-sm font-mono font-semibold text-amber-700">R$ 0,00</span>
+          </div>
+          <div class="bg-slate-50 border border-slate-200 rounded-md px-2 py-2">
+            <span class="block text-[10px] uppercase tracking-wide text-slate-500 font-semibold">Dep. mensal</span>
+            <span id="dep-mensal" class="text-sm font-mono font-semibold text-blue-700">R$ 0,00</span>
+          </div>
+        </div>
+
+        <form id="form-depreciacao" class="space-y-4">
+          <div>
+            <label for="dep-competencia" class="block text-sm font-medium text-slate-600 mb-1">Competência *</label>
+            <input type="month" id="dep-competencia" required
+              class="w-full border border-slate-300 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+            <p class="text-[11px] text-slate-400 mt-1">O lançamento será registrado no último dia do mês informado.</p>
+          </div>
+
+          <button type="submit" id="btn-depreciar" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white px-5 py-2 rounded-md text-sm font-medium transition">
+            Contabilizar depreciação
+          </button>
+        </form>
+
+        <div>
+          <h3 class="text-xs font-semibold text-slate-500 uppercase tracking-wide mb-2">Depreciações contabilizadas</h3>
+          <div id="lista-depreciacoes" class="border border-slate-200 rounded-md divide-y divide-slate-100 text-sm max-h-48 overflow-y-auto">
+            <div class="px-3 py-2 text-slate-400">Carregando histórico...</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const API_BASE = 'http://localhost:3000/api/v1';
+    const moeda = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
+
+    let empresaAtiva = null;
+    let ativos = [];
+    let contas = [];
+    let salvando = false;
+    let ativoDepreciacaoId = null;
+
+    function escaparHtml(valor) {
+      return String(valor == null ? '' : valor).replace(/[&<>"']/g, (caractere) => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      })[caractere]);
+    }
+
+    function formatarMoeda(valor) {
+      return moeda.format(Number(valor) || 0);
+    }
+
+    function formatarData(iso) {
+      if (!iso) return '-';
+      const data = String(iso).slice(0, 10);
+      const [ano, mes, dia] = data.split('-');
+      return `${dia}/${mes}/${ano}`;
+    }
+
+    function competenciaAtual() {
+      const agora = new Date();
+      return `${agora.getFullYear()}-${String(agora.getMonth() + 1).padStart(2, '0')}`;
+    }
+
+    function hojeISO() {
+      const agora = new Date();
+      const dois = (valor) => String(valor).padStart(2, '0');
+      return `${agora.getFullYear()}-${dois(agora.getMonth() + 1)}-${dois(agora.getDate())}`;
+    }
+
+    function mostrarMensagem(texto, tipo = 'success') {
+      const elemento = document.getElementById('mensagem-global');
+      elemento.textContent = texto;
+      elemento.className = `mt-3 rounded-md px-4 py-2 text-sm font-medium ${
+        tipo === 'success'
+          ? 'bg-emerald-50 border border-emerald-200 text-emerald-800'
+          : 'bg-red-50 border border-red-200 text-red-800'
+      }`;
+      elemento.hidden = false;
+      if (tipo === 'success') setTimeout(() => { elemento.hidden = true; }, 6000);
+    }
+
+    function carregarEmpresaAtiva() {
+      const salva = localStorage.getItem('empresa_ativa');
+      if (!salva) return false;
+
+      try {
+        empresaAtiva = JSON.parse(salva);
+      } catch (erro) {
+        localStorage.removeItem('empresa_ativa');
+        return false;
+      }
+
+      if (!empresaAtiva || !empresaAtiva.id) return false;
+
+      document.getElementById('nome-empresa-ativa').textContent = empresaAtiva.nome || `Empresa ${empresaAtiva.id}`;
+      return true;
+    }
+
+    function ativosFiltrados() {
+      const busca = document.getElementById('filtro-busca').value.trim().toLowerCase();
+      const categoria = document.getElementById('filtro-categoria').value;
+      const status = document.getElementById('filtro-status').value;
+
+      return ativos.filter((ativo) => {
+        const combinaBusca = !busca
+          || String(ativo.nome).toLowerCase().includes(busca)
+          || String(ativo.codigo).toLowerCase().includes(busca);
+        const combinaCategoria = !categoria || ativo.categoria === categoria;
+
+        let combinaStatus = true;
+        if (status) {
+          const [ativoFlag, statusValor] = status.split('|');
+          combinaStatus = String(Boolean(ativo.ativo)) === ativoFlag
+            && (!statusValor || ativo.status === statusValor);
+        }
+
+        return combinaBusca && combinaCategoria && combinaStatus;
+      });
+    }
+
+    function renderizarCategorias() {
+      const select = document.getElementById('filtro-categoria');
+      const categoriaAtual = select.value;
+      const categorias = [...new Set(ativos.map((a) => a.categoria).filter(Boolean))]
+        .sort((a, b) => String(a).localeCompare(String(b), 'pt-BR'));
+
+      select.innerHTML = '<option value="">Todas as categorias</option>' + categorias.map((categoria) => (
+        `<option value="${escaparHtml(categoria)}">${escaparHtml(categoria)}</option>`
+      )).join('');
+
+      if (categorias.includes(categoriaAtual)) select.value = categoriaAtual;
+    }
+
+    function renderizarIndicadores() {
+      const emUso = ativos.filter((a) => a.ativo && a.status === 'EM_USO');
+      const valorAquisicao = emUso.reduce((total, a) => total + Number(a.valor_aquisicao || 0), 0);
+      const depreciacao = emUso.reduce((total, a) => total + Number(a.depreciacao_acumulada || 0), 0);
+
+      document.getElementById('indicador-total').textContent = ativos.length;
+      document.getElementById('indicador-em-uso').textContent = emUso.length;
+      document.getElementById('indicador-aquisicao').textContent = formatarMoeda(valorAquisicao);
+      document.getElementById('indicador-depreciacao').textContent = formatarMoeda(depreciacao);
+    }
+
+    function situacaoBadge(ativo) {
+      if (!ativo.ativo) {
+        return '<span class="px-2 py-1 rounded-full text-[11px] font-semibold bg-red-100 text-red-700">Inativo</span>';
+      }
+      if (ativo.status === 'BAIXADO') {
+        return '<span class="px-2 py-1 rounded-full text-[11px] font-semibold bg-slate-200 text-slate-600">Baixado</span>';
+      }
+      return '<span class="px-2 py-1 rounded-full text-[11px] font-semibold bg-emerald-100 text-emerald-700">Em uso</span>';
+    }
+
+    function renderizarTabela() {
+      const tbody = document.getElementById('tabela-ativos');
+      const lista = ativosFiltrados();
+
+      document.getElementById('contador-ativos').textContent =
+        `${lista.length} ativo(s) exibido(s) de ${ativos.length}`;
+
+      if (lista.length === 0) {
+        const mensagem = ativos.length === 0
+          ? 'Nenhum ativo cadastrado. Clique em "Novo Ativo" para começar.'
+          : 'Nenhum ativo encontrado com os filtros aplicados.';
+        tbody.innerHTML = `<tr><td colspan="9" class="px-4 py-8 text-center text-slate-400">${mensagem}</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = lista.map((ativo) => {
+        const podeDepreciar = ativo.ativo && ativo.status === 'EM_USO';
+        const conta = ativo.conta_ativo_codigo
+          ? `${escaparHtml(ativo.conta_ativo_codigo)} - ${escaparHtml(ativo.conta_ativo_nome || '')}`
+          : 'Conta não vinculada';
+
+        return `
+          <tr class="hover:bg-slate-50 transition ${!ativo.ativo ? 'text-slate-400' : ''}">
+            <td class="px-4 py-2.5">
+              <span class="block font-mono text-xs text-slate-500">${escaparHtml(ativo.codigo)}</span>
+              <span class="font-medium ${ativo.ativo ? 'text-slate-800' : 'text-slate-500'}">${escaparHtml(ativo.nome)}</span>
+              <span class="block text-[11px] text-slate-400">${conta}</span>
+            </td>
+            <td class="px-4 py-2.5 text-slate-500">${escaparHtml(ativo.categoria || '-')}</td>
+            <td class="px-4 py-2.5 text-slate-500">${formatarData(ativo.data_aquisicao_formatada || ativo.data_aquisicao)}</td>
+            <td class="px-4 py-2.5 text-right font-mono">${formatarMoeda(ativo.valor_aquisicao)}</td>
+            <td class="px-4 py-2.5 text-right font-mono text-blue-700">${formatarMoeda(ativo.depreciacao_mensal)}</td>
+            <td class="px-4 py-2.5 text-right font-mono text-amber-700">${formatarMoeda(ativo.depreciacao_acumulada)}</td>
+            <td class="px-4 py-2.5 text-right font-mono font-semibold">${formatarMoeda(ativo.valor_contabil)}</td>
+            <td class="px-4 py-2.5 text-center">${situacaoBadge(ativo)}</td>
+            <td class="px-4 py-2.5 text-right">
+              <div class="flex items-center justify-end gap-3">
+                <button type="button" data-editar="${ativo.id}" class="text-blue-600 hover:text-blue-800 text-xs font-medium">Editar</button>
+                ${podeDepreciar ? `<button type="button" data-depreciar="${ativo.id}" class="text-emerald-600 hover:text-emerald-800 text-xs font-medium">Depreciar</button>` : ''}
+                <button type="button" data-toggle="${ativo.id}" class="${ativo.ativo ? 'text-red-600 hover:text-red-800' : 'text-emerald-600 hover:text-emerald-800'} text-xs font-medium">
+                  ${ativo.ativo ? 'Inativar' : 'Ativar'}
+                </button>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function renderizarTudo() {
+      renderizarCategorias();
+      renderizarIndicadores();
+      renderizarTabela();
+    }
+
+    async function carregarAtivos() {
+      const tbody = document.getElementById('tabela-ativos');
+      tbody.innerHTML = '<tr><td colspan="9" class="px-4 py-8 text-center text-slate-400">Carregando ativos...</td></tr>';
+
+      try {
+        const resposta = await fetch(`${API_BASE}/empresas/${empresaAtiva.id}/ativos`);
+        const dados = await resposta.json();
+        if (!resposta.ok) throw new Error(dados.error || 'Erro ao carregar ativos.');
+
+        ativos = dados.ativos || [];
+        renderizarTudo();
+      } catch (erro) {
+        tbody.innerHTML = `<tr><td colspan="9" class="px-4 py-8 text-center text-red-600 font-medium">${escaparHtml(erro.message)}</td></tr>`;
+        mostrarMensagem(erro.message, 'error');
+      }
+    }
+
+    async function carregarContas() {
+      try {
+        const resposta = await fetch(`${API_BASE}/empresas/${empresaAtiva.id}/contas`);
+        const dados = await resposta.json();
+        if (!resposta.ok) throw new Error(dados.error || 'Erro ao carregar o plano de contas.');
+
+        contas = (dados.contas || []).filter((conta) => conta.ativo);
+        document.getElementById('aviso-plano').hidden = contas.length > 0;
+        preencherSelectsContas();
+      } catch (erro) {
+        document.getElementById('aviso-plano').hidden = false;
+        console.error(erro);
+      }
+    }
+
+    function opcoesContas(lista, valorSelecionado = '') {
+      return lista.map((conta) => (
+        `<option value="${conta.id}" ${Number(valorSelecionado) === Number(conta.id) ? 'selected' : ''}>` +
+        `${escaparHtml(conta.codigo)} - ${escaparHtml(conta.nome)}</option>`
+      )).join('');
+    }
+
+    function preencherSelectsContas(ativoAtual = null) {
+      const contasAtivo = contas.filter((c) => c.tipo === 'Ativo');
+      const contasDespesa = contas.filter((c) => c.tipo === 'Despesa');
+
+      const selectBem = document.getElementById('ativo-conta-bem');
+      const selectDepreciacao = document.getElementById('ativo-conta-depreciacao');
+      const selectDespesa = document.getElementById('ativo-conta-despesa');
+
+      selectBem.innerHTML = '<option value="">Selecione...</option>' + opcoesContas(contasAtivo, ativoAtual ? ativoAtual.conta_ativo_id : '');
+      selectDepreciacao.innerHTML = '<option value="">Selecione...</option>' + opcoesContas(contasAtivo, ativoAtual ? ativoAtual.conta_depreciacao_id : '');
+      selectDespesa.innerHTML = '<option value="">Selecione...</option>' + opcoesContas(contasDespesa, ativoAtual ? ativoAtual.conta_despesa_id : '');
+    }
+
+    function sugerirContas() {
+      const selectBem = document.getElementById('ativo-conta-bem');
+      const selectDepreciacao = document.getElementById('ativo-conta-depreciacao');
+      const selectDespesa = document.getElementById('ativo-conta-despesa');
+
+      if (!selectBem.value) {
+        const imobilizado = contas.find((c) => c.tipo === 'Ativo' && c.subtipo === 'Ativo Imobilizado' && c.natureza === 'D');
+        if (imobilizado) selectBem.value = imobilizado.id;
+      }
+
+      if (!selectDepreciacao.value) {
+        const depreciacao = contas.find((c) => c.tipo === 'Ativo' && c.nome && c.nome.toLowerCase().includes('deprecia'))
+          || contas.find((c) => c.tipo === 'Ativo' && c.natureza === 'C');
+        if (depreciacao) selectDepreciacao.value = depreciacao.id;
+      }
+
+      if (!selectDespesa.value) {
+        const despesa = contas.find((c) => c.tipo === 'Despesa' && c.nome && c.nome.toLowerCase().includes('deprecia'))
+          || contas.find((c) => c.tipo === 'Despesa');
+        if (despesa) selectDespesa.value = despesa.id;
+      }
+    }
+
+    function atualizarPreviaDepreciacao() {
+      const valor = Number(document.getElementById('ativo-valor').value) || 0;
+      const residual = Number(document.getElementById('ativo-residual').value) || 0;
+      const vida = Number(document.getElementById('ativo-vida').value) || 0;
+      const base = Math.max(valor - residual, 0);
+      const mensal = vida > 0 ? base / vida : 0;
+      document.getElementById('previa-depreciacao').textContent = formatarMoeda(mensal);
+    }
+
+    function limparErroModal() {
+      const elemento = document.getElementById('modal-erro');
+      elemento.textContent = '';
+      elemento.hidden = true;
+    }
+
+    function mostrarErroModal(mensagem) {
+      const elemento = document.getElementById('modal-erro');
+      elemento.textContent = mensagem;
+      elemento.hidden = false;
+    }
+
+    function abrirModalNovo() {
+      document.getElementById('form-ativo').reset();
+      document.getElementById('ativo-id').value = '';
+      document.getElementById('modal-titulo').textContent = 'Novo Ativo';
+      document.getElementById('ativo-data').value = hojeISO();
+      document.getElementById('ativo-valor').value = '0.00';
+      document.getElementById('ativo-residual').value = '0.00';
+      document.getElementById('ativo-vida').value = '60';
+      document.getElementById('ativo-status').value = 'EM_USO';
+      document.getElementById('btn-salvar').textContent = 'Salvar Ativo';
+      limparErroModal();
+      preencherSelectsContas();
+      sugerirContas();
+      atualizarPreviaDepreciacao();
+      document.getElementById('modal-ativo').hidden = false;
+      document.getElementById('ativo-codigo').focus();
+    }
+
+    function abrirModalEdicao(id) {
+      const ativo = ativos.find((a) => Number(a.id) === Number(id));
+      if (!ativo) return;
+
+      document.getElementById('modal-titulo').textContent = 'Editar Ativo';
+      document.getElementById('ativo-id').value = ativo.id;
+      document.getElementById('ativo-codigo').value = ativo.codigo || '';
+      document.getElementById('ativo-nome').value = ativo.nome || '';
+      document.getElementById('ativo-categoria').value = ativo.categoria || '';
+      document.getElementById('ativo-descricao').value = ativo.descricao || '';
+      document.getElementById('ativo-data').value = ativo.data_aquisicao_formatada || String(ativo.data_aquisicao).slice(0, 10);
+      document.getElementById('ativo-valor').value = Number(ativo.valor_aquisicao || 0).toFixed(2);
+      document.getElementById('ativo-residual').value = Number(ativo.valor_residual || 0).toFixed(2);
+      document.getElementById('ativo-vida').value = ativo.vida_util_meses || 60;
+      document.getElementById('ativo-status').value = ativo.status || 'EM_USO';
+      document.getElementById('btn-salvar').textContent = 'Salvar alterações';
+      limparErroModal();
+      preencherSelectsContas(ativo);
+      atualizarPreviaDepreciacao();
+      document.getElementById('modal-ativo').hidden = false;
+      document.getElementById('ativo-codigo').focus();
+    }
+
+    function fecharModal() {
+      document.getElementById('modal-ativo').hidden = true;
+      limparErroModal();
+    }
+
+    async function salvarAtivo(evento) {
+      evento.preventDefault();
+      if (salvando) return;
+
+      const id = document.getElementById('ativo-id').value;
+      const payload = {
+        codigo: document.getElementById('ativo-codigo').value.trim(),
+        nome: document.getElementById('ativo-nome').value.trim(),
+        categoria: document.getElementById('ativo-categoria').value.trim(),
+        descricao: document.getElementById('ativo-descricao').value.trim(),
+        data_aquisicao: document.getElementById('ativo-data').value,
+        valor_aquisicao: Number(document.getElementById('ativo-valor').value),
+        valor_residual: Number(document.getElementById('ativo-residual').value) || 0,
+        vida_util_meses: Number(document.getElementById('ativo-vida').value),
+        status: document.getElementById('ativo-status').value,
+        conta_ativo_id: document.getElementById('ativo-conta-bem').value || null,
+        conta_depreciacao_id: document.getElementById('ativo-conta-depreciacao').value || null,
+        conta_despesa_id: document.getElementById('ativo-conta-despesa').value || null
+      };
+
+      const botao = document.getElementById('btn-salvar');
+      salvando = true;
+      botao.disabled = true;
+      botao.textContent = 'Salvando...';
+      limparErroModal();
+
+      try {
+        const resposta = await fetch(
+          id
+            ? `${API_BASE}/empresas/${empresaAtiva.id}/ativos/${id}`
+            : `${API_BASE}/empresas/${empresaAtiva.id}/ativos`,
+          {
+            method: id ? 'PUT' : 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          }
+        );
+
+        const dados = await resposta.json();
+        if (!resposta.ok) throw new Error(dados.error || 'Erro ao salvar ativo.');
+
+        fecharModal();
+        await carregarAtivos();
+        mostrarMensagem(dados.message || 'Ativo salvo com sucesso.', 'success');
+      } catch (erro) {
+        mostrarErroModal(erro.message);
+      } finally {
+        salvando = false;
+        botao.disabled = false;
+        botao.textContent = id ? 'Salvar alterações' : 'Salvar Ativo';
+      }
+    }
+
+    async function alternarStatus(id) {
+      const ativo = ativos.find((a) => Number(a.id) === Number(id));
+      if (!ativo) return;
+
+      const novoStatus = !ativo.ativo;
+      if (!confirm(`Deseja realmente ${novoStatus ? 'ativar' : 'inativar'} este ativo?`)) return;
+
+      try {
+        const resposta = await fetch(`${API_BASE}/empresas/${empresaAtiva.id}/ativos/${id}/toggle-ativo`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ ativo: novoStatus })
+        });
+
+        const dados = await resposta.json();
+        if (!resposta.ok) throw new Error(dados.error || 'Erro ao alterar a situação do ativo.');
+
+        await carregarAtivos();
+        mostrarMensagem(dados.message || 'Situação alterada com sucesso.', 'success');
+      } catch (erro) {
+        mostrarMensagem(erro.message, 'error');
+      }
+    }
+
+    function mostrarErroDepreciacao(mensagem) {
+      const elemento = document.getElementById('depreciacao-erro');
+      elemento.textContent = mensagem;
+      elemento.hidden = false;
+    }
+
+    function limparErroDepreciacao() {
+      const elemento = document.getElementById('depreciacao-erro');
+      elemento.textContent = '';
+      elemento.hidden = true;
+    }
+
+    async function carregarDepreciacoes(ativoId) {
+      const lista = document.getElementById('lista-depreciacoes');
+      lista.innerHTML = '<div class="px-3 py-2 text-slate-400">Carregando histórico...</div>';
+
+      try {
+        const resposta = await fetch(`${API_BASE}/empresas/${empresaAtiva.id}/ativos/${ativoId}/depreciacoes`);
+        const dados = await resposta.json();
+        if (!resposta.ok) throw new Error(dados.error || 'Erro ao carregar depreciações.');
+
+        const itens = dados.depreciacoes || [];
+        if (itens.length === 0) {
+          lista.innerHTML = '<div class="px-3 py-2 text-slate-400">Nenhuma depreciação contabilizada.</div>';
+          return;
+        }
+
+        lista.innerHTML = itens.map((item) => `
+          <div class="px-3 py-2 flex items-center justify-between gap-2">
+            <div>
+              <span class="font-mono text-slate-700">${escaparHtml(item.competencia)}</span>
+              ${item.lancamento_numero ? `<span class="block text-[11px] text-slate-400">Lançamento nº ${escaparHtml(item.lancamento_numero)}</span>` : ''}
+            </div>
+            <div class="text-right">
+              <span class="block font-mono font-semibold text-amber-700">${formatarMoeda(item.valor_depreciacao)}</span>
+              <span class="block text-[11px] text-slate-400">Acum.: ${formatarMoeda(item.valor_acumulado)}</span>
+            </div>
+          </div>
+        `).join('');
+      } catch (erro) {
+        lista.innerHTML = `<div class="px-3 py-2 text-red-600">${escaparHtml(erro.message)}</div>`;
+      }
+    }
+
+    function abrirModalDepreciacao(id) {
+      const ativo = ativos.find((a) => Number(a.id) === Number(id));
+      if (!ativo) return;
+
+      ativoDepreciacaoId = ativo.id;
+      document.getElementById('depreciacao-titulo').textContent = 'Contabilizar Depreciação';
+      document.getElementById('depreciacao-subtitulo').textContent = `${ativo.codigo} - ${ativo.nome}`;
+      document.getElementById('dep-aquisicao').textContent = formatarMoeda(ativo.valor_aquisicao);
+      document.getElementById('dep-acumulada').textContent = formatarMoeda(ativo.depreciacao_acumulada);
+      document.getElementById('dep-mensal').textContent = formatarMoeda(ativo.depreciacao_mensal);
+      document.getElementById('dep-competencia').value = competenciaAtual();
+      limparErroDepreciacao();
+      document.getElementById('modal-depreciacao').hidden = false;
+      carregarDepreciacoes(ativo.id);
+    }
+
+    function fecharModalDepreciacao() {
+      document.getElementById('modal-depreciacao').hidden = true;
+      ativoDepreciacaoId = null;
+      limparErroDepreciacao();
+    }
+
+    async function contabilizarDepreciacao(evento) {
+      evento.preventDefault();
+      if (!ativoDepreciacaoId) return;
+
+      const botao = document.getElementById('btn-depreciar');
+      const competencia = document.getElementById('dep-competencia').value;
+
+      if (!competencia) {
+        mostrarErroDepreciacao('Informe a competência.');
+        return;
+      }
+
+      botao.disabled = true;
+      botao.textContent = 'Contabilizando...';
+      limparErroDepreciacao();
+
+      try {
+        const resposta = await fetch(`${API_BASE}/empresas/${empresaAtiva.id}/ativos/${ativoDepreciacaoId}/depreciar`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ competencia })
+        });
+
+        const dados = await resposta.json();
+        if (!resposta.ok) throw new Error(dados.error || 'Erro ao contabilizar depreciação.');
+
+        await carregarAtivos();
+        await carregarDepreciacoes(ativoDepreciacaoId);
+        mostrarMensagem(dados.message || 'Depreciação contabilizada com sucesso.', 'success');
+      } catch (erro) {
+        mostrarErroDepreciacao(erro.message);
+      } finally {
+        botao.disabled = false;
+        botao.textContent = 'Contabilizar depreciação';
+      }
+    }
+
+    // Eventos
+    document.getElementById('btn-novo').addEventListener('click', abrirModalNovo);
+    document.getElementById('modal-fechar').addEventListener('click', fecharModal);
+    document.getElementById('modal-cancelar').addEventListener('click', fecharModal);
+    document.getElementById('form-ativo').addEventListener('submit', salvarAtivo);
+    document.getElementById('form-depreciacao').addEventListener('submit', contabilizarDepreciacao);
+    document.getElementById('depreciacao-fechar').addEventListener('click', fecharModalDepreciacao);
+
+    document.getElementById('modal-ativo').addEventListener('click', (evento) => {
+      if (evento.target === evento.currentTarget) fecharModal();
+    });
+
+    document.getElementById('modal-depreciacao').addEventListener('click', (evento) => {
+      if (evento.target === evento.currentTarget) fecharModalDepreciacao();
+    });
+
+    document.addEventListener('keydown', (evento) => {
+      if (evento.key !== 'Escape') return;
+      if (!document.getElementById('modal-depreciacao').hidden) fecharModalDepreciacao();
+      else if (!document.getElementById('modal-ativo').hidden) fecharModal();
+    });
+
+    ['filtro-busca', 'filtro-categoria', 'filtro-status'].forEach((id) => {
+      document.getElementById(id).addEventListener('input', renderizarTabela);
+      document.getElementById(id).addEventListener('change', renderizarTabela);
+    });
+
+    ['ativo-valor', 'ativo-residual', 'ativo-vida'].forEach((id) => {
+      document.getElementById(id).addEventListener('input', atualizarPreviaDepreciacao);
+    });
+
+    document.getElementById('tabela-ativos').addEventListener('click', (evento) => {
+      const editar = evento.target.closest('[data-editar]');
+      if (editar) {
+        abrirModalEdicao(editar.dataset.editar);
+        return;
+      }
+
+      const depreciar = evento.target.closest('[data-depreciar]');
+      if (depreciar) {
+        abrirModalDepreciacao(depreciar.dataset.depreciar);
+        return;
+      }
+
+      const toggle = evento.target.closest('[data-toggle]');
+      if (toggle) alternarStatus(toggle.dataset.toggle);
+    });
+
+    // Inicialização
+    (async function init() {
+      if (!carregarEmpresaAtiva()) {
+        document.getElementById('estado-sem-empresa').hidden = false;
+        document.getElementById('conteudo').hidden = true;
+        return;
+      }
+
+      document.getElementById('estado-sem-empresa').hidden = true;
+      document.getElementById('conteudo').hidden = false;
+
+      await carregarContas();
+      await carregarAtivos();
+    })();
+  </script>
+</body>
+</html>

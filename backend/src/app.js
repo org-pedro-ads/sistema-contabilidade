@@ -6,6 +6,7 @@ const planoContasRoutes = require('./routes/planoContasRoutes');
 const lancamentoRoutes = require('./routes/lancamentoRoutes');
 const relatorioRoutes = require('./routes/relatorioRoutes');
 const estoqueRoutes = require('./routes/estoque');
+const ativosRoutes = require('./routes/ativos');
 
 const path = require('path');
 
@@ -52,5 +53,6 @@ app.use('/api/v1/empresas/:id/relatorios', relatorioRoutes);
 
 // Registra seguindo o mesmo padrão aninhado sob empresas
 app.use('/api/v1/empresas/:empresa_id', estoqueRoutes);
+app.use('/api/v1/empresas/:empresa_id', ativosRoutes);
 
 module.exports = app;

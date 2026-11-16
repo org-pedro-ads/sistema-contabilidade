@@ -759,5 +759,6 @@ module.exports = {
   estornarLancamento,
   registrarSaldosIniciais,
   obterSaldosIniciais,
-  salvarSaldosIniciais
+  salvarSaldosIniciais,
+  processarLancamento
 };

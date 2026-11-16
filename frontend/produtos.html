@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sistema de Contabilidade - Produtos</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-slate-100 min-h-screen text-slate-800">
+  <div class="max-w-7xl mx-auto p-6 space-y-4">
+
+    <!-- Cabeçalho padrão -->
+    <header class="bg-white border border-slate-200 rounded-lg px-6 py-4">
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div>
+          <h1 class="text-xl font-semibold text-slate-800">Produtos</h1>
+          <p class="text-xs text-slate-500">Catálogo de produtos da empresa</p>
+        </div>
+
+        <div class="flex items-center gap-3 flex-wrap">
+          <div class="bg-blue-50 border border-blue-200 px-4 py-2 rounded-md text-right">
+            <span class="block text-[11px] text-slate-500 uppercase tracking-wide font-semibold">Empresa Ativa</span>
+            <span id="nome-empresa-ativa" class="font-semibold text-blue-700">Nenhuma selecionada</span>
+          </div>
+          <a href="estoque.html" class="bg-slate-700 hover:bg-slate-800 text-white px-4 py-2 rounded-md text-sm font-medium transition">Controle de Estoque</a>
+          <a href="index.html" class="bg-slate-200 hover:bg-slate-300 text-slate-700 px-4 py-2 rounded-md text-sm font-medium transition">Voltar</a>
+        </div>
+      </div>
+
+      <nav class="mt-3 pt-3 border-t border-slate-100 flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-500">
+        <a href="plano-contas.html" class="hover:text-blue-700">Plano de Contas</a>
+        <a href="saldos-iniciais.html" class="hover:text-blue-700">Saldos Iniciais</a>
+        <a href="produtos.html" class="font-semibold text-blue-700">Produtos</a>
+        <a href="ativos.html" class="hover:text-blue-700">Ativos</a>
+        <a href="estoque.html" class="hover:text-blue-700">Estoque</a>
+        <a href="lancamentos.html" class="hover:text-blue-700">Lançamentos</a>
+        <a href="livro-diario.html" class="hover:text-blue-700">Livros e Demonstrativos</a>
+      </nav>
+    </header>
+
+    <!-- Estado sem empresa -->
+    <section id="estado-sem-empresa" hidden class="bg-white border border-slate-200 rounded-lg p-6 text-center">
+      <p class="text-amber-700 font-medium mb-3">Selecione uma empresa na tela inicial para gerenciar os produtos.</p>
+      <a href="index.html" class="inline-block bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition">Ir para a Tela Inicial</a>
+    </section>
+
+    <div id="conteudo" hidden class="space-y-4">
+      <!-- Ações e filtros -->
+      <section class="bg-white border border-slate-200 rounded-lg p-4">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          <button type="button" id="btn-novo" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-md text-sm font-medium transition shadow-sm">
+            + Novo Produto
+          </button>
+
+          <div class="flex flex-col sm:flex-row gap-2 w-full lg:w-auto">
+            <input type="search" id="filtro-busca" placeholder="Buscar por nome ou código..."
+              class="w-full sm:w-64 border border-slate-300 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+            <select id="filtro-categoria" class="border border-slate-300 rounded-md px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+              <option value="">Todas as categorias</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="mensagem-global" hidden class="mt-3 rounded-md px-4 py-2 text-sm font-medium"></div>
+      </section>
+
+      <!-- Lista de Produtos -->
+      <main class="bg-white border border-slate-200 rounded-lg overflow-hidden">
+        <div class="px-5 py-3 border-b border-slate-200 flex items-center justify-between">
+          <h2 class="text-sm font-semibold text-slate-700">Lista de Produtos</h2>
+          <span id="contador-produtos" class="text-xs text-slate-500"></span>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-semibold text-slate-600 uppercase tracking-wide">
+                <th class="px-4 py-2.5">Código / SKU</th>
+                <th class="px-4 py-2.5">Produto</th>
+                <th class="px-4 py-2.5">Categoria</th>
+                <th class="px-4 py-2.5 text-center">Unidade</th>
+                <th class="px-4 py-2.5 text-right">Custo Unitário</th>
+                <th class="px-4 py-2.5 text-right">Ações</th>
+              </tr>
+            </thead>
+            <tbody id="tabela-produtos" class="divide-y divide-slate-100 text-sm">
+              <tr><td colspan="6" class="px-4 py-8 text-center text-slate-400">Carregando produtos...</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="px-5 py-3 border-t border-slate-200 text-xs text-slate-500">
+          Para consultar quantidades e registrar entradas e saídas, acesse o
+          <a href="estoque.html" class="text-blue-600 hover:text-blue-800 font-medium">Controle de Estoque</a>.
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <!-- Modal de Cadastro / Edição -->
+  <div id="modal-produto" hidden class="fixed inset-0 bg-slate-900/50 z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-lg shadow-xl w-full max-w-lg max-h-[90vh] overflow-y-auto">
+      <header class="px-5 py-3 border-b border-slate-200 flex items-center justify-between">
+        <h2 id="modal-titulo" class="text-base font-semibold text-slate-800">Novo Produto</h2>
+        <button type="button" id="modal-fechar" class="text-slate-400 hover:text-slate-700 text-xl leading-none px-1">✕</button>
+      </header>
+
+      <form id="form-produto" class="p-5 space-y-4">
+        <input type="hidden" id="produto-id">
+        <div id="modal-erro" hidden class="rounded-md px-3 py-2 text-sm bg-red-50 border border-red-200 text-red-700"></div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="prod-codigo" class="block text-sm font-medium text-slate-600 mb-1">Código / SKU *</label>
+            <input type="text" id="prod-codigo" required maxlength="50" placeholder="Ex: CANETA-01"
+              class="w-full border border-slate-300 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+          </div>
+          <div>
+            <label for="prod-unidade" class="block text-sm font-medium text-slate-600 mb-1">Unidade *</label>
+            <select id="prod-unidade" class="w-full border border-slate-300 rounded-md px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+              <option value="unidade">Unidade (un)</option>
+              <option value="kg">Quilograma (kg)</option>
+              <option value="litro">Litro (L)</option>
+              <option value="caixa">Caixa</option>
+              <option value="metro">Metro (m)</option>
+              <option value="pacote">Pacote</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label for="prod-nome" class="block text-sm font-medium text-slate-600 mb-1">Nome do Produto *</label>
+          <input type="text" id="prod-nome" required maxlength="150" placeholder="Ex: Caneta Esferográfica Azul"
+            class="w-full border border-slate-300 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="prod-categoria" class="block text-sm font-medium text-slate-600 mb-1">Categoria</label>
+            <input type="text" id="prod-categoria" maxlength="100" placeholder="Ex: Material de Escritório"
+              class="w-full border border-slate-300 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+          </div>
+          <div>
+            <label for="prod-custo" class="block text-sm font-medium text-slate-600 mb-1">Custo Unitário (R$)</label>
+            <input type="number" step="0.01" min="0" id="prod-custo" value="0.00"
+              class="w-full border border-slate-300 rounded-md px-3 py-2 text-sm text-right font-mono focus:outline-none focus:ring-2 focus:ring-blue-500">
+          </div>
+        </div>
+
+        <div>
+          <label for="prod-descricao" class="block text-sm font-medium text-slate-600 mb-1">Descrição</label>
+          <textarea id="prod-descricao" rows="2" placeholder="Detalhes opcionais do produto"
+            class="w-full border border-slate-300 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"></textarea>
+        </div>
+
+        <footer class="flex items-center justify-end gap-2 pt-2">
+          <button type="button" id="modal-cancelar" class="bg-white hover:bg-slate-50 border border-slate-300 text-slate-700 px-4 py-2 rounded-md text-sm font-medium transition">Cancelar</button>
+          <button type="submit" id="btn-salvar" class="bg-blue-600 hover:bg-blue-700 text-white px-5 py-2 rounded-md text-sm font-medium transition">Salvar Produto</button>
+        </footer>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    const API_BASE = 'http://localhost:3000/api/v1';
+    const moeda = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
+
+    let empresaAtiva = null;
+    let produtos = [];
+    let salvando = false;
+
+    function escaparHtml(valor) {
+      return String(valor == null ? '' : valor).replace(/[&<>"']/g, (caractere) => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      })[caractere]);
+    }
+
+    function formatarMoeda(valor) {
+      return moeda.format(Number(valor) || 0);
+    }
+
+    function mostrarMensagem(texto, tipo = 'success') {
+      const elemento = document.getElementById('mensagem-global');
+      elemento.textContent = texto;
+      elemento.className = `mt-3 rounded-md px-4 py-2 text-sm font-medium ${
+        tipo === 'success'
+          ? 'bg-emerald-50 border border-emerald-200 text-emerald-800'
+          : 'bg-red-50 border border-red-200 text-red-800'
+      }`;
+      elemento.hidden = false;
+      if (tipo === 'success') setTimeout(() => { elemento.hidden = true; }, 6000);
+    }
+
+    function carregarEmpresaAtiva() {
+      const salva = localStorage.getItem('empresa_ativa');
+      if (!salva) return false;
+
+      try {
+        empresaAtiva = JSON.parse(salva);
+      } catch (erro) {
+        localStorage.removeItem('empresa_ativa');
+        return false;
+      }
+
+      if (!empresaAtiva || !empresaAtiva.id) return false;
+
+      document.getElementById('nome-empresa-ativa').textContent = empresaAtiva.nome || `Empresa ${empresaAtiva.id}`;
+      return true;
+    }
+
+    function produtosFiltrados() {
+      const busca = document.getElementById('filtro-busca').value.trim().toLowerCase();
+      const categoria = document.getElementById('filtro-categoria').value;
+
+      return produtos.filter((produto) => {
+        const combinaBusca = !busca
+          || String(produto.nome).toLowerCase().includes(busca)
+          || String(produto.codigo).toLowerCase().includes(busca);
+        const combinaCategoria = !categoria || produto.categoria === categoria;
+        return combinaBusca && combinaCategoria;
+      });
+    }
+
+    function renderizarCategorias() {
+      const select = document.getElementById('filtro-categoria');
+      const categoriaAtual = select.value;
+      const categorias = [...new Set(produtos.map((p) => p.categoria).filter(Boolean))]
+        .sort((a, b) => String(a).localeCompare(String(b), 'pt-BR'));
+
+      select.innerHTML = '<option value="">Todas as categorias</option>' + categorias.map((categoria) => (
+        `<option value="${escaparHtml(categoria)}">${escaparHtml(categoria)}</option>`
+      )).join('');
+
+      if (categorias.includes(categoriaAtual)) select.value = categoriaAtual;
+    }
+
+    function renderizarTabela() {
+      const tbody = document.getElementById('tabela-produtos');
+      const lista = produtosFiltrados();
+
+      document.getElementById('contador-produtos').textContent =
+        `${lista.length} produto(s) exibido(s) de ${produtos.length}`;
+
+      if (lista.length === 0) {
+        const mensagem = produtos.length === 0
+          ? 'Nenhum produto cadastrado. Clique em "Novo Produto" para começar.'
+          : 'Nenhum produto encontrado com os filtros aplicados.';
+        tbody.innerHTML = `<tr><td colspan="6" class="px-4 py-8 text-center text-slate-400">${mensagem}</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = lista.map((p) => `
+        <tr class="hover:bg-slate-50 transition">
+          <td class="px-4 py-2.5 font-mono text-slate-600">${escaparHtml(p.codigo)}</td>
+          <td class="px-4 py-2.5">
+            <span class="font-medium text-slate-800">${escaparHtml(p.nome)}</span>
+            ${p.descricao ? `<span class="block text-xs text-slate-400 truncate max-w-xs">${escaparHtml(p.descricao)}</span>` : ''}
+          </td>
+          <td class="px-4 py-2.5 text-slate-500">${escaparHtml(p.categoria || '-')}</td>
+          <td class="px-4 py-2.5 text-center text-slate-500">${escaparHtml(p.unidade || '-')}</td>
+          <td class="px-4 py-2.5 text-right font-mono">${formatarMoeda(p.custo_unitario)}</td>
+          <td class="px-4 py-2.5 text-right">
+            <div class="flex items-center justify-end gap-3">
+              <button type="button" data-editar="${p.id}" class="text-blue-600 hover:text-blue-800 text-xs font-medium">Editar</button>
+              <button type="button" data-excluir="${p.id}" class="text-red-600 hover:text-red-800 text-xs font-medium">Excluir</button>
+            </div>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function renderizarTudo() {
+      renderizarCategorias();
+      renderizarTabela();
+    }
+
+    async function carregarProdutos() {
+      const tbody = document.getElementById('tabela-produtos');
+      tbody.innerHTML = '<tr><td colspan="6" class="px-4 py-8 text-center text-slate-400">Carregando produtos...</td></tr>';
+
+      try {
+        const resposta = await fetch(`${API_BASE}/empresas/${empresaAtiva.id}/produtos?ativo=true`);
+        const dados = await resposta.json();
+        if (!resposta.ok) throw new Error(dados.error || 'Erro ao carregar produtos.');
+
+        produtos = dados.produtos || [];
+        renderizarTudo();
+      } catch (erro) {
+        tbody.innerHTML = `<tr><td colspan="6" class="px-4 py-8 text-center text-red-600 font-medium">${escaparHtml(erro.message)}</td></tr>`;
+        mostrarMensagem(erro.message, 'error');
+      }
+    }
+
+    function limparErroModal() {
+      const elemento = document.getElementById('modal-erro');
+      elemento.textContent = '';
+      elemento.hidden = true;
+    }
+
+    function mostrarErroModal(mensagem) {
+      const elemento = document.getElementById('modal-erro');
+      elemento.textContent = mensagem;
+      elemento.hidden = false;
+    }
+
+    function abrirModalNovo() {
+      document.getElementById('modal-titulo').textContent = 'Novo Produto';
+      document.getElementById('form-produto').reset();
+      document.getElementById('produto-id').value = '';
+      document.getElementById('prod-custo').value = '0.00';
+      document.getElementById('btn-salvar').textContent = 'Salvar Produto';
+      limparErroModal();
+      document.getElementById('modal-produto').hidden = false;
+      document.getElementById('prod-codigo').focus();
+    }
+
+    function abrirModalEdicao(id) {
+      const produto = produtos.find((p) => Number(p.id) === Number(id));
+      if (!produto) return;
+
+      document.getElementById('modal-titulo').textContent = 'Editar Produto';
+      document.getElementById('produto-id').value = produto.id;
+      document.getElementById('prod-codigo').value = produto.codigo || '';
+      document.getElementById('prod-nome').value = produto.nome || '';
+      document.getElementById('prod-categoria').value = produto.categoria || '';
+      document.getElementById('prod-descricao').value = produto.descricao || '';
+      document.getElementById('prod-unidade').value = produto.unidade || 'unidade';
+      document.getElementById('prod-custo').value = Number(produto.custo_unitario || 0).toFixed(2);
+      document.getElementById('btn-salvar').textContent = 'Salvar alterações';
+      limparErroModal();
+      document.getElementById('modal-produto').hidden = false;
+      document.getElementById('prod-codigo').focus();
+    }
+
+    function fecharModal() {
+      document.getElementById('modal-produto').hidden = true;
+      limparErroModal();
+    }
+
+    async function salvarProduto(evento) {
+      evento.preventDefault();
+      if (salvando) return;
+
+      const id = document.getElementById('produto-id').value;
+      const payload = {
+        codigo: document.getElementById('prod-codigo').value.trim(),
+        nome: document.getElementById('prod-nome').value.trim(),
+        unidade: document.getElementById('prod-unidade').value,
+        categoria: document.getElementById('prod-categoria').value.trim(),
+        descricao: document.getElementById('prod-descricao').value.trim(),
+        custo_unitario: Number(document.getElementById('prod-custo').value)
+      };
+
+      const botao = document.getElementById('btn-salvar');
+      salvando = true;
+      botao.disabled = true;
+      botao.textContent = 'Salvando...';
+      limparErroModal();
+
+      try {
+        const resposta = await fetch(
+          id
+            ? `${API_BASE}/empresas/${empresaAtiva.id}/produtos/${id}`
+            : `${API_BASE}/empresas/${empresaAtiva.id}/produtos`,
+          {
+            method: id ? 'PUT' : 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          }
+        );
+
+        const dados = await resposta.json();
+        if (!resposta.ok) throw new Error(dados.error || 'Erro ao salvar produto.');
+
+        fecharModal();
+        await carregarProdutos();
+        mostrarMensagem(dados.message || 'Produto salvo com sucesso.', 'success');
+      } catch (erro) {
+        mostrarErroModal(erro.message);
+      } finally {
+        salvando = false;
+        botao.disabled = false;
+        botao.textContent = id ? 'Salvar alterações' : 'Salvar Produto';
+      }
+    }
+
+    async function excluirProduto(id) {
+      const produto = produtos.find((p) => Number(p.id) === Number(id));
+      if (!produto) return;
+
+      if (!confirm(`Deseja realmente excluir o produto "${produto.nome}"?`)) return;
+
+      try {
+        const resposta = await fetch(`${API_BASE}/empresas/${empresaAtiva.id}/produtos/${id}`, {
+          method: 'DELETE'
+        });
+
+        const dados = await resposta.json();
+        if (!resposta.ok) throw new Error(dados.error || 'Erro ao excluir produto.');
+
+        await carregarProdutos();
+        mostrarMensagem(dados.message || 'Produto excluído com sucesso.', 'success');
+      } catch (erro) {
+        mostrarMensagem(erro.message, 'error');
+      }
+    }
+
+    // Eventos
+    document.getElementById('btn-novo').addEventListener('click', abrirModalNovo);
+    document.getElementById('modal-fechar').addEventListener('click', fecharModal);
+    document.getElementById('modal-cancelar').addEventListener('click', fecharModal);
+    document.getElementById('form-produto').addEventListener('submit', salvarProduto);
+
+    document.getElementById('modal-produto').addEventListener('click', (evento) => {
+      if (evento.target === evento.currentTarget) fecharModal();
+    });
+
+    document.addEventListener('keydown', (evento) => {
+      if (evento.key === 'Escape' && !document.getElementById('modal-produto').hidden) fecharModal();
+    });
+
+    ['filtro-busca', 'filtro-categoria'].forEach((id) => {
+      document.getElementById(id).addEventListener('input', renderizarTabela);
+      document.getElementById(id).addEventListener('change', renderizarTabela);
+    });
+
+    document.getElementById('tabela-produtos').addEventListener('click', (evento) => {
+      const editar = evento.target.closest('[data-editar]');
+      if (editar) {
+        abrirModalEdicao(editar.dataset.editar);
+        return;
+      }
+
+      const excluir = evento.target.closest('[data-excluir]');
+      if (excluir) excluirProduto(excluir.dataset.excluir);
+    });
+
+    // Inicialização
+    (async function init() {
+      if (!carregarEmpresaAtiva()) {
+        document.getElementById('estado-sem-empresa').hidden = false;
+        document.getElementById('conteudo').hidden = true;
+        return;
+      }
+
+      document.getElementById('estado-sem-empresa').hidden = true;
+      document.getElementById('conteudo').hidden = false;
+
+      await carregarProdutos();
+    })();
+  </script>
+</body>
+</html>
