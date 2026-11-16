@@ -1,16 +1,19 @@
 const db = require('../config/db');
+const { inserirPlanoPadrao } = require('../services/planoContasPadrao');
+const { normalizarCnpj, cnpjValido } = require('../utils/validacao');
 
-// Função auxiliar para normalizar o CNPJ (mantém apenas os dígitos)
-const normalizarCnpj = (cnpj) => {
-if (!cnpj || typeof cnpj !== 'string') return null;
-const apenasDigitos = cnpj.replace(/[^0-9]/g, '');
-return apenasDigitos.length === 0 ? null : apenasDigitos;
-};
-
-// Listar todas as empresas ativas
+// Lista apenas as empresas vinculadas ao usuário autenticado.
 const listarEmpresas = async (req, res) => {
   try {
-    const result = await db.query('SELECT * FROM empresas WHERE deleted_at IS NULL ORDER BY id ASC');
+    const result = await db.query(
+      `SELECT e.id, e.nome, e.cnpj, e.created_at, eu.papel
+         FROM empresas e
+         JOIN empresa_usuarios eu ON eu.empresa_id = e.id
+        WHERE eu.usuario_id = $1 AND e.deleted_at IS NULL
+        ORDER BY e.nome ASC, e.id ASC`,
+      [req.usuario.id]
+    );
+
     res.status(200).json(result.rows);
   } catch (error) {
     console.error('Erro ao listar empresas:', error);
@@ -18,53 +21,84 @@ const listarEmpresas = async (req, res) => {
   }
 };
 
-// Criar nova empresa (com validação de nome obrigatório)
+// Cria uma nova empresa para o usuário autenticado, já com o plano padrão.
 const criarEmpresa = async (req, res) => {
   const { nome, cnpj } = req.body;
 
   if (!nome || typeof nome !== 'string' || nome.trim() === '') {
     return res.status(400).json({ error: 'O campo "nome" da empresa é obrigatório e não pode estar vazio.' });
   }
+
+  const nomeLimpo = nome.trim();
   const cnpjNormalizado = normalizarCnpj(cnpj);
-  const cnpjParaSalvar = (cnpj && cnpj.trim() !== '') ? cnpj.trim() : null;
+  const cnpjParaSalvar = cnpj && String(cnpj).trim() !== '' ? String(cnpj).trim() : null;
+
+  if (cnpjNormalizado && !cnpjValido(cnpjNormalizado)) {
+    return res.status(400).json({ error: 'O CNPJ deve ter 14 dígitos.' });
+  }
+
+  const client = await db.pool.connect();
 
   try {
-    // Se o CNPJ foi informado, valida se já existe outra empresa com o mesmo CNPJ normalizado
+    await client.query('BEGIN');
+
     if (cnpjNormalizado) {
-      const queryVerificacao = `
-        SELECT id FROM empresas 
-        WHERE deleted_at IS NULL 
-        AND REGEXP_REPLACE(COALESCE(cnpj, ''), '[^0-9]', '', 'g') = $1
-      `;
-      const checkResult = await db.query(queryVerificacao, [cnpjNormalizado]);
+      const checkResult = await client.query(
+        `SELECT id FROM empresas
+          WHERE deleted_at IS NULL
+            AND REGEXP_REPLACE(COALESCE(cnpj, ''), '[^0-9]', '', 'g') = $1`,
+        [cnpjNormalizado]
+      );
 
       if (checkResult.rows.length > 0) {
+        await client.query('ROLLBACK');
         return res.status(409).json({ error: 'Este CNPJ já está cadastrado em outra empresa.' });
       }
     }
 
-    const query = 'INSERT INTO empresas (nome, cnpj) VALUES ($1, $2) RETURNING *';
-    const values = [nome.trim(), cnpjParaSalvar];
-    
-    const result = await db.query(query, values);
-    res.status(201).json(result.rows[0]);
+    const result = await client.query(
+      'INSERT INTO empresas (nome, cnpj) VALUES ($1, $2) RETURNING id, nome, cnpj, created_at',
+      [nomeLimpo, cnpjParaSalvar]
+    );
+    const empresa = result.rows[0];
+
+    await client.query(
+      `INSERT INTO empresa_usuarios (usuario_id, empresa_id, papel)
+       VALUES ($1, $2, 'owner')`,
+      [req.usuario.id, empresa.id]
+    );
+
+    await inserirPlanoPadrao(client, empresa.id);
+
+    await client.query('COMMIT');
+
+    res.status(201).json({ ...empresa, papel: 'owner' });
   } catch (error) {
-    // Tratamento de violação de unicidade caso ocorra requisição simultânea (PostgreSQL error 23505)
+    await client.query('ROLLBACK');
+
     if (error.code === '23505') {
       return res.status(409).json({ error: 'Este CNPJ já está cadastrado em outra empresa.' });
     }
+
     console.error('Erro ao criar empresa:', error);
     res.status(500).json({ error: 'Erro interno ao criar empresa.' });
+  } finally {
+    client.release();
   }
 };
 
-// Buscar empresa específica por ID
+// Busca uma empresa do usuário autenticado.
 const buscarEmpresaPorId = async (req, res) => {
   const { id } = req.params;
 
   try {
-    const query = 'SELECT * FROM empresas WHERE id = $1 AND deleted_at IS NULL';
-    const result = await db.query(query, [id]);
+    const result = await db.query(
+      `SELECT e.id, e.nome, e.cnpj, e.created_at, eu.papel
+         FROM empresas e
+         JOIN empresa_usuarios eu ON eu.empresa_id = e.id
+        WHERE e.id = $1 AND eu.usuario_id = $2 AND e.deleted_at IS NULL`,
+      [id, req.usuario.id]
+    );
 
     if (result.rows.length === 0) {
       return res.status(404).json({ error: 'Empresa não encontrada.' });

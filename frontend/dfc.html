@@ -8,6 +8,7 @@
 </head>
 <body>
   <div id="app-header"></div>
+  <script src="js/auth.js"></script>
   <script src="js/app-shell.js"></script>
 
   <div class="pagina pagina--larga">
@@ -116,7 +117,7 @@
         document.getElementById('nome-empresa-ativa').textContent = 'Nenhuma selecionada';
         document.getElementById('conteudo-dfc').innerHTML = `
           <div class="card card--mensagem" style="grid-column: 1 / -1;">
-            <span class="status status--atencao">Selecione uma empresa na tela inicial para gerar a DFC.</span>
+            <span class="status status--atencao">Selecione uma empresa na página de Empresas para gerar a DFC.</span>
           </div>`;
         return false;
       }

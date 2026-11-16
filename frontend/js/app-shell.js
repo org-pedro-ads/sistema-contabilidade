@@ -1,6 +1,8 @@
 /* ==========================================================================
    app-shell.js — cabeçalho e navegação compartilhados
-   Uso: <div id="app-header"></div><script src="js/app-shell.js"></script>
+   Uso: <div id="app-header"></div>
+        <script src="js/auth.js"></script>
+        <script src="js/app-shell.js"></script>
    ========================================================================== */
 
 (function () {
@@ -11,7 +13,8 @@
       itens: [
         { href: 'plano-contas.html', rotulo: 'Plano de Contas' },
         { href: 'produtos.html', rotulo: 'Produtos' },
-        { href: 'ativos.html', rotulo: 'Ativos' }
+        { href: 'ativos.html', rotulo: 'Ativos' },
+        { href: 'empresas.html', rotulo: 'Empresas' }
       ]
     },
     {
@@ -46,7 +49,10 @@
   const container = document.getElementById('app-header');
   if (!container) return;
 
-  const paginaAtual = (window.location.pathname.split('/').pop() || 'index.html').toLowerCase();
+  // Todas as páginas internas exigem sessão.
+  if (window.Auth && !window.Auth.exigirSessao()) return;
+
+  const paginaAtual = (window.location.pathname.split('/').pop() || 'dashboard.html').toLowerCase();
 
   function grupoDaPagina() {
     const grupo = GRUPOS.find((g) => g.itens.some((item) => item.href === paginaAtual));
@@ -71,13 +77,13 @@
       </div>`;
   }).join('');
 
-  const inicioAtivo = paginaAtual === 'index.html' || paginaAtual === '';
+  const inicioAtivo = paginaAtual === 'dashboard.html' || paginaAtual === 'index.html' || paginaAtual === '';
 
   const header = document.createElement('header');
   header.className = 'app-header no-print';
   header.innerHTML = `
     <div class="app-header__barra">
-      <a href="index.html" class="app-header__marca" aria-label="JL Finance — início">
+      <a href="dashboard.html" class="app-header__marca" aria-label="JL Finance — início">
         <img src="assets/logo-completa.png" alt="JL Finance" class="app-header__logo">
       </a>
 
@@ -86,7 +92,12 @@
           <span class="app-header__rotulo">Empresa ativa</span>
           <span id="nome-empresa-ativa" class="app-header__nome">Nenhuma selecionada</span>
         </div>
-        <a href="index.html" class="app-header__trocar">Trocar</a>
+        <a href="empresas.html" class="app-header__trocar">Trocar</a>
+      </div>
+
+      <div class="app-header__usuario">
+        <span id="nome-usuario" class="app-header__usuario-nome"></span>
+        <button type="button" id="btn-sair" class="app-header__sair">Sair</button>
       </div>
 
       <button type="button" class="app-header__toggle" aria-label="Abrir menu" aria-expanded="false" aria-controls="nav-principal">
@@ -95,7 +106,7 @@
     </div>
 
     <nav class="nav" id="nav-principal" aria-label="Navegação principal">
-      <a href="index.html" class="nav__item${inicioAtivo ? ' is-ativo' : ''}"${inicioAtivo ? ' aria-current="page"' : ''}>Início</a>
+      <a href="dashboard.html" class="nav__item${inicioAtivo ? ' is-ativo' : ''}"${inicioAtivo ? ' aria-current="page"' : ''}>Início</a>
       ${linksGrupos}
     </nav>`;
 
@@ -142,36 +153,40 @@
     if (header.classList.contains('is-menu-aberto')) botaoMenu.click();
   });
 
-  // Mantém o nome da empresa sincronizado com o localStorage.
-  function atualizarEmpresa() {
-    const elemento = document.getElementById('nome-empresa-ativa');
-    const trocar = header.querySelector('.app-header__trocar');
-    if (!elemento) return;
+  header.querySelector('#btn-sair').addEventListener('click', () => {
+    if (window.Auth) window.Auth.sair();
+  });
 
-    let empresa = null;
-    try {
-      const salva = localStorage.getItem('empresa_ativa');
-      if (salva) empresa = JSON.parse(salva);
-    } catch (erro) {
-      empresa = null;
-    }
+  // Mantém empresa ativa e usuário sincronizados com a sessão.
+  function atualizarCabecalho() {
+    const elementoEmpresa = document.getElementById('nome-empresa-ativa');
+    const trocar = header.querySelector('.app-header__trocar');
+    const elementoUsuario = document.getElementById('nome-usuario');
+
+    const usuario = window.Auth ? window.Auth.usuario() : null;
+    if (elementoUsuario) elementoUsuario.textContent = usuario ? usuario.nome : '';
+
+    if (!elementoEmpresa) return;
+
+    const empresa = window.Auth ? window.Auth.empresaAtiva() : null;
 
     if (empresa && empresa.id) {
-      elemento.textContent = empresa.nome || `Empresa ${empresa.id}`;
-      elemento.classList.remove('texto-tenue');
+      elementoEmpresa.textContent = empresa.nome || `Empresa ${empresa.id}`;
+      elementoEmpresa.classList.remove('texto-tenue');
       trocar.textContent = 'Trocar';
     } else {
-      elemento.textContent = 'Nenhuma selecionada';
-      elemento.classList.add('texto-tenue');
+      elementoEmpresa.textContent = 'Nenhuma selecionada';
+      elementoEmpresa.classList.add('texto-tenue');
       trocar.textContent = 'Selecionar';
     }
   }
 
-  atualizarEmpresa();
+  atualizarCabecalho();
 
   window.addEventListener('storage', (evento) => {
-    if (evento.key === 'empresa_ativa') atualizarEmpresa();
+    if (['empresa_ativa', 'jl_usuario'].includes(evento.key)) atualizarCabecalho();
   });
 
-  document.addEventListener('empresa-ativa-alterada', atualizarEmpresa);
+  document.addEventListener('empresa-ativa-alterada', atualizarCabecalho);
+  document.addEventListener('sessao-atualizada', atualizarCabecalho);
 })();

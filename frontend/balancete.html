@@ -8,6 +8,7 @@
 </head>
 <body>
   <div id="app-header"></div>
+  <script src="js/auth.js"></script>
   <script src="js/app-shell.js"></script>
 
   <div class="pagina pagina--larga">
@@ -128,7 +129,7 @@
       const salva = localStorage.getItem('empresa_ativa');
       if (!salva) {
         document.getElementById('nome-empresa-ativa').textContent = 'Nenhuma selecionada';
-        document.getElementById('tabela-balancete').innerHTML = `<tr><td colspan="9" class="vazio"><span class="status status--atencao">Selecione uma empresa na tela inicial para gerar o Balancete.</span></td></tr>`;
+        document.getElementById('tabela-balancete').innerHTML = `<tr><td colspan="9" class="vazio"><span class="status status--atencao">Selecione uma empresa na página de Empresas para gerar o Balancete.</span></td></tr>`;
         return false;
       }
 

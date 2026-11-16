@@ -1,4 +1,5 @@
 -- Garante a criação limpa das tabelas respeitando as dependências estrangeiras
+DROP TABLE IF EXISTS empresa_usuarios CASCADE;
 DROP TABLE IF EXISTS auditoria_logs CASCADE;
 DROP TABLE IF EXISTS depreciacoes_ativos CASCADE;
 DROP TABLE IF EXISTS ativos CASCADE;
@@ -21,8 +22,14 @@ CREATE TABLE usuarios (
     id SERIAL PRIMARY KEY,
     nome VARCHAR(100) NOT NULL,
     email VARCHAR(100) UNIQUE NOT NULL,
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    senha_hash VARCHAR(100),
+    ativo BOOLEAN NOT NULL DEFAULT TRUE,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    deleted_at TIMESTAMP
 );
+
+CREATE UNIQUE INDEX IF NOT EXISTS uq_usuarios_email_lower ON usuarios (LOWER(email));
 
 -- 2. Tabela de Empresas (Isolamento Multi-tenant)
 CREATE TABLE empresas (
@@ -32,6 +39,18 @@ CREATE TABLE empresas (
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     deleted_at TIMESTAMP
 );
+
+-- Vínculo entre usuários e empresas (um usuário pode operar várias empresas)
+CREATE TABLE empresa_usuarios (
+    usuario_id INT NOT NULL REFERENCES usuarios(id) ON DELETE CASCADE,
+    empresa_id INT NOT NULL REFERENCES empresas(id) ON DELETE CASCADE,
+    papel VARCHAR(20) NOT NULL DEFAULT 'owner'
+        CHECK (papel IN ('owner', 'admin', 'colaborador')),
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (usuario_id, empresa_id)
+);
+
+CREATE INDEX IF NOT EXISTS idx_empresa_usuarios_empresa ON empresa_usuarios (empresa_id);
 
 -- 3. Tabela do Plano de Contas
 CREATE TABLE plano_contas (

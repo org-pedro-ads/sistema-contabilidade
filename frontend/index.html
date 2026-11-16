@@ -3,158 +3,323 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Sistema de Contabilidade - Gestão de Empresas</title>
+  <title>Entrar — JL Finance</title>
   <link rel="stylesheet" href="css/globals.css">
 </head>
-<body>
-  <div id="app-header"></div>
-  <script src="js/app-shell.js"></script>
+<body class="auth-body">
+  <main class="auth">
+    <section class="auth__marca" aria-hidden="true">
+      <img src="assets/logo-completa.png" alt="JL Finance" class="auth__logo">
 
-  <div class="pagina pagina--estreita">
-    <div class="pagina__cabecalho">
-      <div>
-        <h1 class="pagina__titulo">Empresas</h1>
-        <p class="pagina__subtitulo">Selecione a empresa ativa para trabalhar nos módulos contábeis</p>
+      <div class="auth__marca-conteudo">
+        <p class="auth__eyebrow">Contabilidade gerencial</p>
+        <h1 class="auth__titulo">Sua contabilidade organizada, do lançamento ao balanço.</h1>
+        <p class="auth__texto">
+          Centralize plano de contas, lançamentos, estoque, ativos e demonstrações
+          contábeis em um único ambiente por empresa.
+        </p>
+        <ul class="auth__lista">
+          <li>Partidas dobradas com numeração sequencial e estorno auditado.</li>
+          <li>Livros Diário e Razão, Balancete, Balanço, DRE e DFC.</li>
+          <li>Cada empresa com seus próprios dados, isolados por usuário.</li>
+        </ul>
       </div>
-    </div>
 
-    <main class="grade-2">
-      <!-- Formulário de Cadastro -->
-      <section class="card">
-        <div class="card__cabecalho">
-          <h2 class="card__titulo">Cadastrar nova empresa</h2>
+      <p class="auth__rodape">JL Finance · Sistema acadêmico de contabilidade</p>
+    </section>
+
+    <section class="auth__painel">
+      <div class="auth__cartao">
+        <img src="assets/logo-completa.png" alt="JL Finance" class="auth__logo-mobile">
+
+        <div class="auth__abas" role="tablist" aria-label="Acesso">
+          <button type="button" id="aba-entrar" class="auth__aba is-ativa" role="tab"
+            aria-selected="true" aria-controls="painel-entrar" data-aba="entrar">Entrar</button>
+          <button type="button" id="aba-cadastro" class="auth__aba" role="tab"
+            aria-selected="false" aria-controls="painel-cadastro" data-aba="cadastro">Criar conta</button>
         </div>
-        <form id="form-empresa" class="formulario">
-          <div class="campo">
-            <label class="campo__rotulo" for="nome">Nome da empresa *</label>
-            <input type="text" id="nome" required class="input" placeholder="Ex: Comercial ABC Ltda">
+
+        <div id="auth-info" class="alerta alerta--info hidden" role="status"></div>
+        <div id="auth-alerta" class="alerta alerta--erro hidden" role="alert"></div>
+
+        <!-- Login -->
+        <div id="painel-entrar" role="tabpanel" aria-labelledby="aba-entrar">
+          <div class="auth__cabecalho">
+            <h2 class="auth__titulo-form">Bem-vindo de volta</h2>
+            <p class="auth__subtitulo">Entre com seu e-mail para acessar suas empresas.</p>
           </div>
-          <div class="campo">
-            <label class="campo__rotulo" for="cnpj">CNPJ (opcional)</label>
-            <input type="text" id="cnpj" class="input" placeholder="00.000.000/0001-00">
-          </div>
-          <button type="submit" class="btn btn--primario btn--bloco">Salvar empresa</button>
-          <div id="mensagem" class="dica texto-centro"></div>
-        </form>
-      </section>
 
-      <!-- Lista de Empresas -->
-      <section class="card">
-        <div class="card__cabecalho">
-          <h2 class="card__titulo">Empresas cadastradas</h2>
-          <span class="card__nota" id="contador-empresas"></span>
-        </div>
-        <div class="card__corpo card__corpo--flush">
-          <div class="empresas-lista" id="lista-empresas">
-            <div class="vazio">Carregando empresas...</div>
-          </div>
-        </div>
-      </section>
-    </main>
-  </div>
-
-  <script>
-    const API_URL = 'http://localhost:3000/api/v1/empresas';
-
-    // Atualizar UI com empresa ativa do localStorage
-    function atualizarEmpresaAtivaUI() {
-      const empresaSalva = localStorage.getItem('empresa_ativa');
-      const spanNome = document.getElementById('nome-empresa-ativa');
-      if (empresaSalva) {
-        const emp = JSON.parse(empresaSalva);
-        spanNome.textContent = emp.nome;
-      } else {
-        spanNome.textContent = 'Nenhuma selecionada';
-      }
-    }
-
-    // Selecionar empresa ativa
-    window.selecionarEmpresa = function(id, nome) {
-      const emp = { id, nome };
-      localStorage.setItem('empresa_ativa', JSON.stringify(emp));
-      atualizarEmpresaAtivaUI();
-      document.dispatchEvent(new CustomEvent('empresa-ativa-alterada'));
-      alert(`Empresa "${nome}" selecionada como ativa com sucesso!`);
-      carregarEmpresas();
-    }
-
-    // Buscar e renderizar empresas
-    async function carregarEmpresas() {
-      const container = document.getElementById('lista-empresas');
-      const contador = document.getElementById('contador-empresas');
-
-      try {
-        const response = await fetch(API_URL);
-        const empresas = await response.json();
-
-        if (empresas.length === 0) {
-          contador.textContent = '';
-          container.innerHTML = '<div class="vazio">Nenhuma empresa cadastrada.</div>';
-          return;
-        }
-
-        const empresaAtiva = JSON.parse(localStorage.getItem('empresa_ativa') || '{}');
-        contador.textContent = `${empresas.length} empresa(s)`;
-
-        container.innerHTML = empresas.map(emp => {
-          const isAtiva = empresaAtiva.id === emp.id;
-          return `
-            <div class="empresa-item ${isAtiva ? 'empresa-item--ativa' : ''}">
-              <div>
-                <p class="empresa-item__nome">${emp.nome}</p>
-                <p class="empresa-item__meta">CNPJ: ${emp.cnpj || 'Não informado'} · ID: ${emp.id}</p>
-              </div>
-              <button onclick="selecionarEmpresa(${emp.id}, '${emp.nome.replace(/'/g, "\\'")}')"
-                class="btn btn--sm ${isAtiva ? 'btn--primario' : 'btn--secundario'}">
-                ${isAtiva ? 'Ativa' : 'Selecionar'}
-              </button>
+          <form id="form-login" class="auth__form" novalidate>
+            <div class="campo">
+              <label class="campo__rotulo" for="login-email">E-mail</label>
+              <input type="email" id="login-email" class="input" placeholder="voce@empresa.com.br"
+                autocomplete="username" required>
             </div>
-          `;
-        }).join('');
-      } catch (error) {
-        console.error('Erro ao carregar empresas:', error);
-        contador.textContent = '';
-        container.innerHTML = '<div class="vazio texto-erro">Erro ao carregar do servidor.</div>';
-      }
+
+            <div class="campo">
+              <label class="campo__rotulo" for="login-senha">Senha</label>
+              <div class="auth__campo-senha">
+                <input type="password" id="login-senha" class="input" placeholder="Sua senha"
+                  autocomplete="current-password" required>
+                <button type="button" class="auth__olho" data-alvo="login-senha" aria-label="Mostrar senha">Mostrar</button>
+              </div>
+            </div>
+
+            <button type="submit" id="btn-login" class="btn btn--primario btn--bloco">Entrar</button>
+          </form>
+
+          <p class="auth__fim">
+            Ainda não tem acesso? Use a aba <strong>Criar conta</strong> para cadastrar
+            seu usuário e sua primeira empresa.
+          </p>
+        </div>
+
+        <!-- Cadastro -->
+        <div id="painel-cadastro" role="tabpanel" aria-labelledby="aba-cadastro" class="hidden">
+          <div class="auth__cabecalho">
+            <h2 class="auth__titulo-form">Criar sua conta</h2>
+            <p class="auth__subtitulo">Uma conta, sua primeira empresa e o plano de contas padrão
+              já configurados.</p>
+          </div>
+
+          <form id="form-cadastro" class="auth__form" novalidate>
+            <div class="campo">
+              <label class="campo__rotulo" for="cad-nome">Seu nome</label>
+              <input type="text" id="cad-nome" class="input" placeholder="Ex: Ana Souza"
+                autocomplete="name" maxlength="100" required>
+            </div>
+
+            <div class="campo">
+              <label class="campo__rotulo" for="cad-email">E-mail</label>
+              <input type="email" id="cad-email" class="input" placeholder="voce@empresa.com.br"
+                autocomplete="email" maxlength="100" required>
+            </div>
+
+            <div class="grade-2">
+              <div class="campo">
+                <label class="campo__rotulo" for="cad-senha">Senha</label>
+                <div class="auth__campo-senha">
+                  <input type="password" id="cad-senha" class="input" placeholder="Mínimo 8 caracteres"
+                    autocomplete="new-password" minlength="8" required>
+                  <button type="button" class="auth__olho" data-alvo="cad-senha" aria-label="Mostrar senha">Mostrar</button>
+                </div>
+              </div>
+
+              <div class="campo">
+                <label class="campo__rotulo" for="cad-confirmar">Confirmar senha</label>
+                <input type="password" id="cad-confirmar" class="input" placeholder="Repita a senha"
+                  autocomplete="new-password" minlength="8" required>
+              </div>
+            </div>
+
+            <div class="auth__divisor">Sua empresa</div>
+
+            <div class="campo">
+              <label class="campo__rotulo" for="cad-empresa">Nome da empresa</label>
+              <input type="text" id="cad-empresa" class="input" placeholder="Ex: Comercial ABC Ltda"
+                maxlength="150" required>
+            </div>
+
+            <div class="campo">
+              <label class="campo__rotulo" for="cad-cnpj">CNPJ (opcional)</label>
+              <input type="text" id="cad-cnpj" class="input" placeholder="00.000.000/0000-00"
+                inputmode="numeric" maxlength="18" autocomplete="off">
+              <p class="campo__erro hidden" id="erro-cnpj"></p>
+            </div>
+
+            <button type="submit" id="btn-cadastro" class="btn btn--primario btn--bloco">
+              Criar conta e entrar
+            </button>
+          </form>
+
+          <p class="auth__fim">
+            Ao criar a conta, você será o responsável pela empresa cadastrada e poderá
+            adicionar outras depois.
+          </p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="js/auth.js"></script>
+  <script>
+    const Auth = window.Auth;
+
+    const formLogin = document.getElementById('form-login');
+    const formCadastro = document.getElementById('form-cadastro');
+    const painelEntrar = document.getElementById('painel-entrar');
+    const painelCadastro = document.getElementById('painel-cadastro');
+    const abas = [...document.querySelectorAll('.auth__aba')];
+    const alerta = document.getElementById('auth-alerta');
+    const info = document.getElementById('auth-info');
+
+    function mostrarAlerta(mensagem) {
+      alerta.textContent = mensagem;
+      alerta.classList.remove('hidden');
     }
 
-    // Cadastrar nova empresa
-    document.getElementById('form-empresa').addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const nome = document.getElementById('nome').value;
-      const cnpj = document.getElementById('cnpj').value;
-      const msgDiv = document.getElementById('mensagem');
+    function limparAlerta() {
+      alerta.textContent = '';
+      alerta.classList.add('hidden');
+    }
+
+    function mostrarInfo(mensagem) {
+      info.textContent = mensagem;
+      info.classList.remove('hidden');
+    }
+
+    function selecionarAba(nome) {
+      const entrar = nome !== 'cadastro';
+      painelEntrar.classList.toggle('hidden', !entrar);
+      painelCadastro.classList.toggle('hidden', entrar);
+
+      abas.forEach((aba) => {
+        const ativa = aba.dataset.aba === (entrar ? 'entrar' : 'cadastro');
+        aba.classList.toggle('is-ativa', ativa);
+        aba.setAttribute('aria-selected', String(ativa));
+      });
+
+      limparAlerta();
+
+      const url = new URL(window.location.href);
+      if (entrar) {
+        url.searchParams.delete('modo');
+      } else {
+        url.searchParams.set('modo', 'cadastro');
+      }
+      window.history.replaceState({}, '', url);
+
+      const primeiroCampo = entrar ? document.getElementById('login-email') : document.getElementById('cad-nome');
+      if (primeiroCampo) primeiroCampo.focus();
+    }
+
+    abas.forEach((aba) => {
+      aba.addEventListener('click', () => selecionarAba(aba.dataset.aba));
+    });
+
+    // Mostrar/ocultar senha.
+    document.querySelectorAll('.auth__olho').forEach((botao) => {
+      botao.addEventListener('click', () => {
+        const input = document.getElementById(botao.dataset.alvo);
+        if (!input) return;
+        const visivel = input.type === 'text';
+        input.type = visivel ? 'password' : 'text';
+        botao.textContent = visivel ? 'Mostrar' : 'Ocultar';
+        botao.setAttribute('aria-label', visivel ? 'Mostrar senha' : 'Ocultar senha');
+      });
+    });
+
+    // Máscara do CNPJ.
+    const campoCnpj = document.getElementById('cad-cnpj');
+    campoCnpj.addEventListener('input', () => {
+      const digitos = campoCnpj.value.replace(/\D/g, '').slice(0, 14);
+      let formatado = digitos;
+
+      if (digitos.length > 2) formatado = `${digitos.slice(0, 2)}.${digitos.slice(2)}`;
+      if (digitos.length > 5) formatado = `${digitos.slice(0, 2)}.${digitos.slice(2, 5)}.${digitos.slice(5)}`;
+      if (digitos.length > 8) formatado = `${digitos.slice(0, 2)}.${digitos.slice(2, 5)}.${digitos.slice(5, 8)}/${digitos.slice(8)}`;
+      if (digitos.length > 12) formatado = `${digitos.slice(0, 2)}.${digitos.slice(2, 5)}.${digitos.slice(5, 8)}/${digitos.slice(8, 12)}-${digitos.slice(12)}`;
+
+      campoCnpj.value = formatado;
+      document.getElementById('erro-cnpj').classList.add('hidden');
+      campoCnpj.classList.remove('input--erro');
+    });
+
+    function marcarErro(input, mensagem) {
+      input.classList.add('input--erro');
+      mostrarAlerta(mensagem);
+      input.focus();
+    }
+
+    function limparErros() {
+      document.querySelectorAll('.input--erro').forEach((input) => input.classList.remove('input--erro'));
+    }
+
+    function alternarCarregando(botao, carregando, textoOriginal) {
+      botao.disabled = carregando;
+      botao.textContent = carregando ? 'Aguarde...' : textoOriginal;
+    }
+
+    formLogin.addEventListener('submit', async (evento) => {
+      evento.preventDefault();
+      limparAlerta();
+      limparErros();
+
+      const email = document.getElementById('login-email');
+      const senha = document.getElementById('login-senha');
+      const botao = document.getElementById('btn-login');
+
+      if (!email.value.trim()) return marcarErro(email, 'Informe seu e-mail.');
+      if (!senha.value) return marcarErro(senha, 'Informe sua senha.');
+
+      alternarCarregando(botao, true, 'Entrar');
 
       try {
-        const response = await fetch(API_URL, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ nome, cnpj })
-        });
-
-        const data = await response.json();
-
-        if (!response.ok) {
-          throw new Error(data.error || 'Erro ao cadastrar empresa.');
-        }
-
-        msgDiv.className = 'dica texto-centro texto-forte';
-        msgDiv.style.color = 'var(--cor-dourado-texto)';
-        msgDiv.textContent = 'Empresa cadastrada com sucesso!';
-        document.getElementById('form-empresa').reset();
-        carregarEmpresas();
-
-        setTimeout(() => { msgDiv.textContent = ''; }, 3000);
-      } catch (error) {
-        msgDiv.className = 'dica texto-centro texto-erro';
-        msgDiv.style.color = '';
-        msgDiv.textContent = error.message;
+        await Auth.login(email.value.trim(), senha.value);
+        window.location.href = 'dashboard.html';
+      } catch (erro) {
+        mostrarAlerta(erro.message);
+        alternarCarregando(botao, false, 'Entrar');
       }
     });
 
-    // Inicialização
-    atualizarEmpresaAtivaUI();
-    carregarEmpresas();
+    formCadastro.addEventListener('submit', async (evento) => {
+      evento.preventDefault();
+      limparAlerta();
+      limparErros();
+
+      const nome = document.getElementById('cad-nome');
+      const email = document.getElementById('cad-email');
+      const senha = document.getElementById('cad-senha');
+      const confirmar = document.getElementById('cad-confirmar');
+      const empresa = document.getElementById('cad-empresa');
+      const cnpj = campoCnpj.value.replace(/\D/g, '');
+      const botao = document.getElementById('btn-cadastro');
+
+      if (!nome.value.trim()) return marcarErro(nome, 'Informe seu nome.');
+      if (!email.value.trim()) return marcarErro(email, 'Informe seu e-mail.');
+      if (senha.value.length < 8) return marcarErro(senha, 'A senha deve ter pelo menos 8 caracteres.');
+      if (senha.value !== confirmar.value) return marcarErro(confirmar, 'As senhas não conferem.');
+      if (!empresa.value.trim()) return marcarErro(empresa, 'Informe o nome da empresa.');
+      if (cnpj && cnpj.length !== 14) return marcarErro(campoCnpj, 'O CNPJ deve ter 14 dígitos.');
+
+      alternarCarregando(botao, true, 'Criar conta e entrar');
+
+      try {
+        await Auth.registrar({
+          nome: nome.value.trim(),
+          email: email.value.trim(),
+          senha: senha.value,
+          empresa: {
+            nome: empresa.value.trim(),
+            cnpj: cnpj || null
+          }
+        });
+        window.location.href = 'dashboard.html';
+      } catch (erro) {
+        mostrarAlerta(erro.message);
+        alternarCarregando(botao, false, 'Criar conta e entrar');
+      }
+    });
+
+    // Inicialização: parâmetros de URL e sessão existente.
+    (async function iniciar() {
+      const params = new URLSearchParams(window.location.search);
+
+      if (params.get('expirado') === '1') {
+        mostrarInfo('Sua sessão expirou. Entre novamente para continuar.');
+      }
+
+      if (params.get('modo') === 'cadastro') {
+        selecionarAba('cadastro');
+      }
+
+      try {
+        await Auth.redirecionarSeAutenticado();
+      } catch (erro) {
+        // Sem sessão válida: permanece na tela de entrada.
+      }
+    })();
   </script>
 </body>
 </html>

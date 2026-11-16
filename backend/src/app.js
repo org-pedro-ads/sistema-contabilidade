@@ -1,12 +1,14 @@
 const express = require('express');
 const cors = require('cors');
 const db = require('./config/db');
+const authRoutes = require('./routes/authRoutes');
 const empresaRoutes = require('./routes/empresaRoutes');
 const planoContasRoutes = require('./routes/planoContasRoutes');
 const lancamentoRoutes = require('./routes/lancamentoRoutes');
 const relatorioRoutes = require('./routes/relatorioRoutes');
 const estoqueRoutes = require('./routes/estoque');
 const ativosRoutes = require('./routes/ativos');
+const { autenticar, exigirEmpresa } = require('./middlewares/auth');
 
 const path = require('path');
 
@@ -36,6 +38,14 @@ app.get('/api/v1/health', async (req, res) => {
     });
   }
 });
+
+// Rotas de autenticação (públicas)
+app.use('/api/v1/auth', authRoutes);
+
+// A partir daqui todas as rotas de empresas exigem sessão válida.
+app.use('/api/v1/empresas', autenticar);
+app.use('/api/v1/empresas/:id', exigirEmpresa);
+app.use('/api/v1/empresas/:empresa_id', exigirEmpresa);
 
 // Rotas do Módulo de Empresas
 app.use('/api/v1/empresas', empresaRoutes);

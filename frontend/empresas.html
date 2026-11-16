@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Empresas — JL Finance</title>
+  <link rel="stylesheet" href="css/globals.css">
+</head>
+<body>
+  <div id="app-header"></div>
+  <script src="js/auth.js"></script>
+  <script src="js/app-shell.js"></script>
+
+  <div class="pagina pagina--estreita">
+    <div class="pagina__cabecalho">
+      <div>
+        <h1 class="pagina__titulo">Empresas</h1>
+        <p class="pagina__subtitulo">Selecione a empresa ativa ou cadastre uma nova unidade contábil</p>
+      </div>
+      <a href="dashboard.html" class="btn btn--secundario">Ir para o início</a>
+    </div>
+
+    <main class="grade-2">
+      <!-- Formulário de Cadastro -->
+      <section class="card">
+        <div class="card__cabecalho">
+          <h2 class="card__titulo">Cadastrar nova empresa</h2>
+        </div>
+        <div class="card__corpo">
+          <form id="form-empresa" class="formulario" novalidate>
+            <div class="campo">
+              <label class="campo__rotulo" for="nome">Nome da empresa *</label>
+              <input type="text" id="nome" required class="input" maxlength="150"
+                placeholder="Ex: Comercial ABC Ltda">
+            </div>
+            <div class="campo">
+              <label class="campo__rotulo" for="cnpj">CNPJ (opcional)</label>
+              <input type="text" id="cnpj" class="input" inputmode="numeric" maxlength="18"
+                placeholder="00.000.000/0000-00" autocomplete="off">
+            </div>
+            <button type="submit" id="btn-salvar-empresa" class="btn btn--primario btn--bloco">
+              Salvar empresa
+            </button>
+            <div id="mensagem" class="dica texto-centro" role="status"></div>
+          </form>
+        </div>
+      </section>
+
+      <!-- Lista de Empresas -->
+      <section class="card">
+        <div class="card__cabecalho">
+          <h2 class="card__titulo">Empresas cadastradas</h2>
+          <span class="card__nota" id="contador-empresas"></span>
+        </div>
+        <div class="card__corpo card__corpo--flush">
+          <div class="empresas-lista" id="lista-empresas">
+            <div class="vazio">Carregando empresas...</div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const Auth = window.Auth;
+    const listaEmpresas = document.getElementById('lista-empresas');
+    const contador = document.getElementById('contador-empresas');
+    const mensagem = document.getElementById('mensagem');
+
+    function formatarCnpj(cnpj) {
+      const digitos = String(cnpj || '').replace(/\D/g, '');
+      if (digitos.length !== 14) return cnpj || 'Não informado';
+      return digitos.replace(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/, '$1.$2.$3/$4-$5');
+    }
+
+    const PAPEIS = { owner: 'Proprietário', admin: 'Administrador', colaborador: 'Colaborador' };
+
+    const campoCnpj = document.getElementById('cnpj');
+    campoCnpj.addEventListener('input', () => {
+      const digitos = campoCnpj.value.replace(/\D/g, '').slice(0, 14);
+      let formatado = digitos;
+
+      if (digitos.length > 2) formatado = `${digitos.slice(0, 2)}.${digitos.slice(2)}`;
+      if (digitos.length > 5) formatado = `${digitos.slice(0, 2)}.${digitos.slice(2, 5)}.${digitos.slice(5)}`;
+      if (digitos.length > 8) formatado = `${digitos.slice(0, 2)}.${digitos.slice(2, 5)}.${digitos.slice(5, 8)}/${digitos.slice(8)}`;
+      if (digitos.length > 12) formatado = `${digitos.slice(0, 2)}.${digitos.slice(2, 5)}.${digitos.slice(5, 8)}/${digitos.slice(8, 12)}-${digitos.slice(12)}`;
+
+      campoCnpj.value = formatado;
+    });
+
+    function mostrarMensagem(texto, erro) {
+      mensagem.textContent = texto;
+      mensagem.className = erro ? 'dica texto-centro texto-erro' : 'dica texto-centro texto-forte';
+      mensagem.style.color = erro ? '' : 'var(--cor-dourado-texto)';
+
+      if (texto) {
+        setTimeout(() => {
+          if (mensagem.textContent === texto) mensagem.textContent = '';
+        }, 4000);
+      }
+    }
+
+    function selecionarEmpresa(empresa) {
+      Auth.definirEmpresaAtiva(empresa.id);
+      renderizar(Auth.empresas());
+      mostrarMensagem(`Empresa "${empresa.nome}" definida como ativa.`, false);
+    }
+
+    function renderizar(empresas) {
+      const ativa = Auth.empresaAtiva();
+      listaEmpresas.textContent = '';
+
+      if (!empresas.length) {
+        contador.textContent = '';
+        const vazio = document.createElement('div');
+        vazio.className = 'vazio';
+        vazio.textContent = 'Nenhuma empresa cadastrada. Use o formulário ao lado para começar.';
+        listaEmpresas.appendChild(vazio);
+        return;
+      }
+
+      contador.textContent = `${empresas.length} empresa(s)`;
+
+      empresas.forEach((empresa) => {
+        const item = document.createElement('div');
+        item.className = 'empresa-item';
+        const isAtiva = ativa && Number(ativa.id) === Number(empresa.id);
+        if (isAtiva) item.classList.add('empresa-item--ativa');
+
+        const info = document.createElement('div');
+        const nome = document.createElement('p');
+        nome.className = 'empresa-item__nome';
+        nome.textContent = empresa.nome;
+
+        const meta = document.createElement('p');
+        meta.className = 'empresa-item__meta';
+        const papel = empresa.papel ? ` · ${PAPEIS[empresa.papel] || empresa.papel}` : '';
+        meta.textContent = `CNPJ: ${formatarCnpj(empresa.cnpj)}${papel}`;
+
+        info.append(nome, meta);
+
+        const acoes = document.createElement('div');
+        acoes.className = 'empresa-item__acoes';
+
+        if (isAtiva) {
+          const badge = document.createElement('span');
+          badge.className = 'badge';
+          badge.textContent = 'Ativa';
+          acoes.appendChild(badge);
+        } else {
+          const botao = document.createElement('button');
+          botao.type = 'button';
+          botao.className = 'btn btn--sm btn--secundario';
+          botao.textContent = 'Selecionar';
+          botao.addEventListener('click', () => selecionarEmpresa(empresa));
+          acoes.appendChild(botao);
+        }
+
+        item.append(info, acoes);
+        listaEmpresas.appendChild(item);
+      });
+    }
+
+    async function carregarEmpresas() {
+      try {
+        const dados = await Auth.carregarSessao();
+        Auth.garantirEmpresaAtiva();
+        renderizar(dados.empresas || []);
+      } catch (erro) {
+        contador.textContent = '';
+        listaEmpresas.innerHTML = '<div class="vazio texto-erro">Erro ao carregar as empresas.</div>';
+      }
+    }
+
+    document.getElementById('form-empresa').addEventListener('submit', async (evento) => {
+      evento.preventDefault();
+
+      const nome = document.getElementById('nome');
+      const botao = document.getElementById('btn-salvar-empresa');
+      const cnpjDigitos = campoCnpj.value.replace(/\D/g, '');
+
+      if (!nome.value.trim()) {
+        nome.focus();
+        mostrarMensagem('Informe o nome da empresa.', true);
+        return;
+      }
+
+      if (cnpjDigitos && cnpjDigitos.length !== 14) {
+        campoCnpj.focus();
+        mostrarMensagem('O CNPJ deve ter 14 dígitos.', true);
+        return;
+      }
+
+      botao.disabled = true;
+      botao.textContent = 'Salvando...';
+
+      try {
+        const nova = await Auth.apiFetch('/empresas', {
+          method: 'POST',
+          body: JSON.stringify({
+            nome: nome.value.trim(),
+            cnpj: cnpjDigitos || null
+          })
+        });
+
+        document.getElementById('form-empresa').reset();
+        await carregarEmpresas();
+
+        if (!Auth.empresaAtiva()) {
+          Auth.definirEmpresaAtiva(nova.id);
+          renderizar(Auth.empresas());
+        }
+
+        mostrarMensagem('Empresa cadastrada com sucesso!', false);
+      } catch (erro) {
+        mostrarMensagem(erro.message, true);
+      } finally {
+        botao.disabled = false;
+        botao.textContent = 'Salvar empresa';
+      }
+    });
+
+    carregarEmpresas();
+  </script>
+</body>
+</html>

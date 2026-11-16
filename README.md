@@ -1,7 +1,7 @@
 # Sistema de Contabilidade
 
 Sistema acadêmico de contabilidade com backend em Node.js/Express e frontend em
-HTML + Tailwind CSS.
+HTML + CSS próprio.
 
 ## Estrutura
 
@@ -11,7 +11,7 @@ backend/       API REST (Express + PostgreSQL)
   src/         app, rotas, controllers e services
   scripts/     utilitários (ex.: checagem de conexão)
   tests/       testes com node:test
-frontend/      telas estáticas (HTML + Tailwind via CDN)
+frontend/      telas estáticas (HTML + CSS próprio)
 database/      schema.sql, seeds.sql e migrations/
 docs/          documentação de contratos e regras
 ```
@@ -46,6 +46,7 @@ Para bancos já existentes, aplique as migrações incrementais (sem reexecutar 
 psql -U postgres -d contabilidade -f database/migrations/001_livros_contabeis.sql
 psql -U postgres -d contabilidade -f database/migrations/002_saldos_iniciais.sql
 psql -U postgres -d contabilidade -f database/migrations/003_ativos.sql
+psql -U postgres -d contabilidade -f database/migrations/004_auth.sql
 ```
 
 ### 3. Configuração
@@ -73,6 +74,35 @@ O frontend é composto por arquivos estáticos e pode ser servido de duas formas
 
 - pelo proprio backend: abra `http://localhost:3000`;
 - separadamente: `npm run frontend` e acesse `http://localhost:5500`.
+
+## Acesso e autenticação
+
+A entrada do sistema é o `frontend/index.html`, com login e criação de conta.
+Ao criar a conta, o usuário informa também a primeira empresa; o cadastro cria
+o usuário, a empresa, o vínculo como `owner` e o plano de contas padrão em uma
+única transação.
+
+Depois do login, o usuário é levado ao `frontend/dashboard.html`, com a empresa
+ativa, indicadores do mês (lançamentos, resultado, caixa/bancos e balancete) e
+atalhos para os módulos. A troca e o cadastro de outras empresas ficam em
+`frontend/empresas.html`.
+
+- Autenticação via JWT (`Authorization: Bearer <token>`), armazenado no
+  `localStorage` do navegador.
+- Todas as rotas `/api/v1/empresas...` exigem sessão e validam se o usuário tem
+  vínculo com a empresa acessada.
+- API: `POST /api/v1/auth/registro`, `POST /api/v1/auth/login`,
+  `GET /api/v1/auth/me` e `POST /api/v1/auth/logout`.
+- Variáveis obrigatórias em produção: `JWT_SECRET` e `JWT_EXPIRA` (opcional).
+
+Empresas criadas antes da migração `004_auth.sql` ficam sem vínculo e não
+aparecem para nenhum usuário. Para atribuí-las ao primeiro usuário cadastrado:
+
+```sql
+INSERT INTO empresa_usuarios (usuario_id, empresa_id, papel)
+SELECT 1, id, 'owner' FROM empresas WHERE deleted_at IS NULL
+ON CONFLICT DO NOTHING;
+```
 
 ## Scripts
 
@@ -149,7 +179,8 @@ API: `GET|POST|PUT /api/v1/empresas/:id/lancamentos/saldos-iniciais`.
 
 ## Funcionalidades disponíveis
 
-- Cadastro e seleção de empresas
+- Cadastro de usuário, login e gestão de empresas por usuário
+- Dashboard inicial com indicadores e atalhos
 - Plano de contas
 - Cadastro de produtos integrado ao controle de estoque
 - Cadastro de ativos com depreciação contabilizada

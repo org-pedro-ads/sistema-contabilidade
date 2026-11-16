@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Início — JL Finance</title>
+  <link rel="stylesheet" href="css/globals.css">
+</head>
+<body>
+  <div id="app-header"></div>
+  <script src="js/auth.js"></script>
+  <script src="js/app-shell.js"></script>
+
+  <div class="pagina">
+    <div class="dashboard__topo">
+      <div>
+        <h1 class="dashboard__saudacao" id="saudacao">Olá</h1>
+        <p class="pagina__subtitulo">Visão geral da empresa ativa e atalhos para os módulos contábeis</p>
+      </div>
+      <span class="dashboard__periodo" id="periodo"></span>
+    </div>
+
+    <!-- Estado: sem empresa -->
+    <section id="estado-sem-empresa" class="card card--mensagem hidden">
+      <p class="alerta alerta--aviso">
+        Você ainda não tem uma empresa cadastrada. Cadastre a primeira para começar a
+        usar o plano de contas, os lançamentos e os relatórios.
+      </p>
+      <a href="empresas.html" class="btn btn--primario">Cadastrar empresa</a>
+    </section>
+
+    <!-- Painel da empresa ativa -->
+    <div id="painel" class="pilha hidden">
+      <section class="card empresa-destaque">
+        <div>
+          <p class="empresa-destaque__nome">
+            <span id="empresa-nome">—</span> <span id="empresa-papel" class="badge hidden"></span>
+          </p>
+          <p class="empresa-destaque__meta" id="empresa-meta"></p>
+        </div>
+        <div class="empresa-destaque__acoes">
+          <a href="empresas.html" class="btn btn--secundario">Trocar empresa</a>
+          <a href="lancamentos.html" class="btn btn--primario">Novo lançamento</a>
+        </div>
+      </section>
+
+      <section class="grade-indicadores" aria-label="Indicadores do mês">
+        <article class="indicador indicador--debito">
+          <span class="indicador__rotulo">Lançamentos no mês</span>
+          <span class="indicador__valor" id="ind-lancamentos">—</span>
+          <span class="indicador__nota" id="nota-lancamentos">Carregando...</span>
+        </article>
+
+        <article class="indicador" id="card-resultado">
+          <span class="indicador__rotulo">Resultado do mês</span>
+          <span class="indicador__valor" id="ind-resultado">—</span>
+          <span class="indicador__nota" id="nota-resultado">Receitas menos despesas (DRE)</span>
+        </article>
+
+        <article class="indicador indicador--credito">
+          <span class="indicador__rotulo">Caixa e bancos</span>
+          <span class="indicador__valor" id="ind-caixa">—</span>
+          <span class="indicador__nota">Saldo das contas 1.0.1 e 1.0.2</span>
+        </article>
+
+        <article class="indicador" id="card-balancete">
+          <span class="indicador__rotulo">Balancete</span>
+          <span class="indicador__valor" id="ind-balancete">—</span>
+          <span class="indicador__nota" id="nota-balancete">Conferência de partidas dobradas</span>
+        </article>
+      </section>
+
+      <section class="card">
+        <div class="card__cabecalho">
+          <h2 class="card__titulo">Atalhos</h2>
+          <span class="card__nota">Módulos principais</span>
+        </div>
+        <div class="card__corpo">
+          <div class="atalhos">
+            <a href="lancamentos.html" class="atalho">
+              <span class="atalho__titulo">Lançamentos</span>
+              <span class="atalho__texto">Registre partidas dobradas e consulte o histórico.</span>
+            </a>
+            <a href="plano-contas.html" class="atalho">
+              <span class="atalho__titulo">Plano de Contas</span>
+              <span class="atalho__texto">Revise a estrutura de contas da empresa.</span>
+            </a>
+            <a href="saldos-iniciais.html" class="atalho">
+              <span class="atalho__titulo">Saldos Iniciais</span>
+              <span class="atalho__texto">Informe a posição patrimonial de abertura.</span>
+            </a>
+            <a href="estoque.html" class="atalho">
+              <span class="atalho__titulo">Estoque</span>
+              <span class="atalho__texto">Acompanhe produtos e movimentações.</span>
+            </a>
+            <a href="balancete.html" class="atalho">
+              <span class="atalho__titulo">Balancete</span>
+              <span class="atalho__texto">Confira débitos, créditos e o equilíbrio.</span>
+            </a>
+            <a href="dre.html" class="atalho">
+              <span class="atalho__titulo">DRE</span>
+              <span class="atalho__texto">Analise o resultado do período.</span>
+            </a>
+            <a href="balanco-patrimonial.html" class="atalho">
+              <span class="atalho__titulo">Balanço Patrimonial</span>
+              <span class="atalho__texto">Veja ativo, passivo e patrimônio líquido.</span>
+            </a>
+            <a href="livro-diario.html" class="atalho">
+              <span class="atalho__titulo">Livro Diário</span>
+              <span class="atalho__texto">Consulte os lançamentos por período.</span>
+            </a>
+          </div>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card__cabecalho">
+          <div>
+            <h2 class="card__titulo">Minhas empresas</h2>
+            <p class="card__nota">Alterne a empresa ativa ou cadastre uma nova</p>
+          </div>
+          <button type="button" id="btn-nova-empresa" class="btn btn--secundario btn--sm">
+            + Nova empresa
+          </button>
+        </div>
+        <div class="card__corpo card__corpo--flush">
+          <div class="empresas-lista" id="lista-empresas"></div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <!-- Modal: nova empresa -->
+  <div id="modal-empresa" class="modal no-print" hidden>
+    <div class="modal__caixa modal__caixa--medio">
+      <header class="modal__cabecalho">
+        <h2 class="modal__titulo">Nova empresa</h2>
+        <button type="button" id="modal-fechar" class="modal__fechar" aria-label="Fechar">✕</button>
+      </header>
+
+      <form id="form-nova-empresa" class="formulario" novalidate>
+        <div id="modal-erro" class="alerta alerta--erro hidden" role="alert"></div>
+
+        <div class="campo">
+          <label class="campo__rotulo" for="modal-nome">Nome da empresa *</label>
+          <input type="text" id="modal-nome" class="input" maxlength="150"
+            placeholder="Ex: Comercial ABC Ltda" required>
+        </div>
+
+        <div class="campo">
+          <label class="campo__rotulo" for="modal-cnpj">CNPJ (opcional)</label>
+          <input type="text" id="modal-cnpj" class="input" inputmode="numeric" maxlength="18"
+            placeholder="00.000.000/0000-00" autocomplete="off">
+        </div>
+
+        <footer class="modal__rodape">
+          <div class="modal__acoes">
+            <button type="button" id="modal-cancelar" class="btn btn--secundario">Cancelar</button>
+            <button type="submit" id="modal-salvar" class="btn btn--primario">Cadastrar empresa</button>
+          </div>
+        </footer>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    const Auth = window.Auth;
+
+    const formatadorMoeda = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
+    const formatadorNumero = new Intl.NumberFormat('pt-BR');
+
+    function dataIso(data) {
+      const ano = data.getFullYear();
+      const mes = String(data.getMonth() + 1).padStart(2, '0');
+      const dia = String(data.getDate()).padStart(2, '0');
+      return `${ano}-${mes}-${dia}`;
+    }
+
+    function formatarData(iso) {
+      if (!iso) return '';
+      const [ano, mes, dia] = String(iso).slice(0, 10).split('-');
+      return `${dia}/${mes}/${ano}`;
+    }
+
+    function formatarCnpj(cnpj) {
+      const digitos = String(cnpj || '').replace(/\D/g, '');
+      if (digitos.length !== 14) return '';
+      return digitos.replace(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/, '$1.$2.$3/$4-$5');
+    }
+
+    const hoje = new Date();
+    const periodo = {
+      inicial: dataIso(new Date(hoje.getFullYear(), hoje.getMonth(), 1)),
+      final: dataIso(hoje)
+    };
+
+    document.getElementById('periodo').textContent =
+      `Período: ${formatarData(periodo.inicial)} a ${formatarData(periodo.final)}`;
+
+    function preencherEmpresa() {
+      const empresa = Auth.empresaAtiva();
+      const semEmpresa = document.getElementById('estado-sem-empresa');
+      const painel = document.getElementById('painel');
+
+      if (!empresa) {
+        semEmpresa.classList.remove('hidden');
+        painel.classList.add('hidden');
+        return false;
+      }
+
+      semEmpresa.classList.add('hidden');
+      painel.classList.remove('hidden');
+
+      document.getElementById('empresa-nome').textContent = empresa.nome;
+      const cnpj = formatarCnpj(empresa.cnpj);
+      document.getElementById('empresa-meta').textContent = cnpj
+        ? `CNPJ ${cnpj}`
+        : 'CNPJ não informado';
+
+      const badge = document.getElementById('empresa-papel');
+      const papeis = { owner: 'Proprietário', admin: 'Administrador', colaborador: 'Colaborador' };
+      badge.textContent = papeis[empresa.papel] || empresa.papel || 'Proprietário';
+      badge.classList.remove('hidden');
+
+      return true;
+    }
+
+    async function carregarIndicadores() {
+      const empresa = Auth.empresaAtiva();
+      if (!empresa) return;
+
+      const base = `/empresas/${empresa.id}/relatorios`;
+      const query = `data_inicial=${periodo.inicial}&data_final=${periodo.final}`;
+
+      const [diario, dre, balancete] = await Promise.allSettled([
+        Auth.apiFetch(`${base}/diario?${query}`),
+        Auth.apiFetch(`${base}/dre?${query}`),
+        Auth.apiFetch(`${base}/balancete?${query}`)
+      ]);
+
+      // Lançamentos
+      if (diario.status === 'fulfilled') {
+        const total = diario.value.total_lancamentos || 0;
+        document.getElementById('ind-lancamentos').textContent = formatadorNumero.format(total);
+        document.getElementById('nota-lancamentos').textContent =
+          total === 0 ? 'Nenhum lançamento no mês' : 'Lançamentos registrados no mês';
+      } else {
+        document.getElementById('ind-lancamentos').textContent = '—';
+        document.getElementById('nota-lancamentos').textContent = 'Não foi possível carregar';
+      }
+
+      // Resultado (DRE)
+      if (dre.status === 'fulfilled') {
+        const resultado = Number(dre.value.totais?.resultado_liquido || 0);
+        document.getElementById('ind-resultado').textContent = formatadorMoeda.format(resultado);
+        document.getElementById('nota-resultado').textContent =
+          resultado >= 0 ? 'Lucro no período' : 'Prejuízo no período';
+        const card = document.getElementById('card-resultado');
+        card.classList.remove('indicador--ok', 'indicador--erro');
+        card.classList.add(resultado >= 0 ? 'indicador--ok' : 'indicador--erro');
+      } else {
+        document.getElementById('ind-resultado').textContent = '—';
+        document.getElementById('nota-resultado').textContent = 'Não foi possível carregar';
+      }
+
+      // Caixa e bancos + balancete
+      if (balancete.status === 'fulfilled') {
+        const contas = balancete.value.contas || [];
+        const saldoCaixa = contas
+          .filter((conta) => ['1.0.1', '1.0.2'].includes(String(conta.codigo)))
+          .reduce((total, conta) => {
+            const devedor = Number(conta.saldo_atual_devedor || 0);
+            const credor = Number(conta.saldo_atual_credor || 0);
+            return total + devedor - credor;
+          }, 0);
+
+        document.getElementById('ind-caixa').textContent = formatadorMoeda.format(saldoCaixa);
+
+        const equilibrado = Boolean(balancete.value.equilibrado);
+        document.getElementById('ind-balancete').textContent = equilibrado ? 'Equilibrado' : 'Atenção';
+        document.getElementById('nota-balancete').textContent = equilibrado
+          ? 'Débitos e créditos conferem'
+          : 'Existe diferença entre débitos e créditos';
+
+        const card = document.getElementById('card-balancete');
+        card.classList.remove('indicador--ok', 'indicador--erro');
+        card.classList.add(equilibrado ? 'indicador--ok' : 'indicador--erro');
+      } else {
+        document.getElementById('ind-caixa').textContent = '—';
+        document.getElementById('ind-balancete').textContent = '—';
+        document.getElementById('nota-balancete').textContent = 'Não foi possível carregar';
+      }
+    }
+
+    function renderizarEmpresas() {
+      const lista = document.getElementById('lista-empresas');
+      const empresas = Auth.empresas();
+      const ativa = Auth.empresaAtiva();
+      lista.textContent = '';
+
+      empresas.forEach((empresa) => {
+        const item = document.createElement('div');
+        item.className = 'empresa-item';
+        const isAtiva = ativa && Number(ativa.id) === Number(empresa.id);
+        if (isAtiva) item.classList.add('empresa-item--ativa');
+
+        const info = document.createElement('div');
+        const nome = document.createElement('p');
+        nome.className = 'empresa-item__nome';
+        nome.textContent = empresa.nome;
+
+        const meta = document.createElement('p');
+        meta.className = 'empresa-item__meta';
+        const cnpj = formatarCnpj(empresa.cnpj);
+        meta.textContent = cnpj ? `CNPJ ${cnpj}` : 'CNPJ não informado';
+        info.append(nome, meta);
+
+        const acoes = document.createElement('div');
+        acoes.className = 'empresa-item__acoes';
+
+        if (isAtiva) {
+          const badge = document.createElement('span');
+          badge.className = 'badge';
+          badge.textContent = 'Ativa';
+          acoes.appendChild(badge);
+        } else {
+          const botao = document.createElement('button');
+          botao.type = 'button';
+          botao.className = 'btn btn--sm btn--secundario';
+          botao.textContent = 'Usar';
+          botao.addEventListener('click', () => {
+            Auth.definirEmpresaAtiva(empresa.id);
+            preencherEmpresa();
+            renderizarEmpresas();
+            carregarIndicadores();
+          });
+          acoes.appendChild(botao);
+        }
+
+        item.append(info, acoes);
+        lista.appendChild(item);
+      });
+    }
+
+    function atualizarSaudacao() {
+      const usuario = Auth.usuario();
+      const primeiroNome = usuario && usuario.nome ? usuario.nome.split(' ')[0] : '';
+      document.getElementById('saudacao').textContent = primeiroNome ? `Olá, ${primeiroNome}` : 'Olá';
+    }
+
+    // Modal de nova empresa
+    const modal = document.getElementById('modal-empresa');
+    const modalErro = document.getElementById('modal-erro');
+    const campoModalNome = document.getElementById('modal-nome');
+    const campoModalCnpj = document.getElementById('modal-cnpj');
+
+    function abrirModal() {
+      document.getElementById('form-nova-empresa').reset();
+      modalErro.classList.add('hidden');
+      modalErro.textContent = '';
+      modal.hidden = false;
+      campoModalNome.focus();
+    }
+
+    function fecharModal() {
+      modal.hidden = true;
+    }
+
+    document.getElementById('btn-nova-empresa').addEventListener('click', abrirModal);
+    document.getElementById('modal-fechar').addEventListener('click', fecharModal);
+    document.getElementById('modal-cancelar').addEventListener('click', fecharModal);
+
+    modal.addEventListener('click', (evento) => {
+      if (evento.target === modal) fecharModal();
+    });
+
+    document.addEventListener('keydown', (evento) => {
+      if (evento.key === 'Escape' && !modal.hidden) fecharModal();
+    });
+
+    campoModalCnpj.addEventListener('input', () => {
+      const digitos = campoModalCnpj.value.replace(/\D/g, '').slice(0, 14);
+      let formatado = digitos;
+
+      if (digitos.length > 2) formatado = `${digitos.slice(0, 2)}.${digitos.slice(2)}`;
+      if (digitos.length > 5) formatado = `${digitos.slice(0, 2)}.${digitos.slice(2, 5)}.${digitos.slice(5)}`;
+      if (digitos.length > 8) formatado = `${digitos.slice(0, 2)}.${digitos.slice(2, 5)}.${digitos.slice(5, 8)}/${digitos.slice(8)}`;
+      if (digitos.length > 12) formatado = `${digitos.slice(0, 2)}.${digitos.slice(2, 5)}.${digitos.slice(5, 8)}/${digitos.slice(8, 12)}-${digitos.slice(12)}`;
+
+      campoModalCnpj.value = formatado;
+    });
+
+    document.getElementById('form-nova-empresa').addEventListener('submit', async (evento) => {
+      evento.preventDefault();
+
+      const cnpjDigitos = campoModalCnpj.value.replace(/\D/g, '');
+      const botao = document.getElementById('modal-salvar');
+
+      modalErro.classList.add('hidden');
+
+      if (!campoModalNome.value.trim()) {
+        modalErro.textContent = 'Informe o nome da empresa.';
+        modalErro.classList.remove('hidden');
+        campoModalNome.focus();
+        return;
+      }
+
+      if (cnpjDigitos && cnpjDigitos.length !== 14) {
+        modalErro.textContent = 'O CNPJ deve ter 14 dígitos.';
+        modalErro.classList.remove('hidden');
+        campoModalCnpj.focus();
+        return;
+      }
+
+      botao.disabled = true;
+      botao.textContent = 'Cadastrando...';
+
+      try {
+        const nova = await Auth.apiFetch('/empresas', {
+          method: 'POST',
+          body: JSON.stringify({
+            nome: campoModalNome.value.trim(),
+            cnpj: cnpjDigitos || null
+          })
+        });
+
+        await Auth.carregarSessao();
+        Auth.definirEmpresaAtiva(nova.id);
+
+        fecharModal();
+        preencherEmpresa();
+        renderizarEmpresas();
+        carregarIndicadores();
+      } catch (erro) {
+        modalErro.textContent = erro.message;
+        modalErro.classList.remove('hidden');
+      } finally {
+        botao.disabled = false;
+        botao.textContent = 'Cadastrar empresa';
+      }
+    });
+
+    // Inicialização
+    (async function iniciar() {
+      try {
+        await Auth.carregarSessao();
+      } catch (erro) {
+        return;
+      }
+
+      atualizarSaudacao();
+      Auth.garantirEmpresaAtiva();
+      document.dispatchEvent(new Event('sessao-atualizada'));
+
+      renderizarEmpresas();
+
+      if (preencherEmpresa()) {
+        carregarIndicadores();
+      }
+    })();
+  </script>
+</body>
+</html>
