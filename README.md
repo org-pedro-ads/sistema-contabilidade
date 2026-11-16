@@ -6,15 +6,30 @@ HTML + Tailwind CSS.
 ## Estrutura
 
 ```
-backend/    API REST (Express + PostgreSQL)
-database/   schema.sql e seeds.sql
-frontend/   telas estáticas
-docs/       documentação de contratos e regras
+package.json   raiz: npm workspaces e scripts do projeto
+backend/       API REST (Express + PostgreSQL)
+  src/         app, rotas, controllers e services
+  scripts/     utilitários (ex.: checagem de conexão)
+  tests/       testes com node:test
+frontend/      telas estáticas (HTML + Tailwind via CDN)
+database/      schema.sql, seeds.sql e migrations/
+docs/          documentação de contratos e regras
 ```
 
 ## Como executar
 
-### 1. Banco de dados
+### 1. Instalação
+
+Na raiz do projeto:
+
+```bash
+npm install
+```
+
+O npm instala o backend (workspace `backend/`) e as ferramentas de
+desenvolvimento em um único `node_modules`/`package-lock.json`.
+
+### 2. Banco de dados
 
 Crie um banco PostgreSQL chamado `contabilidade` e aplique o schema:
 
@@ -31,26 +46,45 @@ Para bancos já existentes, aplique as migrações incrementais (sem reexecutar 
 psql -U postgres -d contabilidade -f database/migrations/001_livros_contabeis.sql
 ```
 
-### 2. Backend
+### 3. Configuração
 
 ```bash
-cd backend
-npm install
-cp .env.example .env   # ajuste as credenciais do PostgreSQL
+cp backend/.env.example backend/.env   # ajuste as credenciais
+```
+
+O backend procura o `.env` em `backend/.env` ou na raiz do projeto (`.env`).
+
+### 4. Backend
+
+```bash
+npm run dev    # com nodemon
+# ou
 npm start
 ```
 
-A API sobe em `http://localhost:3000/api/v1`.
+A API sobe em `http://localhost:3000/api/v1`. O mesmo servidor também entrega o
+frontend em `http://localhost:3000`.
 
-### 3. Frontend
+### 5. Frontend
 
-Sirva a pasta `frontend` com qualquer servidor estático, por exemplo:
+O frontend é composto por arquivos estáticos e pode ser servido de duas formas:
 
-```bash
-npx serve frontend -l 5500
-```
+- pelo proprio backend: abra `http://localhost:3000`;
+- separadamente: `npm run frontend` e acesse `http://localhost:5500`.
 
-Depois abra `http://localhost:5500`.
+## Scripts
+
+Executados a partir da raiz:
+
+| Script | Descricao |
+|---|---|
+| `npm run dev` | backend com recarga automática |
+| `npm start` | backend em modo normal |
+| `npm test` | todos os testes |
+| `npm run test:relatorios` | testes dos demonstrativos |
+| `npm run test:livros` | testes dos livros contábeis |
+| `npm run db:check` | testa a conexão com o banco |
+| `npm run frontend` | servidor estático do frontend |
 
 ## Demonstrações contábeis
 
@@ -60,7 +94,7 @@ direto):
 - telas: `frontend/balanco-patrimonial.html`, `frontend/dre.html`,
   `frontend/dfc.html`
 - API: `GET /api/v1/empresas/:id/relatorios/{balanco|dre|dfc}`
-- testes: `cd backend && npm run test:relatorios`
+- testes: `npm run test:relatorios`
 
 O contrato completo, as regras de classificação de contas e o cenário de
 referência estão em [`docs/relatorios/`](docs/relatorios/README.md).
@@ -78,7 +112,7 @@ em duplicidade.
   - `GET /api/v1/empresas/:id/relatorios/razao?conta_id=...`
   - `GET /api/v1/empresas/:id/relatorios/balancete`
   - `POST /api/v1/empresas/:id/lancamentos/:lancamentoId/estornar`
-- testes: `cd backend && npm run test:livros` (ou `npm test` para todos)
+- testes: `npm run test:livros` (ou `npm test` para todos)
 - regras e decisões: [`docs/relatorios/livros.md`](docs/relatorios/livros.md)
 
 ## Funcionalidades disponíveis
