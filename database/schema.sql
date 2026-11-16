@@ -49,12 +49,15 @@ CREATE TABLE plano_contas (
 CREATE TABLE lancamentos (
     id SERIAL PRIMARY KEY,
     empresa_id INT NOT NULL REFERENCES empresas(id) ON DELETE CASCADE,
+    numero INT NOT NULL CHECK (numero > 0),
     data DATE NOT NULL,
     historico TEXT NOT NULL,
     tipo_origem VARCHAR(30) DEFAULT 'MANUAL',
     lancamento_origem_id INT REFERENCES lancamentos(id),
+    chave_idempotencia VARCHAR(100),
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    deleted_at TIMESTAMP
+    deleted_at TIMESTAMP,
+    CONSTRAINT uk_empresa_numero UNIQUE (empresa_id, numero)
 );
 
 -- 5. Tabela de Linhas do Lançamento (Partidas Dobradas Compostas)
@@ -154,4 +157,7 @@ ALTER TABLE produtos ADD COLUMN IF NOT EXISTS descricao TEXT;
 CREATE INDEX IF NOT EXISTS idx_produtos_empresa ON produtos(empresa_id);
 CREATE INDEX IF NOT EXISTS idx_mov_estoque_empresa_produto ON movimentacoes_estoque(empresa_id, produto_id);
 CREATE INDEX IF NOT EXISTS idx_lancamentos_empresa_data ON lancamentos (empresa_id, data);
+CREATE INDEX IF NOT EXISTS idx_lancamentos_empresa_data_numero ON lancamentos (empresa_id, data, numero);
 CREATE INDEX IF NOT EXISTS idx_lancamento_linhas_conta ON lancamento_linhas (conta_id);
+CREATE INDEX IF NOT EXISTS idx_lancamento_linhas_lancamento ON lancamento_linhas (lancamento_id);
+CREATE UNIQUE INDEX IF NOT EXISTS uq_lancamentos_idempotencia ON lancamentos (empresa_id, chave_idempotencia) WHERE chave_idempotencia IS NOT NULL;

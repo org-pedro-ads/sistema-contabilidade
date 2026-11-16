@@ -52,4 +52,4 @@ INSERT INTO plano_contas (empresa_id, codigo, nome, tipo, subtipo, natureza) VAL
 (1, '6.0.3', 'Receita Financeira', 'Receita', 'N/A', 'C'),
 
 -- APURAÇÃO
-(1, '7.0.1', 'Resultado do Exercício', 'Apuração do Resultado', 'N/A', 'D');
+(1, '7.0.1', 'Resultado do Exercício', 'Apuração do Resultado', 'N/A', 'C');

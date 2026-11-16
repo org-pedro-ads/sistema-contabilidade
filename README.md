@@ -24,6 +24,13 @@ psql -U postgres -d contabilidade -f database/schema.sql
 
 Opcional: carregue os dados de exemplo com `database/seeds.sql`.
 
+Para bancos já existentes, aplique as migrações incrementais (sem reexecutar o
+`schema.sql`, que recria as tabelas):
+
+```bash
+psql -U postgres -d contabilidade -f database/migrations/001_livros_contabeis.sql
+```
+
 ### 2. Backend
 
 ```bash
@@ -58,9 +65,29 @@ direto):
 O contrato completo, as regras de classificação de contas e o cenário de
 referência estão em [`docs/relatorios/`](docs/relatorios/README.md).
 
+## Livros contábeis
+
+Os três livros usam a mesma fonte de dados dos demonstrativos (`lancamentos` +
+`lancamento_linhas`) e são somente leitura: nenhuma movimentação é armazenada
+em duplicidade.
+
+- telas: `frontend/livro-diario.html`, `frontend/livro-razao.html` e
+  `frontend/balancete.html`
+- API:
+  - `GET /api/v1/empresas/:id/relatorios/diario`
+  - `GET /api/v1/empresas/:id/relatorios/razao?conta_id=...`
+  - `GET /api/v1/empresas/:id/relatorios/balancete`
+  - `POST /api/v1/empresas/:id/lancamentos/:lancamentoId/estornar`
+- testes: `cd backend && npm run test:livros` (ou `npm test` para todos)
+- regras e decisões: [`docs/relatorios/livros.md`](docs/relatorios/livros.md)
+
 ## Funcionalidades disponíveis
 
 - Cadastro e seleção de empresas
 - Plano de contas
-- Livro Diário
+- Lançamentos com partidas dobradas, numeração sequencial por empresa,
+  idempotência e estorno auditado
+- Livro Diário (filtros por período, histórico e número)
+- Livro Razão (saldo anterior, movimentações e saldo final por conta)
+- Balancete de Verificação (com alerta de equilíbrio)
 - Balanço Patrimonial, DRE e DFC

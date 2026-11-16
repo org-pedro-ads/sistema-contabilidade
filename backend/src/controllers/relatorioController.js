@@ -2,6 +2,10 @@ const db = require('../config/db');
 const balancoService = require('../services/relatorios/balanco');
 const dreService = require('../services/relatorios/dre');
 const dfcService = require('../services/relatorios/dfc');
+const diarioService = require('../services/relatorios/diario');
+const razaoService = require('../services/relatorios/razao');
+const balanceteService = require('../services/relatorios/balancete');
+const { dataHoje, primeiroDiaDoMesAtual, dataValida } = require('../utils/datas');
 
 // Helper para verificar existência da empresa
 const verificarEmpresa = async (clientOrDb, empresaId) => {
@@ -9,96 +13,134 @@ const verificarEmpresa = async (clientOrDb, empresaId) => {
   return result.rows.length > 0;
 };
 
+const normalizarMetodo = (metodo) => String(metodo).trim().toLowerCase();
+
+const periodoPadrao = (dataInicial, dataFinal) => ({
+  dataInicial: dataInicial || primeiroDiaDoMesAtual(),
+  dataFinal: dataFinal || dataHoje()
+});
+
+const periodoValido = (dataInicial, dataFinal) => {
+  if (!dataValida(dataInicial) || !dataValida(dataFinal)) {
+    return { ok: false, mensagem: 'Período inválido. Use datas no formato YYYY-MM-DD.' };
+  }
+
+  if (dataInicial > dataFinal) {
+    return { ok: false, mensagem: 'A data inicial não pode ser posterior à data final.' };
+  }
+
+  return { ok: true };
+};
+
 // Consultar Livro Diário
 const obterLivroDiario = async (req, res) => {
   const { id: empresaId } = req.params;
-  const { data_inicial, data_final } = req.query;
+  const { data, data_inicial, data_final, historico, numero } = req.query;
 
   try {
+    if (data && !dataValida(data)) {
+      return res.status(400).json({ error: 'Parâmetro "data" inválido. Use o formato YYYY-MM-DD.' });
+    }
+
+    if (data_inicial && !dataValida(data_inicial)) {
+      return res.status(400).json({ error: 'Parâmetro "data_inicial" inválido. Use o formato YYYY-MM-DD.' });
+    }
+
+    if (data_final && !dataValida(data_final)) {
+      return res.status(400).json({ error: 'Parâmetro "data_final" inválido. Use o formato YYYY-MM-DD.' });
+    }
+
+    if (data_inicial && data_final && data_inicial > data_final) {
+      return res.status(400).json({ error: 'A data inicial não pode ser posterior à data final.' });
+    }
+
+    let numeroFiltro = null;
+
+    if (numero !== undefined && numero !== '') {
+      numeroFiltro = Number(numero);
+
+      if (!Number.isInteger(numeroFiltro) || numeroFiltro <= 0) {
+        return res.status(400).json({ error: 'O número do lançamento deve ser um inteiro positivo.' });
+      }
+    }
+
     if (!await verificarEmpresa(db, empresaId)) {
       return res.status(404).json({ error: 'Empresa não encontrada.' });
     }
 
-    // Query otimizada no PostgreSQL agrupando as linhas do lançamento
-    let query = `
-      SELECT l.id AS lancamento_id, 
-             l.data, 
-             l.historico, 
-             l.tipo_origem,
-             json_agg(
-               json_build_object(
-                 'conta_codigo', pc.codigo,
-                 'conta_nome', pc.nome,
-                 'tipo', ll.tipo,
-                 'valor', ll.valor
-               ) ORDER BY ll.tipo DESC, pc.codigo ASC
-             ) AS linhas
-      FROM lancamentos l
-      JOIN lancamento_linhas ll ON l.id = ll.lancamento_id
-      JOIN plano_contas pc ON ll.conta_id = pc.id
-      WHERE l.empresa_id = $1 AND l.deleted_at IS NULL
-    `;
-
-    const params = [empresaId];
-    let paramIndex = 2;
-
-    if (data_inicial) {
-      query += ` AND l.data >= $${paramIndex}::date`;
-      params.push(data_inicial);
-      paramIndex++;
-    }
-
-    if (data_final) {
-      query += ` AND l.data <= $${paramIndex}::date`;
-      params.push(data_final);
-      paramIndex++;
-    }
-
-    query += `
-      GROUP BY l.id, l.data, l.historico, l.tipo_origem
-      ORDER BY l.data ASC, l.id ASC;
-    `;
-
-    const result = await db.query(query, params);
-
-    res.status(200).json({
-      empresa_id: Number(empresaId),
-      data_inicial: data_inicial || null,
-      data_final: data_final || null,
-      total_registros: result.rows.length,
-      lancamentos: result.rows
+    const relatorio = await diarioService.gerarDiario(empresaId, {
+      data,
+      dataInicial: data_inicial,
+      dataFinal: data_final,
+      historico,
+      numero: numeroFiltro
     });
+
+    res.status(200).json(relatorio);
   } catch (error) {
     console.error('Erro ao gerar Livro Diário:', error);
     res.status(500).json({ error: 'Erro interno ao gerar Livro Diário.' });
   }
 };
 
-// Helpers de data: trabalham apenas com datas civis (YYYY-MM-DD), sem fuso.
-const doisDigitos = (valor) => String(valor).padStart(2, '0');
+// Consultar Livro Razão de uma conta
+const obterLivroRazao = async (req, res) => {
+  const { id: empresaId } = req.params;
+  const { conta_id } = req.query;
+  const { dataInicial, dataFinal } = periodoPadrao(req.query.data_inicial, req.query.data_final);
 
-const dataHoje = () => {
-  const agora = new Date();
-  return `${agora.getFullYear()}-${doisDigitos(agora.getMonth() + 1)}-${doisDigitos(agora.getDate())}`;
+  try {
+    const contaId = Number(conta_id);
+
+    if (!Number.isInteger(contaId) || contaId <= 0) {
+      return res.status(400).json({ error: 'Parâmetro "conta_id" é obrigatório e deve ser um inteiro positivo.' });
+    }
+
+    const periodo = periodoValido(dataInicial, dataFinal);
+    if (!periodo.ok) {
+      return res.status(400).json({ error: periodo.mensagem });
+    }
+
+    if (!await verificarEmpresa(db, empresaId)) {
+      return res.status(404).json({ error: 'Empresa não encontrada.' });
+    }
+
+    const relatorio = await razaoService.gerarRazao(empresaId, contaId, dataInicial, dataFinal);
+
+    if (!relatorio) {
+      return res.status(404).json({ error: 'Conta não encontrada para esta empresa.' });
+    }
+
+    res.status(200).json(relatorio);
+  } catch (error) {
+    console.error('Erro ao gerar Livro Razão:', error);
+    res.status(500).json({ error: 'Erro interno ao gerar Livro Razão.' });
+  }
 };
 
-const primeiroDiaDoMesAtual = () => {
-  const agora = new Date();
-  return `${agora.getFullYear()}-${doisDigitos(agora.getMonth() + 1)}-01`;
-};
+// Consultar Balancete de Verificação
+const obterBalancete = async (req, res) => {
+  const { id: empresaId } = req.params;
+  const { dataInicial, dataFinal } = periodoPadrao(req.query.data_inicial, req.query.data_final);
 
-const dataValida = (valor) => {
-  if (typeof valor !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(valor)) return false;
-  const [ano, mes, dia] = valor.split('-').map(Number);
-  const data = new Date(Date.UTC(ano, mes - 1, dia));
-  return (
-    data.getUTCFullYear() === ano &&
-    data.getUTCMonth() === mes - 1 &&
-    data.getUTCDate() === dia
-  );
-};
+  try {
+    const periodo = periodoValido(dataInicial, dataFinal);
+    if (!periodo.ok) {
+      return res.status(400).json({ error: periodo.mensagem });
+    }
 
-const normalizarMetodo = (metodo) => String(metodo).trim().toLowerCase();
+    if (!await verificarEmpresa(db, empresaId)) {
+      return res.status(404).json({ error: 'Empresa não encontrada.' });
+    }
+
+    const relatorio = await balanceteService.gerarBalancete(empresaId, dataInicial, dataFinal);
+
+    res.status(200).json(relatorio);
+  } catch (error) {
+    console.error('Erro ao gerar Balancete:', error);
+    res.status(500).json({ error: 'Erro interno ao gerar Balancete.' });
+  }
+};
 
 // Consultar Balanço Patrimonial em uma data de referência.
 const obterBalancoPatrimonial = async (req, res) => {
@@ -125,16 +167,12 @@ const obterBalancoPatrimonial = async (req, res) => {
 // Consultar DRE de um período.
 const obterDre = async (req, res) => {
   const { id: empresaId } = req.params;
-  const dataInicial = req.query.data_inicial || primeiroDiaDoMesAtual();
-  const dataFinal = req.query.data_final || dataHoje();
+  const { dataInicial, dataFinal } = periodoPadrao(req.query.data_inicial, req.query.data_final);
 
   try {
-    if (!dataValida(dataInicial) || !dataValida(dataFinal)) {
-      return res.status(400).json({ error: 'Período inválido. Use datas no formato YYYY-MM-DD.' });
-    }
-
-    if (dataInicial > dataFinal) {
-      return res.status(400).json({ error: 'A data inicial não pode ser posterior à data final.' });
+    const periodo = periodoValido(dataInicial, dataFinal);
+    if (!periodo.ok) {
+      return res.status(400).json({ error: periodo.mensagem });
     }
 
     if (!await verificarEmpresa(db, empresaId)) {
@@ -152,8 +190,7 @@ const obterDre = async (req, res) => {
 // Consultar DFC (método direto) de um período.
 const obterDfc = async (req, res) => {
   const { id: empresaId } = req.params;
-  const dataInicial = req.query.data_inicial || primeiroDiaDoMesAtual();
-  const dataFinal = req.query.data_final || dataHoje();
+  const { dataInicial, dataFinal } = periodoPadrao(req.query.data_inicial, req.query.data_final);
   const metodo = req.query.metodo || 'direto';
 
   try {
@@ -161,12 +198,9 @@ const obterDfc = async (req, res) => {
       return res.status(400).json({ error: 'Método inválido. A v1 suporta apenas o método "direto".' });
     }
 
-    if (!dataValida(dataInicial) || !dataValida(dataFinal)) {
-      return res.status(400).json({ error: 'Período inválido. Use datas no formato YYYY-MM-DD.' });
-    }
-
-    if (dataInicial > dataFinal) {
-      return res.status(400).json({ error: 'A data inicial não pode ser posterior à data final.' });
+    const periodo = periodoValido(dataInicial, dataFinal);
+    if (!periodo.ok) {
+      return res.status(400).json({ error: periodo.mensagem });
     }
 
     if (!await verificarEmpresa(db, empresaId)) {
@@ -183,6 +217,8 @@ const obterDfc = async (req, res) => {
 
 module.exports = {
   obterLivroDiario,
+  obterLivroRazao,
+  obterBalancete,
   obterBalancoPatrimonial,
   obterDre,
   obterDfc

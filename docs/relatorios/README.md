@@ -60,6 +60,18 @@ LANÇAMENTOS (partidas dobradas)
             saldo inicial + fluxos = saldo final ──► confere com o Caixa do Balanço
 ```
 
+### Livros contábeis
+
+O **Livro Diário**, o **Livro Razão** e o **Balancete de Verificação** usam
+exatamente as mesmas tabelas e regras de partidas dobradas descritas acima:
+
+- **Diário:** lançamentos em ordem cronológica, com totais de débito/crédito.
+- **Razão:** saldo anterior + movimentos + saldo progressivo por conta.
+- **Balancete:** consolidação de saldo anterior, movimento e saldo atual em
+  colunas devedoras/credoras, com alerta de divergência.
+
+Contrato completo em [livros.md](livros.md).
+
 ## 3. Regras contábeis aplicadas
 
 ### Saldo das contas
@@ -177,6 +189,7 @@ Invoke-RestMethod "http://localhost:3000/api/v1/empresas/1/relatorios/dfc?data_i
 ## 8. Documentos relacionados
 
 - [api.md](api.md) — contrato dos endpoints, erros e exemplos.
+- [livros.md](livros.md) — Diário, Razão e Balancete (regras e endpoints).
 - [openapi.yaml](openapi.yaml) — contrato formal OpenAPI 3.0.3.
 - [mapa-contas.md](mapa-contas.md) — de/para de contas para cada relatório.
 - [casos-teste.md](casos-teste.md) — cenário de referência com valores esperados.

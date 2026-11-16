@@ -10,14 +10,15 @@ function ordenarPorCodigo(a, b) {
   return String(a.codigo).localeCompare(String(b.codigo), 'pt-BR', { numeric: true });
 }
 
-function montarGrupos(contas, ordem, normalizarSubtipo) {
+function montarGrupos(contas, ordem, normalizarSubtipo, seletorValor) {
   const porGrupo = new Map();
 
   for (const conta of contas) {
-    if (conta.saldo_centavos === 0) continue;
+    const valorCentavos = seletorValor(conta);
+    if (valorCentavos === 0) continue;
     const grupo = normalizarSubtipo(conta.subtipo);
     if (!porGrupo.has(grupo)) porGrupo.set(grupo, []);
-    porGrupo.get(grupo).push(conta);
+    porGrupo.get(grupo).push({ conta, valorCentavos });
   }
 
   const grupos = [];
@@ -27,17 +28,17 @@ function montarGrupos(contas, ordem, normalizarSubtipo) {
     const itens = porGrupo.get(nome);
     if (!itens || itens.length === 0) continue;
 
-    itens.sort(ordenarPorCodigo);
-    const totalGrupoCentavos = itens.reduce((acc, conta) => acc + conta.saldo_centavos, 0);
+    itens.sort((a, b) => ordenarPorCodigo(a.conta, b.conta));
+    const totalGrupoCentavos = itens.reduce((acc, item) => acc + item.valorCentavos, 0);
     totalCentavos += totalGrupoCentavos;
 
     grupos.push({
       subtipo: nome,
       total: saldos.paraReais(totalGrupoCentavos),
-      contas: itens.map((conta) => ({
-        codigo: conta.codigo,
-        nome: conta.nome,
-        saldo: saldos.paraReais(conta.saldo_centavos)
+      contas: itens.map((item) => ({
+        codigo: item.conta.codigo,
+        nome: item.conta.nome,
+        saldo: saldos.paraReais(item.valorCentavos)
       }))
     });
   }
@@ -53,16 +54,30 @@ function montarBalanco(contas, dataReferencia, empresaId) {
   const contasResultado = contas.filter((conta) => conta.tipo === 'Receita' || conta.tipo === 'Despesa');
   const contasApuracao = contas.filter((conta) => conta.tipo === 'Apuração do Resultado');
 
-  const ativo = montarGrupos(contasAtivo, GRUPOS_ATIVO, normalizarSubtipoAtivo);
-  const passivo = montarGrupos(contasPassivo, GRUPOS_PASSIVO, normalizarSubtipoPassivo);
+  // No Balanço, o lado do Ativo é devedor (débitos − créditos) e o lado do
+  // Passivo/PL é credor (créditos − débitos), independentemente da natureza
+  // cadastrada. Isso faz contas contra-natureza (ex.: depreciação acumulada)
+  // reduzirem o grupo correto em vez de inflá-lo.
+  const ativo = montarGrupos(
+    contasAtivo,
+    GRUPOS_ATIVO,
+    normalizarSubtipoAtivo,
+    (conta) => conta.liquido_centavos
+  );
+  const passivo = montarGrupos(
+    contasPassivo,
+    GRUPOS_PASSIVO,
+    normalizarSubtipoPassivo,
+    (conta) => -conta.liquido_centavos
+  );
 
   const receitasCentavos = contasResultado
     .filter((conta) => conta.tipo === 'Receita')
-    .reduce((acc, conta) => acc + conta.saldo_centavos, 0);
+    .reduce((acc, conta) => acc - conta.liquido_centavos, 0);
 
   const despesasCentavos = contasResultado
     .filter((conta) => conta.tipo === 'Despesa')
-    .reduce((acc, conta) => acc + conta.saldo_centavos, 0);
+    .reduce((acc, conta) => acc + conta.liquido_centavos, 0);
 
   const apuracaoCentavos = contasApuracao.reduce(
     (acc, conta) => acc + saldos.saldoResultadoCentavos(conta.liquido_centavos),
@@ -72,11 +87,11 @@ function montarBalanco(contas, dataReferencia, empresaId) {
   const resultadoCentavos = receitasCentavos - despesasCentavos + apuracaoCentavos;
 
   const contasPatrimonioLiquido = contasPl
-    .filter((conta) => conta.saldo_centavos !== 0)
+    .filter((conta) => -conta.liquido_centavos !== 0)
     .sort(ordenarPorCodigo);
 
   const plContasCentavos = contasPatrimonioLiquido.reduce(
-    (acc, conta) => acc + conta.saldo_centavos,
+    (acc, conta) => acc - conta.liquido_centavos,
     0
   );
 
@@ -116,7 +131,7 @@ function montarBalanco(contas, dataReferencia, empresaId) {
       contas: contasPatrimonioLiquido.map((conta) => ({
         codigo: conta.codigo,
         nome: conta.nome,
-        saldo: saldos.paraReais(conta.saldo_centavos)
+        saldo: saldos.paraReais(-conta.liquido_centavos)
       })),
       resultado_exercicio: {
         valor: saldos.paraReais(resultadoCentavos),

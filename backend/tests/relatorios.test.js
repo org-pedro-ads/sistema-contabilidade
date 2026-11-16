@@ -53,6 +53,26 @@ test('Balanço fecha e apresenta resultado calculado no PL', () => {
   assert.equal(relatorio.ativo.grupos.length, 2);
 });
 
+test('Balanço deduz contas de ativo contra-natureza (depreciação acumulada)', () => {
+  const contas = [
+    { codigo: '2.2.2', nome: 'Veículos', tipo: 'Ativo', subtipo: 'Ativo Imobilizado', natureza: 'D', saldo_centavos: 3500000, liquido_centavos: 3500000 },
+    { codigo: '2.2.4', nome: 'Depreciação Acumulada', tipo: 'Ativo', subtipo: 'Ativo Imobilizado', natureza: 'C', saldo_centavos: 70000, liquido_centavos: -70000 },
+    { codigo: '4.0.1', nome: 'Capital Social', tipo: 'Patrimônio Líquido', subtipo: null, natureza: 'C', saldo_centavos: 3430000, liquido_centavos: -3430000 }
+  ];
+
+  const relatorio = montarBalanco(contas, '2026-11-30', 1);
+
+  assert.equal(relatorio.totais.ativo, 34300);
+  assert.equal(relatorio.totais.passivo, 0);
+  assert.equal(relatorio.totais.patrimonio_liquido, 34300);
+  assert.equal(relatorio.totais.fecha, true);
+
+  const grupo = relatorio.ativo.grupos.find((item) => item.subtipo === 'Ativo Imobilizado');
+  const depreciacao = grupo.contas.find((conta) => conta.codigo === '2.2.4');
+  assert.equal(grupo.total, 34300);
+  assert.equal(depreciacao.saldo, -700);
+});
+
 test('DRE calcula o resultado líquido e ignora contas patrimoniais', () => {
   const relatorio = montarDre(contasMovimento, { data_inicial: '2026-01-01', data_final: '2026-01-31' }, 1);
 
