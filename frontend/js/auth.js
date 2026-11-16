@@ -4,9 +4,9 @@
    ========================================================================== */
 
 (function () {
-  const CHAVE_TOKEN = 'jl_token';
-  const CHAVE_USUARIO = 'jl_usuario';
-  const CHAVE_EMPRESAS = 'jl_empresas';
+  const CHAVE_TOKEN = 'll_token';
+  const CHAVE_USUARIO = 'll_usuario';
+  const CHAVE_EMPRESAS = 'll_empresas';
   const CHAVE_EMPRESA_ATIVA = 'empresa_ativa';
 
   function apiBase() {

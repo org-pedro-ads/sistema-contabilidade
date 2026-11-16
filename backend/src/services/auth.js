@@ -1,7 +1,7 @@
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 
-const SEGREDO_FALLBACK = 'jl-finance-dev-secret-nao-use-em-producao';
+const SEGREDO_FALLBACK = 'll-finance-dev-secret-nao-use-em-producao';
 
 function segredo() {
   if (!process.env.JWT_SECRET && process.env.NODE_ENV === 'production') {

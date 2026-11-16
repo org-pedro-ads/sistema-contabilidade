@@ -83,8 +83,8 @@
   header.className = 'app-header no-print';
   header.innerHTML = `
     <div class="app-header__barra">
-      <a href="dashboard.html" class="app-header__marca" aria-label="JL Finance — início">
-        <img src="assets/logo-completa.png" alt="JL Finance" class="app-header__logo">
+      <a href="dashboard.html" class="app-header__marca" aria-label="LL Finance — início">
+        <img src="assets/logo-completa.png" alt="LL Finance" class="app-header__logo">
       </a>
 
       <div class="app-header__empresa">
@@ -184,7 +184,7 @@
   atualizarCabecalho();
 
   window.addEventListener('storage', (evento) => {
-    if (['empresa_ativa', 'jl_usuario'].includes(evento.key)) atualizarCabecalho();
+    if (['empresa_ativa', 'll_usuario'].includes(evento.key)) atualizarCabecalho();
   });
 
   document.addEventListener('empresa-ativa-alterada', atualizarCabecalho);
