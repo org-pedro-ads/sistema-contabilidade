@@ -4,127 +4,113 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Sistema de Contabilidade - Ativos</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <style>
-    [hidden] { display: none !important; }
-  </style>
+  <link rel="stylesheet" href="css/globals.css">
 </head>
-<body class="bg-slate-100 min-h-screen text-slate-800">
-  <div class="max-w-7xl mx-auto p-6 space-y-4">
+<body>
+  <div id="app-header"></div>
+  <script src="js/app-shell.js"></script>
 
-    <!-- Cabeçalho padrão -->
-    <header class="bg-white border border-slate-200 rounded-lg px-6 py-4">
-      <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div>
-          <h1 class="text-xl font-semibold text-slate-800">Ativos</h1>
-          <p class="text-xs text-slate-500">Bens e direitos registrados no Ativo Imobilizado</p>
-        </div>
+  <div class="pagina pagina--larga">
 
-        <div class="flex items-center gap-3 flex-wrap">
-          <div class="bg-blue-50 border border-blue-200 px-4 py-2 rounded-md text-right">
-            <span class="block text-[11px] text-slate-500 uppercase tracking-wide font-semibold">Empresa Ativa</span>
-            <span id="nome-empresa-ativa" class="font-semibold text-blue-700">Nenhuma selecionada</span>
-          </div>
-          <a href="plano-contas.html" class="bg-slate-700 hover:bg-slate-800 text-white px-4 py-2 rounded-md text-sm font-medium transition">Plano de Contas</a>
-          <a href="index.html" class="bg-slate-200 hover:bg-slate-300 text-slate-700 px-4 py-2 rounded-md text-sm font-medium transition">Voltar</a>
-        </div>
+    <div class="pagina__cabecalho">
+      <div>
+        <h1 class="pagina__titulo">Ativos</h1>
+        <p class="pagina__subtitulo">Bens e direitos registrados no Ativo Imobilizado</p>
       </div>
-
-      <nav class="mt-3 pt-3 border-t border-slate-100 flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-500">
-        <a href="plano-contas.html" class="hover:text-blue-700">Plano de Contas</a>
-        <a href="saldos-iniciais.html" class="hover:text-blue-700">Saldos Iniciais</a>
-        <a href="produtos.html" class="hover:text-blue-700">Produtos</a>
-        <a href="ativos.html" class="font-semibold text-blue-700">Ativos</a>
-        <a href="estoque.html" class="hover:text-blue-700">Estoque</a>
-        <a href="lancamentos.html" class="hover:text-blue-700">Lançamentos</a>
-        <a href="livro-diario.html" class="hover:text-blue-700">Livros e Demonstrativos</a>
-      </nav>
-    </header>
+      <div class="pagina__acoes">
+        <a href="plano-contas.html" class="btn btn--secundario">Plano de contas</a>
+        <button type="button" id="btn-novo" class="btn btn--primario">+ Novo ativo</button>
+      </div>
+    </div>
 
     <!-- Estado sem empresa -->
-    <section id="estado-sem-empresa" hidden class="bg-white border border-slate-200 rounded-lg p-6 text-center">
-      <p class="text-amber-700 font-medium mb-3">Selecione uma empresa na tela inicial para gerenciar os ativos.</p>
-      <a href="index.html" class="inline-block bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition">Ir para a Tela Inicial</a>
+    <section id="estado-sem-empresa" hidden class="card card--mensagem">
+      <p class="alerta alerta--aviso">Selecione uma empresa na tela inicial para gerenciar os ativos.</p>
+      <a href="index.html" class="btn btn--primario">Ir para a tela inicial</a>
     </section>
 
-    <div id="conteudo" hidden class="space-y-4">
+    <div id="conteudo" hidden>
       <!-- Indicadores -->
-      <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-        <div class="bg-white border border-slate-200 rounded-lg px-5 py-4">
-          <span class="block text-[11px] text-slate-500 uppercase tracking-wide font-semibold">Ativos cadastrados</span>
-          <span id="indicador-total" class="text-2xl font-semibold text-slate-800">0</span>
-        </div>
-        <div class="bg-white border border-slate-200 rounded-lg px-5 py-4">
-          <span class="block text-[11px] text-slate-500 uppercase tracking-wide font-semibold">Em uso</span>
-          <span id="indicador-em-uso" class="text-2xl font-semibold text-emerald-700">0</span>
-        </div>
-        <div class="bg-white border border-slate-200 rounded-lg px-5 py-4">
-          <span class="block text-[11px] text-slate-500 uppercase tracking-wide font-semibold">Valor de aquisição</span>
-          <span id="indicador-aquisicao" class="text-2xl font-semibold text-blue-700">R$ 0,00</span>
-        </div>
-        <div class="bg-white border border-slate-200 rounded-lg px-5 py-4">
-          <span class="block text-[11px] text-slate-500 uppercase tracking-wide font-semibold">Depreciação acumulada</span>
-          <span id="indicador-depreciacao" class="text-2xl font-semibold text-amber-700">R$ 0,00</span>
-        </div>
+      <section class="grade-indicadores" style="margin-bottom: 12px;">
+        <article class="indicador indicador--neutro">
+          <span class="indicador__rotulo">Ativos cadastrados</span>
+          <span id="indicador-total" class="indicador__valor">0</span>
+        </article>
+        <article class="indicador indicador--ok">
+          <span class="indicador__rotulo">Em uso</span>
+          <span id="indicador-em-uso" class="indicador__valor valor--credito">0</span>
+        </article>
+        <article class="indicador indicador--debito">
+          <span class="indicador__rotulo">Valor de aquisição</span>
+          <span id="indicador-aquisicao" class="indicador__valor">R$ 0,00</span>
+        </article>
+        <article class="indicador indicador--credito">
+          <span class="indicador__rotulo">Depreciação acumulada</span>
+          <span id="indicador-depreciacao" class="indicador__valor">R$ 0,00</span>
+        </article>
       </section>
 
       <!-- Ações e filtros -->
-      <section class="bg-white border border-slate-200 rounded-lg p-4">
-        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-          <button type="button" id="btn-novo" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-md text-sm font-medium transition shadow-sm">
-            + Novo Ativo
-          </button>
-
-          <div class="flex flex-col sm:flex-row gap-2 w-full lg:w-auto">
-            <input type="search" id="filtro-busca" placeholder="Buscar por nome ou código..."
-              class="w-full sm:w-64 border border-slate-300 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
-            <select id="filtro-categoria" class="border border-slate-300 rounded-md px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
-              <option value="">Todas as categorias</option>
-            </select>
-            <select id="filtro-status" class="border border-slate-300 rounded-md px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
-              <option value="">Todas as situações</option>
-              <option value="true|EM_USO">Em uso</option>
-              <option value="true|BAIXADO">Baixados</option>
-              <option value="false|">Inativos</option>
-            </select>
+      <section class="card">
+        <div class="card__corpo">
+          <div class="filtros">
+            <div class="filtros__campo filtros__campo--largo">
+              <label for="filtro-busca" class="campo__rotulo">Buscar</label>
+              <input type="search" id="filtro-busca" placeholder="Buscar por nome ou código..." class="input">
+            </div>
+            <div class="filtros__campo">
+              <label for="filtro-categoria" class="campo__rotulo">Categoria</label>
+              <select id="filtro-categoria" class="select">
+                <option value="">Todas as categorias</option>
+              </select>
+            </div>
+            <div class="filtros__campo">
+              <label for="filtro-status" class="campo__rotulo">Situação</label>
+              <select id="filtro-status" class="select">
+                <option value="">Todas as situações</option>
+                <option value="true|EM_USO">Em uso</option>
+                <option value="true|BAIXADO">Baixados</option>
+                <option value="false|">Inativos</option>
+              </select>
+            </div>
           </div>
-        </div>
 
-        <div id="mensagem-global" hidden class="mt-3 rounded-md px-4 py-2 text-sm font-medium"></div>
+          <div id="mensagem-global" hidden class="alerta" style="margin-top: 12px;"></div>
 
-        <div id="aviso-plano" hidden class="mt-3 rounded-md px-4 py-2 text-sm bg-amber-50 border border-amber-200 text-amber-800">
-          Esta empresa ainda não possui contas contábeis. <a href="plano-contas.html" class="font-semibold underline">Carregue o plano de contas</a>
-          para vincular as contas do bem, da depreciação e da despesa.
+          <div id="aviso-plano" hidden class="alerta alerta--aviso" style="margin-top: 12px;">
+            Esta empresa ainda não possui contas contábeis. <a href="plano-contas.html" class="link--destaque">Carregue o plano de contas</a>
+            para vincular as contas do bem, da depreciação e da despesa.
+          </div>
         </div>
       </section>
 
       <!-- Tabela -->
-      <main class="bg-white border border-slate-200 rounded-lg overflow-hidden">
-        <div class="px-5 py-3 border-b border-slate-200 flex items-center justify-between">
-          <h2 class="text-sm font-semibold text-slate-700">Cadastro de Ativos</h2>
-          <span id="contador-ativos" class="text-xs text-slate-500"></span>
+      <main class="card" style="margin-top: 12px;">
+        <div class="card__cabecalho">
+          <h2 class="card__titulo">Cadastro de ativos</h2>
+          <span id="contador-ativos" class="card__nota"></span>
         </div>
-        <div class="overflow-x-auto">
-          <table class="w-full text-left border-collapse">
+        <div class="tabela-rolagem">
+          <table class="tabela">
             <thead>
-              <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-semibold text-slate-600 uppercase tracking-wide">
-                <th class="px-4 py-2.5">Código / Ativo</th>
-                <th class="px-4 py-2.5">Categoria</th>
-                <th class="px-4 py-2.5">Aquisição</th>
-                <th class="px-4 py-2.5 text-right">Valor de Aquisição</th>
-                <th class="px-4 py-2.5 text-right">Depreciação Mensal</th>
-                <th class="px-4 py-2.5 text-right">Dep. Acumulada</th>
-                <th class="px-4 py-2.5 text-right">Valor Contábil</th>
-                <th class="px-4 py-2.5 text-center">Situação</th>
-                <th class="px-4 py-2.5 text-right">Ações</th>
+              <tr>
+                <th>Código / Ativo</th>
+                <th>Categoria</th>
+                <th>Aquisição</th>
+                <th class="texto-direita">Valor de aquisição</th>
+                <th class="texto-direita">Depreciação mensal</th>
+                <th class="texto-direita">Dep. acumulada</th>
+                <th class="texto-direita">Valor contábil</th>
+                <th class="texto-centro">Situação</th>
+                <th class="col-acoes">Ações</th>
               </tr>
             </thead>
-            <tbody id="tabela-ativos" class="divide-y divide-slate-100 text-sm">
-              <tr><td colspan="9" class="px-4 py-8 text-center text-slate-400">Carregando ativos...</td></tr>
+            <tbody id="tabela-ativos">
+              <tr><td colspan="9" class="vazio">Carregando ativos...</td></tr>
             </tbody>
           </table>
         </div>
-        <div class="px-5 py-3 border-t border-slate-200 text-xs text-slate-500">
+        <div class="card__rodape card__nota">
           A depreciação contabilizada gera um lançamento no Livro Diário e atualiza automaticamente os demonstrativos.
         </div>
       </main>
@@ -132,27 +118,25 @@
   </div>
 
   <!-- Modal de Cadastro / Edição -->
-  <div id="modal-ativo" hidden class="fixed inset-0 bg-slate-900/50 z-50 flex items-center justify-center p-4">
-    <div class="bg-white rounded-lg shadow-xl w-full max-w-2xl max-h-[92vh] overflow-y-auto">
-      <header class="px-5 py-3 border-b border-slate-200 flex items-center justify-between">
-        <h2 id="modal-titulo" class="text-base font-semibold text-slate-800">Novo Ativo</h2>
-        <button type="button" id="modal-fechar" class="text-slate-400 hover:text-slate-700 text-xl leading-none px-1">✕</button>
+  <div id="modal-ativo" hidden class="modal no-print">
+    <div class="modal__caixa modal__caixa--largo">
+      <header class="modal__cabecalho">
+        <h2 id="modal-titulo" class="modal__titulo">Novo ativo</h2>
+        <button type="button" id="modal-fechar" class="modal__fechar">✕</button>
       </header>
 
-      <form id="form-ativo" class="p-5 space-y-4">
+      <form id="form-ativo" class="formulario">
         <input type="hidden" id="ativo-id">
-        <div id="modal-erro" hidden class="rounded-md px-3 py-2 text-sm bg-red-50 border border-red-200 text-red-700"></div>
+        <div id="modal-erro" hidden class="alerta alerta--erro"></div>
 
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div class="grade-2">
           <div>
-            <label for="ativo-codigo" class="block text-sm font-medium text-slate-600 mb-1">Código do Ativo *</label>
-            <input type="text" id="ativo-codigo" required maxlength="50" placeholder="Ex: VEIC-001"
-              class="w-full border border-slate-300 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+            <label for="ativo-codigo" class="campo__rotulo">Código do ativo *</label>
+            <input type="text" id="ativo-codigo" required maxlength="50" placeholder="Ex: VEIC-001" class="input">
           </div>
           <div>
-            <label for="ativo-categoria" class="block text-sm font-medium text-slate-600 mb-1">Categoria</label>
-            <input type="text" id="ativo-categoria" maxlength="100" list="sugestoes-categoria" placeholder="Ex: Veículos"
-              class="w-full border border-slate-300 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+            <label for="ativo-categoria" class="campo__rotulo">Categoria</label>
+            <input type="text" id="ativo-categoria" maxlength="100" list="sugestoes-categoria" placeholder="Ex: Veículos" class="input">
             <datalist id="sugestoes-categoria">
               <option value="Veículos"></option>
               <option value="Máquinas e Equipamentos"></option>
@@ -165,136 +149,129 @@
         </div>
 
         <div>
-          <label for="ativo-nome" class="block text-sm font-medium text-slate-600 mb-1">Nome do Ativo *</label>
-          <input type="text" id="ativo-nome" required maxlength="150" placeholder="Ex: Caminhão Baú"
-            class="w-full border border-slate-300 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+          <label for="ativo-nome" class="campo__rotulo">Nome do ativo *</label>
+          <input type="text" id="ativo-nome" required maxlength="150" placeholder="Ex: Caminhão Baú" class="input">
         </div>
 
         <div>
-          <label for="ativo-descricao" class="block text-sm font-medium text-slate-600 mb-1">Descrição</label>
-          <textarea id="ativo-descricao" rows="2" placeholder="Marca, modelo, número de série e demais detalhes"
-            class="w-full border border-slate-300 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"></textarea>
+          <label for="ativo-descricao" class="campo__rotulo">Descrição</label>
+          <textarea id="ativo-descricao" rows="2" placeholder="Marca, modelo, número de série e demais detalhes" class="input" style="height: auto; padding: 8px 10px;"></textarea>
         </div>
 
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div class="grade-3">
           <div>
-            <label for="ativo-data" class="block text-sm font-medium text-slate-600 mb-1">Data de Aquisição *</label>
-            <input type="date" id="ativo-data" required
-              class="w-full border border-slate-300 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+            <label for="ativo-data" class="campo__rotulo">Data de aquisição *</label>
+            <input type="date" id="ativo-data" required class="input">
           </div>
           <div>
-            <label for="ativo-valor" class="block text-sm font-medium text-slate-600 mb-1">Valor de Aquisição (R$) *</label>
-            <input type="number" step="0.01" min="0.01" id="ativo-valor" required value="0.00"
-              class="w-full border border-slate-300 rounded-md px-3 py-2 text-sm text-right font-mono focus:outline-none focus:ring-2 focus:ring-blue-500">
+            <label for="ativo-valor" class="campo__rotulo">Valor de aquisição (R$) *</label>
+            <input type="number" step="0.01" min="0.01" id="ativo-valor" required value="0.00" class="input input--valor">
           </div>
           <div>
-            <label for="ativo-residual" class="block text-sm font-medium text-slate-600 mb-1">Valor Residual (R$)</label>
-            <input type="number" step="0.01" min="0" id="ativo-residual" value="0.00"
-              class="w-full border border-slate-300 rounded-md px-3 py-2 text-sm text-right font-mono focus:outline-none focus:ring-2 focus:ring-blue-500">
+            <label for="ativo-residual" class="campo__rotulo">Valor residual (R$)</label>
+            <input type="number" step="0.01" min="0" id="ativo-residual" value="0.00" class="input input--valor">
           </div>
         </div>
 
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div class="grade-2">
           <div>
-            <label for="ativo-vida" class="block text-sm font-medium text-slate-600 mb-1">Vida Útil (meses) *</label>
-            <input type="number" min="1" step="1" id="ativo-vida" required value="60"
-              class="w-full border border-slate-300 rounded-md px-3 py-2 text-sm text-right font-mono focus:outline-none focus:ring-2 focus:ring-blue-500">
-            <p class="text-[11px] text-slate-400 mt-1">Ex.: 5 anos = 60 meses; 10 anos = 120 meses.</p>
+            <label for="ativo-vida" class="campo__rotulo">Vida útil (meses) *</label>
+            <input type="number" min="1" step="1" id="ativo-vida" required value="60" class="input input--valor">
+            <p class="dica" style="margin-top: 4px;">Ex.: 5 anos = 60 meses; 10 anos = 120 meses.</p>
           </div>
           <div>
-            <label for="ativo-status" class="block text-sm font-medium text-slate-600 mb-1">Situação</label>
-            <select id="ativo-status" class="w-full border border-slate-300 rounded-md px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+            <label for="ativo-status" class="campo__rotulo">Situação</label>
+            <select id="ativo-status" class="select">
               <option value="EM_USO">Em uso</option>
               <option value="BAIXADO">Baixado</option>
             </select>
           </div>
         </div>
 
-        <div class="rounded-md bg-slate-50 border border-slate-200 px-4 py-3 text-sm">
-          <div class="flex items-center justify-between">
-            <span class="text-slate-600">Depreciação mensal estimada</span>
-            <span id="previa-depreciacao" class="font-mono font-semibold text-blue-700">R$ 0,00</span>
+        <div class="modal__secao">
+          <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px;">
+            <span class="texto-suave">Depreciação mensal estimada</span>
+            <span id="previa-depreciacao" class="valor valor--debito texto-forte">R$ 0,00</span>
           </div>
-          <p class="text-[11px] text-slate-500 mt-1">Método linear: (valor de aquisição − valor residual) ÷ vida útil em meses.</p>
+          <p class="dica">Método linear: (valor de aquisição − valor residual) ÷ vida útil em meses.</p>
         </div>
 
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div class="grade-2">
           <div>
-            <label for="ativo-conta-bem" class="block text-sm font-medium text-slate-600 mb-1">Conta do Bem (Ativo)</label>
-            <select id="ativo-conta-bem" class="w-full border border-slate-300 rounded-md px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+            <label for="ativo-conta-bem" class="campo__rotulo">Conta do bem (Ativo)</label>
+            <select id="ativo-conta-bem" class="select">
               <option value="">Selecione...</option>
             </select>
           </div>
           <div>
-            <label for="ativo-conta-depreciacao" class="block text-sm font-medium text-slate-600 mb-1">Conta de Depreciação Acumulada</label>
-            <select id="ativo-conta-depreciacao" class="w-full border border-slate-300 rounded-md px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+            <label for="ativo-conta-depreciacao" class="campo__rotulo">Conta de depreciação acumulada</label>
+            <select id="ativo-conta-depreciacao" class="select">
               <option value="">Selecione...</option>
             </select>
           </div>
         </div>
 
         <div>
-          <label for="ativo-conta-despesa" class="block text-sm font-medium text-slate-600 mb-1">Conta de Despesa com Depreciação</label>
-          <select id="ativo-conta-despesa" class="w-full border border-slate-300 rounded-md px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+          <label for="ativo-conta-despesa" class="campo__rotulo">Conta de despesa com depreciação</label>
+          <select id="ativo-conta-despesa" class="select">
             <option value="">Selecione...</option>
           </select>
-          <p class="text-[11px] text-slate-400 mt-1">As contas de depreciação e de despesa são obrigatórias para contabilizar a depreciação.</p>
+          <p class="dica" style="margin-top: 4px;">As contas de depreciação e de despesa são obrigatórias para contabilizar a depreciação.</p>
         </div>
 
-        <footer class="flex items-center justify-end gap-2 pt-2">
-          <button type="button" id="modal-cancelar" class="bg-white hover:bg-slate-50 border border-slate-300 text-slate-700 px-4 py-2 rounded-md text-sm font-medium transition">Cancelar</button>
-          <button type="submit" id="btn-salvar" class="bg-blue-600 hover:bg-blue-700 text-white px-5 py-2 rounded-md text-sm font-medium transition">Salvar Ativo</button>
+        <footer class="formulario__acoes" style="padding-top: 4px;">
+          <button type="button" id="modal-cancelar" class="btn btn--secundario">Cancelar</button>
+          <button type="submit" id="btn-salvar" class="btn btn--primario">Salvar ativo</button>
         </footer>
       </form>
     </div>
   </div>
 
   <!-- Modal de Depreciação -->
-  <div id="modal-depreciacao" hidden class="fixed inset-0 bg-slate-900/50 z-50 flex items-center justify-center p-4">
-    <div class="bg-white rounded-lg shadow-xl w-full max-w-lg max-h-[90vh] overflow-y-auto">
-      <header class="px-5 py-3 border-b border-slate-200 flex items-center justify-between">
+  <div id="modal-depreciacao" hidden class="modal no-print">
+    <div class="modal__caixa modal__caixa--medio">
+      <header class="modal__cabecalho">
         <div>
-          <h2 id="depreciacao-titulo" class="text-base font-semibold text-slate-800">Contabilizar Depreciação</h2>
-          <p id="depreciacao-subtitulo" class="text-xs text-slate-500"></p>
+          <h2 id="depreciacao-titulo" class="modal__titulo">Contabilizar depreciação</h2>
+          <p id="depreciacao-subtitulo" class="modal__subtitulo"></p>
         </div>
-        <button type="button" id="depreciacao-fechar" class="text-slate-400 hover:text-slate-700 text-xl leading-none px-1">✕</button>
+        <button type="button" id="depreciacao-fechar" class="modal__fechar">✕</button>
       </header>
 
-      <div class="p-5 space-y-4">
-        <div id="depreciacao-erro" hidden class="rounded-md px-3 py-2 text-sm bg-red-50 border border-red-200 text-red-700"></div>
+      <div class="modal__corpo">
+        <div id="depreciacao-erro" hidden class="alerta alerta--erro"></div>
 
-        <div class="grid grid-cols-3 gap-3 text-center">
-          <div class="bg-slate-50 border border-slate-200 rounded-md px-2 py-2">
-            <span class="block text-[10px] uppercase tracking-wide text-slate-500 font-semibold">Valor de aquisição</span>
-            <span id="dep-aquisicao" class="text-sm font-mono font-semibold text-slate-800">R$ 0,00</span>
+        <div class="grade-3" style="text-align: center;">
+          <div class="modal__secao" style="align-items: center; padding: 10px;">
+            <span class="indicador__rotulo">Valor de aquisição</span>
+            <span id="dep-aquisicao" class="valor texto-forte">R$ 0,00</span>
           </div>
-          <div class="bg-slate-50 border border-slate-200 rounded-md px-2 py-2">
-            <span class="block text-[10px] uppercase tracking-wide text-slate-500 font-semibold">Dep. acumulada</span>
-            <span id="dep-acumulada" class="text-sm font-mono font-semibold text-amber-700">R$ 0,00</span>
+          <div class="modal__secao" style="align-items: center; padding: 10px;">
+            <span class="indicador__rotulo">Dep. acumulada</span>
+            <span id="dep-acumulada" class="valor valor--debito texto-forte">R$ 0,00</span>
           </div>
-          <div class="bg-slate-50 border border-slate-200 rounded-md px-2 py-2">
-            <span class="block text-[10px] uppercase tracking-wide text-slate-500 font-semibold">Dep. mensal</span>
-            <span id="dep-mensal" class="text-sm font-mono font-semibold text-blue-700">R$ 0,00</span>
+          <div class="modal__secao" style="align-items: center; padding: 10px;">
+            <span class="indicador__rotulo">Dep. mensal</span>
+            <span id="dep-mensal" class="valor valor--credito texto-forte">R$ 0,00</span>
           </div>
         </div>
 
-        <form id="form-depreciacao" class="space-y-4">
+        <form id="form-depreciacao" class="formulario" style="padding: 0;">
           <div>
-            <label for="dep-competencia" class="block text-sm font-medium text-slate-600 mb-1">Competência *</label>
-            <input type="month" id="dep-competencia" required
-              class="w-full border border-slate-300 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
-            <p class="text-[11px] text-slate-400 mt-1">O lançamento será registrado no último dia do mês informado.</p>
+            <label for="dep-competencia" class="campo__rotulo">Competência *</label>
+            <input type="month" id="dep-competencia" required class="input">
+            <p class="dica" style="margin-top: 4px;">O lançamento será registrado no último dia do mês informado.</p>
           </div>
 
-          <button type="submit" id="btn-depreciar" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white px-5 py-2 rounded-md text-sm font-medium transition">
+          <button type="submit" id="btn-depreciar" class="btn btn--primario btn--bloco">
             Contabilizar depreciação
           </button>
         </form>
 
         <div>
-          <h3 class="text-xs font-semibold text-slate-500 uppercase tracking-wide mb-2">Depreciações contabilizadas</h3>
-          <div id="lista-depreciacoes" class="border border-slate-200 rounded-md divide-y divide-slate-100 text-sm max-h-48 overflow-y-auto">
-            <div class="px-3 py-2 text-slate-400">Carregando histórico...</div>
+          <h3 class="indicador__rotulo" style="margin-bottom: 6px;">Depreciações contabilizadas</h3>
+          <div id="lista-depreciacoes" class="modal__lista">
+            <div class="vazio" style="padding: 12px;">Carregando histórico...</div>
           </div>
         </div>
       </div>
@@ -342,11 +319,7 @@
     function mostrarMensagem(texto, tipo = 'success') {
       const elemento = document.getElementById('mensagem-global');
       elemento.textContent = texto;
-      elemento.className = `mt-3 rounded-md px-4 py-2 text-sm font-medium ${
-        tipo === 'success'
-          ? 'bg-emerald-50 border border-emerald-200 text-emerald-800'
-          : 'bg-red-50 border border-red-200 text-red-800'
-      }`;
+      elemento.className = `alerta ${tipo === 'success' ? 'alerta--sucesso' : 'alerta--erro'}`;
       elemento.hidden = false;
       if (tipo === 'success') setTimeout(() => { elemento.hidden = true; }, 6000);
     }
@@ -416,12 +389,12 @@
 
     function situacaoBadge(ativo) {
       if (!ativo.ativo) {
-        return '<span class="px-2 py-1 rounded-full text-[11px] font-semibold bg-red-100 text-red-700">Inativo</span>';
+        return '<span class="tag tag--erro">Inativo</span>';
       }
       if (ativo.status === 'BAIXADO') {
-        return '<span class="px-2 py-1 rounded-full text-[11px] font-semibold bg-slate-200 text-slate-600">Baixado</span>';
+        return '<span class="tag">Baixado</span>';
       }
-      return '<span class="px-2 py-1 rounded-full text-[11px] font-semibold bg-emerald-100 text-emerald-700">Em uso</span>';
+      return '<span class="tag tag--ok">Em uso</span>';
     }
 
     function renderizarTabela() {
@@ -433,9 +406,9 @@
 
       if (lista.length === 0) {
         const mensagem = ativos.length === 0
-          ? 'Nenhum ativo cadastrado. Clique em "Novo Ativo" para começar.'
+          ? 'Nenhum ativo cadastrado. Clique em "Novo ativo" para começar.'
           : 'Nenhum ativo encontrado com os filtros aplicados.';
-        tbody.innerHTML = `<tr><td colspan="9" class="px-4 py-8 text-center text-slate-400">${mensagem}</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="9" class="vazio">${mensagem}</td></tr>`;
         return;
       }
 
@@ -446,24 +419,24 @@
           : 'Conta não vinculada';
 
         return `
-          <tr class="hover:bg-slate-50 transition ${!ativo.ativo ? 'text-slate-400' : ''}">
-            <td class="px-4 py-2.5">
-              <span class="block font-mono text-xs text-slate-500">${escaparHtml(ativo.codigo)}</span>
-              <span class="font-medium ${ativo.ativo ? 'text-slate-800' : 'text-slate-500'}">${escaparHtml(ativo.nome)}</span>
-              <span class="block text-[11px] text-slate-400">${conta}</span>
+          <tr class="${!ativo.ativo ? 'is-inativa' : ''}">
+            <td>
+              <span class="tabela__codigo">${escaparHtml(ativo.codigo)}</span>
+              <span class="tabela__conta">${escaparHtml(ativo.nome)}</span>
+              <span class="tabela__sub">${conta}</span>
             </td>
-            <td class="px-4 py-2.5 text-slate-500">${escaparHtml(ativo.categoria || '-')}</td>
-            <td class="px-4 py-2.5 text-slate-500">${formatarData(ativo.data_aquisicao_formatada || ativo.data_aquisicao)}</td>
-            <td class="px-4 py-2.5 text-right font-mono">${formatarMoeda(ativo.valor_aquisicao)}</td>
-            <td class="px-4 py-2.5 text-right font-mono text-blue-700">${formatarMoeda(ativo.depreciacao_mensal)}</td>
-            <td class="px-4 py-2.5 text-right font-mono text-amber-700">${formatarMoeda(ativo.depreciacao_acumulada)}</td>
-            <td class="px-4 py-2.5 text-right font-mono font-semibold">${formatarMoeda(ativo.valor_contabil)}</td>
-            <td class="px-4 py-2.5 text-center">${situacaoBadge(ativo)}</td>
-            <td class="px-4 py-2.5 text-right">
-              <div class="flex items-center justify-end gap-3">
-                <button type="button" data-editar="${ativo.id}" class="text-blue-600 hover:text-blue-800 text-xs font-medium">Editar</button>
-                ${podeDepreciar ? `<button type="button" data-depreciar="${ativo.id}" class="text-emerald-600 hover:text-emerald-800 text-xs font-medium">Depreciar</button>` : ''}
-                <button type="button" data-toggle="${ativo.id}" class="${ativo.ativo ? 'text-red-600 hover:text-red-800' : 'text-emerald-600 hover:text-emerald-800'} text-xs font-medium">
+            <td class="texto-suave">${escaparHtml(ativo.categoria || '-')}</td>
+            <td class="texto-suave">${formatarData(ativo.data_aquisicao_formatada || ativo.data_aquisicao)}</td>
+            <td class="texto-direita"><span class="valor">${formatarMoeda(ativo.valor_aquisicao)}</span></td>
+            <td class="texto-direita"><span class="valor">${formatarMoeda(ativo.depreciacao_mensal)}</span></td>
+            <td class="texto-direita"><span class="valor">${formatarMoeda(ativo.depreciacao_acumulada)}</span></td>
+            <td class="texto-direita"><span class="valor texto-forte">${formatarMoeda(ativo.valor_contabil)}</span></td>
+            <td class="texto-centro">${situacaoBadge(ativo)}</td>
+            <td class="texto-direita">
+              <div class="acoes-tabela">
+                <button type="button" data-editar="${ativo.id}" class="acao-tabela">Editar</button>
+                ${podeDepreciar ? `<button type="button" data-depreciar="${ativo.id}" class="acao-tabela">Depreciar</button>` : ''}
+                <button type="button" data-toggle="${ativo.id}" class="acao-tabela ${ativo.ativo ? 'acao-tabela--remover' : ''}">
                   ${ativo.ativo ? 'Inativar' : 'Ativar'}
                 </button>
               </div>
@@ -481,7 +454,7 @@
 
     async function carregarAtivos() {
       const tbody = document.getElementById('tabela-ativos');
-      tbody.innerHTML = '<tr><td colspan="9" class="px-4 py-8 text-center text-slate-400">Carregando ativos...</td></tr>';
+      tbody.innerHTML = '<tr><td colspan="9" class="vazio">Carregando ativos...</td></tr>';
 
       try {
         const resposta = await fetch(`${API_BASE}/empresas/${empresaAtiva.id}/ativos`);
@@ -491,7 +464,7 @@
         ativos = dados.ativos || [];
         renderizarTudo();
       } catch (erro) {
-        tbody.innerHTML = `<tr><td colspan="9" class="px-4 py-8 text-center text-red-600 font-medium">${escaparHtml(erro.message)}</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="9" class="vazio texto-erro">${escaparHtml(erro.message)}</td></tr>`;
         mostrarMensagem(erro.message, 'error');
       }
     }
@@ -578,13 +551,13 @@
     function abrirModalNovo() {
       document.getElementById('form-ativo').reset();
       document.getElementById('ativo-id').value = '';
-      document.getElementById('modal-titulo').textContent = 'Novo Ativo';
+      document.getElementById('modal-titulo').textContent = 'Novo ativo';
       document.getElementById('ativo-data').value = hojeISO();
       document.getElementById('ativo-valor').value = '0.00';
       document.getElementById('ativo-residual').value = '0.00';
       document.getElementById('ativo-vida').value = '60';
       document.getElementById('ativo-status').value = 'EM_USO';
-      document.getElementById('btn-salvar').textContent = 'Salvar Ativo';
+      document.getElementById('btn-salvar').textContent = 'Salvar ativo';
       limparErroModal();
       preencherSelectsContas();
       sugerirContas();
@@ -597,7 +570,7 @@
       const ativo = ativos.find((a) => Number(a.id) === Number(id));
       if (!ativo) return;
 
-      document.getElementById('modal-titulo').textContent = 'Editar Ativo';
+      document.getElementById('modal-titulo').textContent = 'Editar ativo';
       document.getElementById('ativo-id').value = ativo.id;
       document.getElementById('ativo-codigo').value = ativo.codigo || '';
       document.getElementById('ativo-nome').value = ativo.nome || '';
@@ -670,7 +643,7 @@
       } finally {
         salvando = false;
         botao.disabled = false;
-        botao.textContent = id ? 'Salvar alterações' : 'Salvar Ativo';
+        botao.textContent = id ? 'Salvar alterações' : 'Salvar ativo';
       }
     }
 
@@ -712,7 +685,7 @@
 
     async function carregarDepreciacoes(ativoId) {
       const lista = document.getElementById('lista-depreciacoes');
-      lista.innerHTML = '<div class="px-3 py-2 text-slate-400">Carregando histórico...</div>';
+      lista.innerHTML = '<div class="vazio" style="padding: 12px;">Carregando histórico...</div>';
 
       try {
         const resposta = await fetch(`${API_BASE}/empresas/${empresaAtiva.id}/ativos/${ativoId}/depreciacoes`);
@@ -721,24 +694,24 @@
 
         const itens = dados.depreciacoes || [];
         if (itens.length === 0) {
-          lista.innerHTML = '<div class="px-3 py-2 text-slate-400">Nenhuma depreciação contabilizada.</div>';
+          lista.innerHTML = '<div class="vazio" style="padding: 12px;">Nenhuma depreciação contabilizada.</div>';
           return;
         }
 
         lista.innerHTML = itens.map((item) => `
-          <div class="px-3 py-2 flex items-center justify-between gap-2">
+          <div class="modal__lista-item">
             <div>
-              <span class="font-mono text-slate-700">${escaparHtml(item.competencia)}</span>
-              ${item.lancamento_numero ? `<span class="block text-[11px] text-slate-400">Lançamento nº ${escaparHtml(item.lancamento_numero)}</span>` : ''}
+              <span class="tabela__codigo">${escaparHtml(item.competencia)}</span>
+              ${item.lancamento_numero ? `<span class="tabela__sub">Lançamento nº ${escaparHtml(item.lancamento_numero)}</span>` : ''}
             </div>
-            <div class="text-right">
-              <span class="block font-mono font-semibold text-amber-700">${formatarMoeda(item.valor_depreciacao)}</span>
-              <span class="block text-[11px] text-slate-400">Acum.: ${formatarMoeda(item.valor_acumulado)}</span>
+            <div class="texto-direita">
+              <span class="valor valor--debito texto-forte">${formatarMoeda(item.valor_depreciacao)}</span>
+              <span class="tabela__sub">Acum.: ${formatarMoeda(item.valor_acumulado)}</span>
             </div>
           </div>
         `).join('');
       } catch (erro) {
-        lista.innerHTML = `<div class="px-3 py-2 text-red-600">${escaparHtml(erro.message)}</div>`;
+        lista.innerHTML = `<div class="vazio texto-erro" style="padding: 12px;">${escaparHtml(erro.message)}</div>`;
       }
     }
 

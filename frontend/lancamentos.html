@@ -4,63 +4,63 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Sistema de Contabilidade - Novo Lançamento</title>
-  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="css/globals.css">
 </head>
-<body class="bg-slate-100 min-h-screen text-slate-800">
-  <div class="max-w-7xl mx-auto p-6 space-y-6">
-    
-    <!-- Cabeçalho -->
-    <header class="bg-white shadow rounded-lg p-6 flex flex-col md:flex-row justify-between items-center gap-4">
+<body>
+  <div id="app-header"></div>
+  <script src="js/app-shell.js"></script>
+
+  <div class="pagina pagina--larga">
+
+    <div class="pagina__cabecalho">
       <div>
-        <h1 class="text-2xl font-bold text-blue-600">Lançamentos Contábeis</h1>
-        <p class="text-sm text-slate-500">Registro de operações financeiras com partidas dobradas</p>
+        <h1 class="pagina__titulo">Lançamentos Contábeis</h1>
+        <p class="pagina__subtitulo">Registro de operações financeiras com partidas dobradas</p>
       </div>
-      <div class="flex items-center gap-4">
-        <div class="bg-blue-50 border border-blue-200 px-4 py-2 rounded-lg text-right">
-          <span class="block text-xs text-slate-500 uppercase tracking-wider font-semibold">Empresa Ativa</span>
-          <span id="nome-empresa-ativa" class="font-bold text-blue-700">Nenhuma selecionada</span>
-        </div>
-        <a href="livro-diario.html" class="bg-slate-200 hover:bg-slate-300 text-slate-700 px-4 py-2 rounded-lg text-sm font-medium transition">Ver Livro Diário</a>
+      <div class="pagina__acoes">
+        <a href="livro-diario.html" class="btn btn--secundario">Ver Livro Diário</a>
       </div>
-    </header>
+    </div>
 
     <!-- Formulário de Novo Lançamento -->
-    <section class="bg-white shadow rounded-lg p-6">
-      <h2 class="text-lg font-semibold mb-4 text-slate-700 border-b pb-2">Novo Lançamento</h2>
-      
-      <form id="form-lancamento" class="space-y-6">
+    <section class="card">
+      <div class="card__cabecalho">
+        <h2 class="card__titulo">Novo lançamento</h2>
+      </div>
+
+      <form id="form-lancamento" class="formulario" style="gap: 20px;">
         <!-- Dados Gerais -->
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div>
-            <label class="block text-sm font-medium text-slate-600 mb-1">Data do Lançamento *</label>
-            <input type="date" id="data-lancamento" required class="w-full border border-slate-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500">
+        <div class="grade-2">
+          <div class="campo">
+            <label for="data-lancamento" class="campo__rotulo">Data do lançamento *</label>
+            <input type="date" id="data-lancamento" required class="input">
           </div>
-          <div>
-            <label class="block text-sm font-medium text-slate-600 mb-1">Histórico / Descrição *</label>
-            <input type="text" id="historico" required placeholder="Ex: Pagamento de despesas administrativas" class="w-full border border-slate-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500">
+          <div class="campo">
+            <label for="historico" class="campo__rotulo">Histórico / descrição *</label>
+            <input type="text" id="historico" required placeholder="Ex: Pagamento de despesas administrativas" class="input">
           </div>
         </div>
 
         <!-- Partidas Contábeis -->
         <div>
-          <div class="flex justify-between items-center mb-2">
-            <label class="block text-sm font-semibold text-slate-700">Partidas Contábeis (Débitos e Créditos) *</label>
-            <button type="button" onclick="adicionarLinhaPartida()" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs px-3 py-1.5 rounded-lg font-medium transition">
-              + Adicionar Partida
+          <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 8px;">
+            <span class="campo__rotulo" style="margin: 0;">Partidas contábeis (débitos e créditos) *</span>
+            <button type="button" onclick="adicionarLinhaPartida()" class="btn btn--secundario btn--sm">
+              + Adicionar partida
             </button>
           </div>
 
-          <div class="border border-slate-200 rounded-lg overflow-hidden">
-            <table class="w-full text-left border-collapse">
+          <div class="tabela-rolagem" style="border: 1px solid var(--borda);">
+            <table class="tabela">
               <thead>
-                <tr class="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-600 uppercase tracking-wider">
-                  <th class="p-3">Conta Contábil</th>
-                  <th class="p-3 w-36 text-center">Natureza</th>
-                  <th class="p-3 w-40 text-right">Valor (R$)</th>
-                  <th class="p-3 w-16 text-center">Ação</th>
+                <tr>
+                  <th>Conta contábil</th>
+                  <th class="texto-centro" style="width: 150px;">Natureza</th>
+                  <th class="texto-direita" style="width: 160px;">Valor (R$)</th>
+                  <th class="texto-centro" style="width: 64px;">Ação</th>
                 </tr>
               </thead>
-              <tbody id="tabela-partidas" class="divide-y divide-slate-100 text-sm">
+              <tbody id="tabela-partidas">
                 <!-- Linhas injetadas via JavaScript -->
               </tbody>
             </table>
@@ -68,52 +68,54 @@
         </div>
 
         <!-- Resumo e Indicadores em Tempo Real -->
-        <div class="bg-slate-50 border border-slate-200 rounded-lg p-4 grid grid-cols-1 sm:grid-cols-4 gap-4 text-center items-center">
+        <div class="grade-4" style="background: var(--fundo-alt); border: 1px solid var(--borda); padding: 14px 16px;">
           <div>
-            <span class="block text-xs text-slate-500 uppercase font-semibold">Total Débitos</span>
-            <span id="resumo-debitos" class="text-lg font-mono font-bold text-slate-700">R$ 0,00</span>
+            <span class="indicador__rotulo">Total débitos</span>
+            <span id="resumo-debitos" class="indicador__valor">R$ 0,00</span>
           </div>
           <div>
-            <span class="block text-xs text-slate-500 uppercase font-semibold">Total Créditos</span>
-            <span id="resumo-creditos" class="text-lg font-mono font-bold text-slate-700">R$ 0,00</span>
+            <span class="indicador__rotulo">Total créditos</span>
+            <span id="resumo-creditos" class="indicador__valor">R$ 0,00</span>
           </div>
           <div>
-            <span class="block text-xs text-slate-500 uppercase font-semibold">Diferença</span>
-            <span id="resumo-diferenca" class="text-lg font-mono font-bold text-amber-600">R$ 0,00</span>
+            <span class="indicador__rotulo">Diferença</span>
+            <span id="resumo-diferenca" class="indicador__valor">R$ 0,00</span>
           </div>
           <div>
-            <span class="block text-xs text-slate-500 uppercase font-semibold">Situação</span>
-            <span id="resumo-status" class="inline-block px-3 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800">Aguardando dados</span>
+            <span class="indicador__rotulo">Situação</span>
+            <span id="resumo-status" class="tag">Aguardando dados</span>
           </div>
         </div>
 
-        <div id="mensagem-retorno" class="text-sm font-medium text-center"></div>
+        <div id="mensagem-retorno" class="dica texto-centro"></div>
 
         <!-- Ações -->
-        <div class="flex justify-end gap-3">
-          <button type="button" onclick="limparFormulario()" class="bg-slate-200 hover:bg-slate-300 text-slate-700 px-5 py-2 rounded-lg text-sm font-medium transition">Limpar</button>
-          <button type="submit" id="btn-salvar" class="bg-blue-600 hover:bg-blue-700 text-white px-6 py-2 rounded-lg text-sm font-medium transition shadow-sm">Salvar Lançamento</button>
+        <div class="formulario__acoes">
+          <button type="button" onclick="limparFormulario()" class="btn btn--secundario">Limpar</button>
+          <button type="submit" id="btn-salvar" class="btn btn--primario">Salvar lançamento</button>
         </div>
       </form>
     </section>
 
     <!-- Histórico de Lançamentos Recentes -->
-    <section class="bg-white shadow rounded-lg p-6">
-      <h2 class="text-lg font-semibold mb-4 text-slate-700">Lançamentos Recentes da Empresa</h2>
-      <div class="overflow-x-auto">
-        <table class="w-full text-left border-collapse">
+    <section class="card" style="margin-top: 16px;">
+      <div class="card__cabecalho">
+        <h2 class="card__titulo">Lançamentos recentes da empresa</h2>
+      </div>
+      <div class="tabela-rolagem">
+        <table class="tabela">
           <thead>
-            <tr class="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-600 uppercase tracking-wider">
-              <th class="p-3 w-16">ID</th>
-              <th class="p-3 w-28">Data</th>
-              <th class="p-3">Histórico</th>
-              <th class="p-3 text-right w-36">Valor Total</th>
-              <th class="p-3 text-center w-28">Ações</th>
+            <tr>
+              <th style="width: 64px;">ID</th>
+              <th style="width: 104px;">Data</th>
+              <th>Histórico</th>
+              <th class="texto-direita">Valor total</th>
+              <th class="col-acoes">Ações</th>
             </tr>
           </thead>
-          <tbody id="tabela-historico" class="divide-y divide-slate-100 text-sm">
+          <tbody id="tabela-historico">
             <tr>
-              <td colspan="5" class="p-4 text-center text-slate-400">Carregando histórico...</td>
+              <td colspan="5" class="vazio">Carregando histórico...</td>
             </tr>
           </tbody>
         </table>
@@ -167,22 +169,22 @@
       });
 
       tr.innerHTML = `
-        <td class="p-3">
-          <select class="conta-select w-full border border-slate-300 rounded-lg px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white" required>
+        <td>
+          <select class="conta-select select" required>
             ${optionsContas}
           </select>
         </td>
-        <td class="p-3">
-          <select class="natureza-select w-full border border-slate-300 rounded-lg px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white" onchange="calcularTotais()">
+        <td>
+          <select class="natureza-select select" onchange="calcularTotais()">
             <option value="D" ${natureza === 'D' ? 'selected' : ''}>Débito</option>
             <option value="C" ${natureza === 'C' ? 'selected' : ''}>Crédito</option>
           </select>
         </td>
-        <td class="p-3">
-          <input type="number" step="0.01" min="0.01" value="${valor}" placeholder="0,00" class="valor-input w-full border border-slate-300 rounded-lg px-3 py-1.5 text-right focus:outline-none focus:ring-2 focus:ring-blue-500" oninput="calcularTotais()" required>
+        <td>
+          <input type="number" step="0.01" min="0.01" value="${valor}" placeholder="0,00" class="valor-input input input--valor" oninput="calcularTotais()" required>
         </td>
-        <td class="p-3 text-center">
-          <button type="button" onclick="removerLinha(this)" class="text-red-500 hover:text-red-700 font-bold px-2 py-1 transition">✕</button>
+        <td class="texto-centro">
+          <button type="button" onclick="removerLinha(this)" class="acao-tabela acao-tabela--remover">✕</button>
         </td>
       `;
       tbody.appendChild(tr);
@@ -221,10 +223,10 @@
       const statusBadge = document.getElementById('resumo-status');
       if (totalD > 0 && totalC > 0 && diferenca < 0.01) {
         statusBadge.textContent = 'Equilibrado';
-        statusBadge.className = 'inline-block px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800';
+        statusBadge.className = 'tag tag--ok';
       } else {
         statusBadge.textContent = 'Divergência';
-        statusBadge.className = 'inline-block px-3 py-1 rounded-full text-xs font-bold bg-red-100 text-red-800';
+        statusBadge.className = 'tag tag--erro';
       }
     }
 
@@ -244,7 +246,7 @@
         if (!response.ok) throw new Error(data.error || 'Erro ao carregar histórico.');
 
         if (data.lancamentos.length === 0) {
-          tbody.innerHTML = `<tr><td colspan="5" class="p-4 text-center text-slate-400">Nenhum lançamento registrado.</td></tr>`;
+          tbody.innerHTML = `<tr><td colspan="5" class="vazio">Nenhum lançamento registrado.</td></tr>`;
           return;
         }
 
@@ -254,20 +256,20 @@
           const totalVal = l.linhas.filter(x => x.tipo === 'D').reduce((acc, x) => acc + Number(x.valor), 0);
 
           return `
-            <tr class="hover:bg-slate-50 transition border-b border-slate-100">
-              <td class="p-3 font-mono text-slate-500">#${l.id}</td>
-              <td class="p-3">${dataF}</td>
-              <td class="p-3 font-medium">${l.historico}</td>
-              <td class="p-3 text-right font-mono">R$ ${totalVal.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</td>
-              <td class="p-3 text-center">
-                <button onclick="excluirLancamento(${l.id})" class="text-red-600 hover:text-red-800 text-xs bg-red-50 px-2.5 py-1 rounded transition font-medium">Excluir</button>
+            <tr>
+              <td class="tabela__codigo">#${l.id}</td>
+              <td>${dataF}</td>
+              <td class="tabela__conta">${l.historico}</td>
+              <td class="texto-direita"><span class="valor">R$ ${totalVal.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</span></td>
+              <td class="texto-direita">
+                <button onclick="excluirLancamento(${l.id})" class="acao-tabela acao-tabela--remover">Excluir</button>
               </td>
             </tr>
           `;
         }).join('');
       } catch (error) {
         console.error(error);
-        tbody.innerHTML = `<tr><td colspan="5" class="p-4 text-center text-red-500">Erro ao carregar histórico.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="5" class="vazio texto-erro">Erro ao carregar histórico.</td></tr>`;
       }
     }
 
@@ -315,14 +317,16 @@
         const result = await response.json();
         if (!response.ok) throw new Error(result.error || 'Erro ao salvar lançamento.');
 
-        msgDiv.className = 'text-sm font-medium text-center text-emerald-600';
+        msgDiv.className = 'dica texto-centro texto-forte';
+        msgDiv.style.color = 'var(--cor-dourado-texto)';
         msgDiv.textContent = 'Lançamento salvo com sucesso!';
         limparFormulario();
         carregarHistorico();
 
         setTimeout(() => { msgDiv.textContent = ''; }, 4000);
       } catch (error) {
-        msgDiv.className = 'text-sm font-medium text-center text-red-600';
+        msgDiv.className = 'dica texto-centro texto-erro';
+        msgDiv.style.color = '';
         msgDiv.textContent = error.message;
       }
     });

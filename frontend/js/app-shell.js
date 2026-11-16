@@ -1,0 +1,177 @@
+/* ==========================================================================
+   app-shell.js — cabeçalho e navegação compartilhados
+   Uso: <div id="app-header"></div><script src="js/app-shell.js"></script>
+   ========================================================================== */
+
+(function () {
+  const GRUPOS = [
+    {
+      id: 'cadastros',
+      rotulo: 'Cadastros',
+      itens: [
+        { href: 'plano-contas.html', rotulo: 'Plano de Contas' },
+        { href: 'produtos.html', rotulo: 'Produtos' },
+        { href: 'ativos.html', rotulo: 'Ativos' }
+      ]
+    },
+    {
+      id: 'movimentos',
+      rotulo: 'Movimentos',
+      itens: [
+        { href: 'saldos-iniciais.html', rotulo: 'Saldos Iniciais' },
+        { href: 'lancamentos.html', rotulo: 'Lançamentos' },
+        { href: 'estoque.html', rotulo: 'Estoque' }
+      ]
+    },
+    {
+      id: 'livros',
+      rotulo: 'Livros',
+      itens: [
+        { href: 'livro-diario.html', rotulo: 'Livro Diário' },
+        { href: 'livro-razao.html', rotulo: 'Livro Razão' }
+      ]
+    },
+    {
+      id: 'relatorios',
+      rotulo: 'Relatórios',
+      itens: [
+        { href: 'balancete.html', rotulo: 'Balancete' },
+        { href: 'balanco-patrimonial.html', rotulo: 'Balanço Patrimonial' },
+        { href: 'dre.html', rotulo: 'DRE' },
+        { href: 'dfc.html', rotulo: 'DFC' }
+      ]
+    }
+  ];
+
+  const container = document.getElementById('app-header');
+  if (!container) return;
+
+  const paginaAtual = (window.location.pathname.split('/').pop() || 'index.html').toLowerCase();
+
+  function grupoDaPagina() {
+    const grupo = GRUPOS.find((g) => g.itens.some((item) => item.href === paginaAtual));
+    return grupo ? grupo.id : null;
+  }
+
+  const grupoAtivo = grupoDaPagina();
+
+  const linksGrupos = GRUPOS.map((grupo) => {
+    const ativo = grupo.id === grupoAtivo;
+    const itens = grupo.itens.map((item) => {
+      const itemAtivo = item.href === paginaAtual;
+      return `<a href="${item.href}" class="nav__submenu-item${itemAtivo ? ' is-ativo' : ''}"${itemAtivo ? ' aria-current="page"' : ''}>${item.rotulo}</a>`;
+    }).join('');
+
+    return `
+      <div class="nav__grupo${ativo ? ' is-ativo' : ''}" data-grupo="${grupo.id}">
+        <button type="button" class="nav__grupo-botao" aria-expanded="false" aria-haspopup="true">
+          ${grupo.rotulo}
+        </button>
+        <div class="nav__submenu">${itens}</div>
+      </div>`;
+  }).join('');
+
+  const inicioAtivo = paginaAtual === 'index.html' || paginaAtual === '';
+
+  const header = document.createElement('header');
+  header.className = 'app-header no-print';
+  header.innerHTML = `
+    <div class="app-header__barra">
+      <a href="index.html" class="app-header__marca" aria-label="JL Finance — início">
+        <img src="assets/logo-completa.png" alt="JL Finance" class="app-header__logo">
+      </a>
+
+      <div class="app-header__empresa">
+        <div class="app-header__empresa-info">
+          <span class="app-header__rotulo">Empresa ativa</span>
+          <span id="nome-empresa-ativa" class="app-header__nome">Nenhuma selecionada</span>
+        </div>
+        <a href="index.html" class="app-header__trocar">Trocar</a>
+      </div>
+
+      <button type="button" class="app-header__toggle" aria-label="Abrir menu" aria-expanded="false" aria-controls="nav-principal">
+        <span class="app-header__toggle-icone" aria-hidden="true">☰</span>
+      </button>
+    </div>
+
+    <nav class="nav" id="nav-principal" aria-label="Navegação principal">
+      <a href="index.html" class="nav__item${inicioAtivo ? ' is-ativo' : ''}"${inicioAtivo ? ' aria-current="page"' : ''}>Início</a>
+      ${linksGrupos}
+    </nav>`;
+
+  container.replaceWith(header);
+
+  const botaoMenu = header.querySelector('.app-header__toggle');
+  const iconeMenu = header.querySelector('.app-header__toggle-icone');
+  const botoesGrupo = [...header.querySelectorAll('.nav__grupo-botao')];
+
+  function fecharGrupos(excepto) {
+    botoesGrupo.forEach((botao) => {
+      const grupo = botao.parentElement;
+      if (grupo === excepto) return;
+      grupo.classList.remove('is-aberto');
+      botao.setAttribute('aria-expanded', 'false');
+    });
+  }
+
+  botoesGrupo.forEach((botao) => {
+    botao.addEventListener('click', (evento) => {
+      evento.stopPropagation();
+      const grupo = botao.parentElement;
+      const aberto = grupo.classList.toggle('is-aberto');
+      botao.setAttribute('aria-expanded', String(aberto));
+      fecharGrupos(grupo);
+    });
+  });
+
+  botaoMenu.addEventListener('click', () => {
+    const aberto = header.classList.toggle('is-menu-aberto');
+    botaoMenu.setAttribute('aria-expanded', String(aberto));
+    botaoMenu.setAttribute('aria-label', aberto ? 'Fechar menu' : 'Abrir menu');
+    iconeMenu.textContent = aberto ? '✕' : '☰';
+    if (!aberto) fecharGrupos();
+  });
+
+  document.addEventListener('click', (evento) => {
+    if (!header.contains(evento.target)) fecharGrupos();
+  });
+
+  document.addEventListener('keydown', (evento) => {
+    if (evento.key !== 'Escape') return;
+    fecharGrupos();
+    if (header.classList.contains('is-menu-aberto')) botaoMenu.click();
+  });
+
+  // Mantém o nome da empresa sincronizado com o localStorage.
+  function atualizarEmpresa() {
+    const elemento = document.getElementById('nome-empresa-ativa');
+    const trocar = header.querySelector('.app-header__trocar');
+    if (!elemento) return;
+
+    let empresa = null;
+    try {
+      const salva = localStorage.getItem('empresa_ativa');
+      if (salva) empresa = JSON.parse(salva);
+    } catch (erro) {
+      empresa = null;
+    }
+
+    if (empresa && empresa.id) {
+      elemento.textContent = empresa.nome || `Empresa ${empresa.id}`;
+      elemento.classList.remove('texto-tenue');
+      trocar.textContent = 'Trocar';
+    } else {
+      elemento.textContent = 'Nenhuma selecionada';
+      elemento.classList.add('texto-tenue');
+      trocar.textContent = 'Selecionar';
+    }
+  }
+
+  atualizarEmpresa();
+
+  window.addEventListener('storage', (evento) => {
+    if (evento.key === 'empresa_ativa') atualizarEmpresa();
+  });
+
+  document.addEventListener('empresa-ativa-alterada', atualizarEmpresa);
+})();

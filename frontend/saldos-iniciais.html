@@ -4,128 +4,96 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Sistema de Contabilidade - Saldos Iniciais</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <style>
-    [hidden] { display: none !important; }
-    @media print {
-      .no-print { display: none !important; }
-      body { background: #fff; }
-      .print-flat { box-shadow: none !important; border: 1px solid #e2e8f0; }
-      input { border: none !important; background: transparent !important; }
-    }
-  </style>
+  <link rel="stylesheet" href="css/globals.css">
 </head>
-<body class="bg-slate-100 min-h-screen text-slate-800">
-  <div class="max-w-6xl mx-auto p-6">
+<body>
+  <div id="app-header"></div>
+  <script src="js/app-shell.js"></script>
 
-    <!-- Cabeçalho compacto -->
-    <header class="bg-white border border-slate-200 rounded-lg px-6 py-4 mb-4 print-flat">
-      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div>
-          <h1 class="text-xl font-semibold text-slate-800">Saldos Iniciais</h1>
-          <p class="text-xs text-slate-500">Posição patrimonial de abertura do exercício</p>
-        </div>
-        <div class="flex items-center gap-4 text-sm">
-          <div class="text-right">
-            <span class="block text-[11px] text-slate-500 uppercase tracking-wide">Empresa</span>
-            <span id="nome-empresa-ativa" class="font-semibold text-slate-700">Nenhuma selecionada</span>
-          </div>
-          <a href="index.html" class="text-blue-600 hover:text-blue-800 font-medium no-print">← Empresas</a>
-        </div>
+  <div class="pagina">
+
+    <!-- Cabeçalho da página -->
+    <div class="pagina__cabecalho">
+      <div>
+        <h1 class="pagina__titulo">Saldos Iniciais</h1>
+        <p class="pagina__subtitulo">Posição patrimonial de abertura do exercício</p>
       </div>
-
-      <nav class="mt-3 pt-3 border-t border-slate-100 flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-500 no-print">
-        <a href="plano-contas.html" class="hover:text-blue-700">Plano de Contas</a>
-        <a href="saldos-iniciais.html" class="font-semibold text-blue-700">Saldos Iniciais</a>
-        <a href="produtos.html" class="hover:text-blue-700">Produtos</a>
-        <a href="ativos.html" class="hover:text-blue-700">Ativos</a>
-        <a href="lancamentos.html" class="hover:text-blue-700">Lançamentos</a>
-        <a href="estoque.html" class="hover:text-blue-700">Estoque</a>
-        <a href="livro-diario.html" class="hover:text-blue-700">Livro Diário</a>
-        <a href="livro-razao.html" class="hover:text-blue-700">Livro Razão</a>
-        <a href="balancete.html" class="hover:text-blue-700">Balancete</a>
-        <a href="balanco-patrimonial.html" class="hover:text-blue-700">Balanço</a>
-        <a href="dre.html" class="hover:text-blue-700">DRE</a>
-        <a href="dfc.html" class="hover:text-blue-700">DFC</a>
-      </nav>
-    </header>
+    </div>
 
     <!-- Estado: carregando -->
-    <section id="estado-carregando" class="bg-white border border-slate-200 rounded-lg p-6 text-center text-sm text-slate-500">
+    <section id="estado-carregando" class="card card--mensagem">
       Carregando saldos iniciais...
     </section>
 
     <!-- Estado: sem empresa -->
-    <section id="estado-sem-empresa" class="bg-white border border-slate-200 rounded-lg p-6 text-center hidden">
-      <p class="text-amber-700 font-medium mb-3">Selecione uma empresa na tela inicial para informar os saldos iniciais.</p>
-      <a href="index.html" class="inline-block bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition">Ir para a Tela Inicial</a>
+    <section id="estado-sem-empresa" class="card card--mensagem hidden">
+      <p class="alerta alerta--aviso">Selecione uma empresa na tela inicial para informar os saldos iniciais.</p>
+      <a href="index.html" class="btn btn--primario">Ir para a Tela Inicial</a>
     </section>
 
     <!-- Conteúdo -->
-    <div id="conteudo" class="hidden space-y-3">
+    <div id="conteudo" class="pilha hidden">
 
-      <div id="mensagem-global" class="hidden rounded-lg px-4 py-2.5 text-sm font-medium"></div>
-      <section id="alertas" class="space-y-2"></section>
+      <div id="mensagem-global" class="alerta hidden"></div>
+      <section id="alertas" class="pilha"></section>
 
       <!-- Dados da carga + tabela -->
-      <section id="secao-formulario" class="bg-white border border-slate-200 rounded-lg print-flat">
+      <section id="secao-formulario" class="card print-flat">
 
         <!-- Data-base e situação -->
-        <div class="px-5 py-4 border-b border-slate-200 flex flex-col lg:flex-row lg:items-end justify-between gap-4">
-          <div class="flex flex-col sm:flex-row sm:items-end gap-4">
+        <div class="card__cabecalho">
+          <div class="linha-campos">
             <div>
-              <label for="data-base" class="block text-xs font-medium text-slate-600 mb-1">Data-base</label>
-              <input type="date" id="data-base" class="border border-slate-300 rounded-md px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:bg-slate-100 disabled:text-slate-500">
+              <label for="data-base" class="campo__rotulo">Data-base</label>
+              <input type="date" id="data-base" class="input input--data">
             </div>
-            <div id="info-carga" class="text-sm text-slate-600 pb-1.5">
+            <div id="info-carga" class="texto-info">
               Nenhuma carga registrada.
             </div>
           </div>
 
-          <div class="flex flex-wrap gap-2 no-print">
-            <button type="button" id="btn-descartar" class="hidden bg-white hover:bg-slate-50 border border-slate-300 text-slate-700 px-4 py-2 rounded-md text-sm font-medium transition">Descartar alterações</button>
-            <button type="button" onclick="window.print()" class="bg-white hover:bg-slate-50 border border-slate-300 text-slate-700 px-4 py-2 rounded-md text-sm font-medium transition">Imprimir</button>
+          <div class="barra-acoes no-print">
+            <button type="button" id="btn-descartar" class="btn btn--secundario hidden">Descartar alterações</button>
+            <button type="button" onclick="window.print()" class="btn btn--secundario">Imprimir</button>
           </div>
         </div>
 
         <!-- Inclusão de contas -->
-        <div id="barra-inclusao" class="px-5 py-3 border-b border-slate-200 bg-slate-50 flex flex-wrap items-center justify-between gap-2 no-print">
-          <div class="flex items-center gap-2">
-            <button type="button" id="btn-nova-conta" class="bg-slate-700 hover:bg-slate-800 text-white px-4 py-1.5 rounded-md text-sm font-medium transition disabled:bg-slate-300 disabled:cursor-not-allowed">
-              + Incluir conta
-            </button>
-            <span class="text-xs text-slate-500">Contas de Ativo, Passivo e Patrimônio Líquido.</span>
+        <div id="barra-inclusao" class="barra no-print">
+          <div class="barra__grupo">
+            <button type="button" id="btn-nova-conta" class="btn btn--secundario btn--sm">+ Incluir conta</button>
+            <span class="dica">Contas de Ativo, Passivo e Patrimônio Líquido.</span>
           </div>
-          <span id="contador-contas" class="text-xs text-slate-500"></span>
+          <span id="contador-contas" class="contador"></span>
         </div>
 
         <!-- Tabela -->
-        <div class="overflow-x-auto">
-          <table class="w-full text-left border-collapse">
+        <div class="tabela-rolagem">
+          <table class="tabela">
             <thead>
-              <tr class="bg-white border-b border-slate-200 text-[11px] font-semibold text-slate-500 uppercase tracking-wide">
-                <th class="px-4 py-2.5 w-28">Código</th>
-                <th class="px-4 py-2.5">Conta</th>
-                <th class="px-4 py-2.5 w-40 text-right">Débito</th>
-                <th class="px-4 py-2.5 w-40 text-right">Crédito</th>
-                <th class="px-4 py-2.5 w-32 text-right no-print">Ações</th>
+              <tr>
+                <th class="col-codigo">Código</th>
+                <th>Conta</th>
+                <th class="col-valor">Débito</th>
+                <th class="col-valor">Crédito</th>
+                <th class="col-acoes no-print">Ações</th>
               </tr>
             </thead>
-            <tbody id="tabela-contas" class="divide-y divide-slate-100 text-sm">
-              <tr><td colspan="5" class="px-4 py-8 text-center text-slate-400">Nenhuma conta incluída.</td></tr>
+            <tbody id="tabela-contas">
+              <tr><td colspan="5" class="tabela__vazio">Nenhuma conta incluída.</td></tr>
             </tbody>
             <tfoot id="rodape-tabela"></tfoot>
           </table>
         </div>
 
         <!-- Rodapé com totais e ações -->
-        <div class="px-5 py-3 border-t border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div id="status-rodape" class="text-sm text-slate-600"></div>
-          <div class="flex items-center gap-2 no-print">
-            <button type="button" id="btn-balancear" class="hidden text-sm font-medium text-amber-700 hover:text-amber-900 hover:underline">
+        <div class="card__rodape">
+          <div id="status-rodape" class="status"></div>
+          <div class="barra-acoes no-print">
+            <button type="button" id="btn-balancear" class="btn btn--link-dourado hidden">
               Aplicar diferença em Lucros/Prejuízos Acumulados
             </button>
-            <button type="button" id="btn-salvar" class="bg-blue-600 hover:bg-blue-700 disabled:bg-slate-300 disabled:text-slate-500 disabled:cursor-not-allowed text-white px-5 py-2 rounded-md text-sm font-medium transition">
+            <button type="button" id="btn-salvar" class="btn btn--primario">
               Salvar
             </button>
           </div>
@@ -133,48 +101,46 @@
       </section>
 
       <!-- Estado sem plano de contas -->
-      <section id="estado-sem-contas" class="bg-white border border-slate-200 rounded-lg p-6 text-center hidden">
-        <p class="text-amber-700 font-medium mb-3">Esta empresa ainda não possui contas patrimoniais cadastradas.</p>
-        <a href="plano-contas.html" class="inline-block bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition">Carregar Plano de Contas</a>
+      <section id="estado-sem-contas" class="card card--mensagem hidden">
+        <p class="alerta alerta--aviso">Esta empresa ainda não possui contas patrimoniais cadastradas.</p>
+        <a href="plano-contas.html" class="btn btn--primario">Carregar Plano de Contas</a>
       </section>
     </div>
   </div>
 
   <!-- Modal de inclusão/edição de conta -->
-  <div id="modal-conta" hidden class="fixed inset-0 bg-slate-900/50 z-50 flex items-center justify-center p-4 no-print">
-    <div class="bg-white rounded-lg shadow-xl w-full max-w-md max-h-[90vh] overflow-y-auto">
-      <header class="px-5 py-3 border-b border-slate-200 flex items-center justify-between">
-        <h2 id="modal-titulo" class="text-base font-semibold text-slate-800">Incluir conta</h2>
-        <button type="button" id="modal-fechar" class="text-slate-400 hover:text-slate-700 text-xl leading-none px-1">✕</button>
+  <div id="modal-conta" hidden class="modal no-print">
+    <div class="modal__caixa">
+      <header class="modal__cabecalho">
+        <h2 id="modal-titulo" class="modal__titulo">Incluir conta</h2>
+        <button type="button" id="modal-fechar" class="modal__fechar">✕</button>
       </header>
 
-      <form id="form-conta" class="p-5 space-y-4">
-        <div id="modal-erro" class="hidden rounded-md px-3 py-2 text-sm bg-red-50 border border-red-200 text-red-700"></div>
+      <form id="form-conta" class="formulario">
+        <div id="modal-erro" class="alerta alerta--erro hidden"></div>
 
         <div>
-          <label for="modal-conta-id" class="block text-sm font-medium text-slate-600 mb-1">Conta contábil *</label>
-          <select id="modal-conta-id" class="w-full border border-slate-300 rounded-md px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:bg-slate-100 disabled:text-slate-500"></select>
+          <label for="modal-conta-id" class="campo__rotulo">Conta contábil *</label>
+          <select id="modal-conta-id" class="select"></select>
         </div>
 
-        <div class="grid grid-cols-2 gap-3">
+        <div class="grade-2">
           <div>
-            <label for="modal-debito" class="block text-sm font-medium text-slate-600 mb-1">Débito (R$)</label>
-            <input type="text" id="modal-debito" inputmode="decimal" autocomplete="off" placeholder="0,00"
-              class="w-full border border-slate-300 rounded-md px-3 py-2 text-sm text-right font-mono focus:outline-none focus:ring-2 focus:ring-blue-500">
+            <label for="modal-debito" class="campo__rotulo">Débito (R$)</label>
+            <input type="text" id="modal-debito" inputmode="decimal" autocomplete="off" placeholder="0,00" class="input input--valor">
           </div>
           <div>
-            <label for="modal-credito" class="block text-sm font-medium text-slate-600 mb-1">Crédito (R$)</label>
-            <input type="text" id="modal-credito" inputmode="decimal" autocomplete="off" placeholder="0,00"
-              class="w-full border border-slate-300 rounded-md px-3 py-2 text-sm text-right font-mono focus:outline-none focus:ring-2 focus:ring-blue-500">
+            <label for="modal-credito" class="campo__rotulo">Crédito (R$)</label>
+            <input type="text" id="modal-credito" inputmode="decimal" autocomplete="off" placeholder="0,00" class="input input--valor">
           </div>
         </div>
-        <p class="text-xs text-slate-500">Preencha apenas um dos campos. O valor deve ser maior que zero.</p>
+        <p class="dica">Preencha apenas um dos campos. O valor deve ser maior que zero.</p>
 
-        <footer class="flex items-center justify-between gap-2 pt-2">
-          <button type="button" id="modal-remover" class="hidden text-sm font-medium text-red-600 hover:text-red-800">Remover conta</button>
-          <div class="flex items-center gap-2 ml-auto">
-            <button type="button" id="modal-cancelar" class="bg-white hover:bg-slate-50 border border-slate-300 text-slate-700 px-4 py-2 rounded-md text-sm font-medium transition">Cancelar</button>
-            <button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-md text-sm font-medium transition">Aplicar</button>
+        <footer class="modal__rodape">
+          <button type="button" id="modal-remover" class="acao-tabela acao-tabela--remover hidden">Remover conta</button>
+          <div class="modal__acoes">
+            <button type="button" id="modal-cancelar" class="btn btn--secundario">Cancelar</button>
+            <button type="submit" class="btn btn--primario">Aplicar</button>
           </div>
         </footer>
       </form>
@@ -301,11 +267,7 @@
     function mostrarMensagem(texto, tipo = 'success') {
       const elemento = document.getElementById('mensagem-global');
       elemento.textContent = texto;
-      elemento.className = `rounded-lg px-4 py-2.5 text-sm font-medium ${
-        tipo === 'success'
-          ? 'bg-emerald-50 border border-emerald-200 text-emerald-800'
-          : 'bg-red-50 border border-red-200 text-red-800'
-      }`;
+      elemento.className = `alerta ${tipo === 'success' ? 'alerta--sucesso' : 'alerta--erro'}`;
       elemento.classList.remove('hidden');
 
       if (tipo === 'success') {
@@ -316,9 +278,9 @@
     function renderarAlertas() {
       const container = document.getElementById('alertas');
       const estilos = {
-        info: 'bg-blue-50 border-blue-200 text-blue-800',
-        aviso: 'bg-amber-50 border-amber-200 text-amber-800',
-        inconsistencia: 'bg-red-50 border-red-200 text-red-800'
+        info: 'alerta alerta--info',
+        aviso: 'alerta alerta--aviso',
+        inconsistencia: 'alerta alerta--erro'
       };
 
       if (!alertasServidor.length) {
@@ -327,7 +289,7 @@
       }
 
       container.innerHTML = alertasServidor.map((alerta) => `
-        <div class="border rounded-lg px-4 py-2.5 text-sm ${estilos[alerta.tipo] || estilos.info}">
+        <div class="${estilos[alerta.tipo] || estilos.info}">
           ${escaparHtml(alerta.mensagem)}
         </div>`).join('');
     }
@@ -340,7 +302,7 @@
       const info = document.getElementById('info-carga');
 
       if (cargaExistente) {
-        info.innerHTML = `Carga registrada no lançamento <span class="font-semibold">nº ${escaparHtml(cargaExistente.numero)}</span>` +
+        info.innerHTML = `Carga registrada no lançamento <span class="tabela__conta">nº ${escaparHtml(cargaExistente.numero)}</span>` +
           ` em ${escaparHtml(formatarData(cargaExistente.data))}.`;
       } else {
         info.textContent = 'Nenhuma carga registrada.';
@@ -367,11 +329,11 @@
     function celulaValor(conta, coluna) {
       const centavos = valorDaConta(conta.id, coluna);
       if (!centavos) {
-        return '<span class="text-slate-300">—</span>';
+        return '<span class="valor valor--vazio">—</span>';
       }
 
-      const cor = coluna === 'D' ? 'text-blue-700' : 'text-indigo-700';
-      return `<span class="font-mono ${cor}">${formatarMoeda(centavos)}</span>`;
+      const classe = coluna === 'D' ? 'valor valor--debito' : 'valor valor--credito';
+      return `<span class="${classe}">${formatarMoeda(centavos)}</span>`;
     }
 
     function renderarTabela() {
@@ -379,20 +341,20 @@
       const lista = contasIncluidasOrdenadas();
 
       if (lista.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="5" class="px-4 py-8 text-center text-slate-400">
+        tbody.innerHTML = `<tr><td colspan="5" class="tabela__vazio">
           Nenhuma conta incluída. Clique em "Incluir conta" para começar.
         </td></tr>`;
       } else {
         tbody.innerHTML = lista.map((conta) => `
-          <tr class="hover:bg-slate-50">
-            <td class="px-4 py-2.5 font-mono text-slate-600">${escaparHtml(conta.codigo)}</td>
-            <td class="px-4 py-2.5 font-medium text-slate-800">${escaparHtml(conta.nome)}</td>
-            <td class="px-4 py-2.5 text-right">${celulaValor(conta, 'D')}</td>
-            <td class="px-4 py-2.5 text-right">${celulaValor(conta, 'C')}</td>
-            <td class="px-4 py-2.5 text-right no-print">
-              <div class="flex items-center justify-end gap-3">
-                <button type="button" data-editar="${conta.id}" class="text-blue-600 hover:text-blue-800 text-xs font-medium">Editar</button>
-                <button type="button" data-remover="${conta.id}" title="Remover conta" class="text-slate-400 hover:text-red-600 text-xs font-bold">✕</button>
+          <tr>
+            <td class="tabela__codigo">${escaparHtml(conta.codigo)}</td>
+            <td class="tabela__conta">${escaparHtml(conta.nome)}</td>
+            <td class="texto-direita">${celulaValor(conta, 'D')}</td>
+            <td class="texto-direita">${celulaValor(conta, 'C')}</td>
+            <td class="texto-direita no-print">
+              <div class="acoes-tabela">
+                <button type="button" data-editar="${conta.id}" class="acao-tabela">Editar</button>
+                <button type="button" data-remover="${conta.id}" title="Remover conta" class="acao-tabela acao-tabela--remover">✕</button>
               </div>
             </td>
           </tr>`).join('');
@@ -407,10 +369,10 @@
       const totais = calcularTotais();
 
       document.getElementById('rodape-tabela').innerHTML = `
-        <tr class="bg-slate-50 border-t border-slate-200 text-sm font-semibold text-slate-800">
-          <td colspan="2" class="px-4 py-2.5 text-right text-xs uppercase tracking-wide text-slate-500">Totais</td>
-          <td class="px-4 py-2.5 text-right font-mono text-blue-700">${formatarMoeda(totais.debitos)}</td>
-          <td class="px-4 py-2.5 text-right font-mono text-indigo-700">${formatarMoeda(totais.creditos)}</td>
+        <tr class="tabela__rodape">
+          <td colspan="2" class="texto-direita contador">Totais</td>
+          <td class="texto-direita"><span class="valor valor--debito">${formatarMoeda(totais.debitos)}</span></td>
+          <td class="texto-direita"><span class="valor valor--credito">${formatarMoeda(totais.creditos)}</span></td>
           <td class="no-print"></td>
         </tr>`;
     }
@@ -424,15 +386,15 @@
       const sujo = estaSujo();
 
       if (totais.equilibrado) {
-        status.className = 'text-sm text-emerald-700 font-medium';
+        status.className = 'status status--ok';
         status.textContent = 'Equilibrado: débitos e créditos iguais.';
       } else if (totais.debitos === 0 && totais.creditos === 0) {
-        status.className = 'text-sm text-slate-500';
+        status.className = 'status';
         status.textContent = contasIncluidasOrdenadas().length
           ? 'Informe os valores de débito e crédito.'
           : 'Inclua ao menos uma conta para iniciar.';
       } else {
-        status.className = 'text-sm text-amber-700 font-medium';
+        status.className = 'status status--atencao';
         status.textContent = `Diferença de ${formatarMoeda(totais.diferenca)} entre débitos e créditos.`;
       }
 
@@ -687,7 +649,7 @@
       } catch (erro) {
         console.error(erro);
         document.getElementById('estado-carregando').innerHTML =
-          `<span class="text-red-600 font-medium">${escaparHtml(erro.message)}</span>`;
+          `<span class="texto-erro">${escaparHtml(erro.message)}</span>`;
       }
     }
 

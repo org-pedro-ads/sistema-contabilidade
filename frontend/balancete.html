@@ -4,131 +4,75 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Sistema de Contabilidade - Balancete de Verificação</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <style>
-    @media print {
-      .no-print { display: none !important; }
-      body { background: #fff; }
-      .print-flat { box-shadow: none !important; border: 1px solid #e2e8f0; }
-      .print-compact { font-size: 11px; }
-    }
-  </style>
+  <link rel="stylesheet" href="css/globals.css">
 </head>
-<body class="bg-slate-100 min-h-screen text-slate-800">
-  <div class="max-w-7xl mx-auto p-6">
+<body>
+  <div id="app-header"></div>
+  <script src="js/app-shell.js"></script>
 
-    <!-- Cabeçalho -->
-    <header class="bg-white shadow rounded-lg p-6 mb-6 flex flex-col gap-5 print-flat">
-      <div class="flex flex-col md:flex-row justify-between items-center gap-4">
-        <div>
-          <h1 class="text-2xl font-bold text-blue-600">Sistema de Contabilidade</h1>
-          <p class="text-sm text-slate-500">Balancete de Verificação — saldos e movimento de todas as contas</p>
-        </div>
+  <div class="pagina pagina--larga">
 
-        <div class="flex items-center gap-3 flex-wrap justify-center">
-          <div class="bg-blue-50 border border-blue-200 px-4 py-2 rounded-lg text-right">
-            <span class="block text-xs text-slate-500 uppercase tracking-wider font-semibold">Empresa Ativa</span>
-            <span id="nome-empresa-ativa" class="font-bold text-blue-700">Nenhuma selecionada</span>
-          </div>
-          <a href="index.html" class="bg-slate-200 hover:bg-slate-300 text-slate-700 px-4 py-2 rounded-lg text-sm font-medium transition no-print">
-            Voltar às Empresas
-          </a>
-        </div>
+    <div class="pagina__cabecalho">
+      <div>
+        <h1 class="pagina__titulo">Balancete de Verificação</h1>
+        <p class="pagina__subtitulo">Saldos e movimento de todas as contas no período</p>
       </div>
-
-      <!-- Navegação -->
-      <div class="no-print">
-        <div>
-          <h2 class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">Cadastros e Configurações</h2>
-          <div class="flex flex-wrap gap-2">
-            <a href="plano-contas.html" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition">Plano de Contas</a>
-            <a href="saldos-iniciais.html" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition">Saldos Iniciais</a>
-            <a href="produtos.html" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition">Produtos</a>
-            <a href="ativos.html" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition">Ativos</a>
-          </div>
-        </div>
-
-        <div class="mt-4">
-          <h2 class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">Operações Contábeis e Empresariais</h2>
-          <div class="flex flex-wrap gap-2">
-            <a href="lancamentos.html" class="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition">Novo Lançamento</a>
-            <a href="estoque.html" class="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition">Controle de Estoque</a>
-            <a href="compras.html" class="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition">Compras</a>
-            <a href="vendas.html" class="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition">Vendas</a>
-            <a href="depreciacao.html" class="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition">Depreciação</a>
-          </div>
-        </div>
-
-        <div class="mt-4">
-          <h2 class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">Livros Contábeis</h2>
-          <div class="flex flex-wrap gap-2">
-            <a href="livro-diario.html" class="bg-violet-600 hover:bg-violet-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition">Livro Diário</a>
-            <a href="livro-razao.html" class="bg-violet-600 hover:bg-violet-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition">Livro Razão</a>
-            <a href="balancete.html" class="bg-violet-700 text-white px-4 py-2 rounded-lg text-sm font-medium ring-2 ring-violet-300">Balancete</a>
-          </div>
-        </div>
-
-        <div class="mt-4">
-          <h2 class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">Demonstrativos Contábeis</h2>
-          <div class="flex flex-wrap gap-2">
-            <a href="balanco-patrimonial.html" class="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition">Balanço Patrimonial</a>
-            <a href="dre.html" class="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition">DRE</a>
-            <a href="dfc.html" class="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition">DFC</a>
-          </div>
-        </div>
-      </div>
-    </header>
+    </div>
 
     <!-- Filtros -->
-    <section class="bg-white shadow rounded-lg p-6 mb-6 no-print">
-      <h2 class="text-lg font-semibold mb-4 text-slate-700">Período</h2>
-      <form id="form-filtros" class="grid grid-cols-1 sm:grid-cols-5 gap-4 items-end">
-        <div>
-          <label for="data-inicial" class="block text-sm font-medium text-slate-600 mb-1">Data Inicial</label>
-          <input type="date" id="data-inicial" class="w-full border border-slate-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500">
-        </div>
-        <div>
-          <label for="data-final" class="block text-sm font-medium text-slate-600 mb-1">Data Final</label>
-          <input type="date" id="data-final" class="w-full border border-slate-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500">
-        </div>
-        <div class="flex gap-2 sm:col-span-3 flex-wrap">
-          <button type="submit" class="bg-violet-600 hover:bg-violet-700 text-white font-medium px-5 py-2 rounded-lg transition">Gerar Balancete</button>
-          <button type="button" onclick="usarMesAtual()" class="bg-slate-200 hover:bg-slate-300 text-slate-700 font-medium px-4 py-2 rounded-lg transition">Mês Atual</button>
-          <button type="button" onclick="window.print()" class="bg-slate-200 hover:bg-slate-300 text-slate-700 font-medium px-4 py-2 rounded-lg transition">Imprimir</button>
-        </div>
-      </form>
+    <section class="card no-print">
+      <div class="card__cabecalho">
+        <h2 class="card__titulo">Período</h2>
+      </div>
+      <div class="card__corpo">
+        <form id="form-filtros" class="filtros">
+          <div class="filtros__campo">
+            <label for="data-inicial" class="campo__rotulo">Data inicial</label>
+            <input type="date" id="data-inicial" class="input">
+          </div>
+          <div class="filtros__campo">
+            <label for="data-final" class="campo__rotulo">Data final</label>
+            <input type="date" id="data-final" class="input">
+          </div>
+          <div class="filtros__acoes">
+            <button type="submit" class="btn btn--primario">Gerar balancete</button>
+            <button type="button" onclick="usarMesAtual()" class="btn btn--secundario">Mês atual</button>
+            <button type="button" onclick="window.print()" class="btn btn--secundario">Imprimir</button>
+          </div>
+        </form>
+      </div>
     </section>
 
     <!-- Resumo -->
-    <section id="resumo" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6"></section>
+    <section id="resumo" class="grade-indicadores" style="margin-top: 12px; margin-bottom: 12px;"></section>
 
     <!-- Alertas -->
-    <section id="alertas" class="mb-6 space-y-2"></section>
+    <section id="alertas" class="pilha" style="margin-bottom: 12px;"></section>
 
     <!-- Balancete -->
-    <main class="bg-white shadow rounded-lg overflow-hidden print-flat">
-      <header class="p-4 border-b border-slate-200 flex flex-col sm:flex-row sm:justify-between sm:items-center gap-2 bg-slate-50">
-        <h2 class="text-lg font-semibold text-slate-700">Balancete de Verificação</h2>
-        <span id="periodo-utilizado" class="text-sm text-slate-500"></span>
+    <main class="card print-flat">
+      <header class="card__cabecalho">
+        <h2 class="card__titulo">Balancete de Verificação</h2>
+        <span id="periodo-utilizado" class="card__nota"></span>
       </header>
-      <div class="overflow-x-auto print-compact">
-        <table class="w-full text-left border-collapse">
+      <div class="tabela-rolagem print-compact">
+        <table class="tabela">
           <thead>
-            <tr class="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-600 uppercase tracking-wider">
-              <th class="p-3 w-24">Código</th>
-              <th class="p-3">Conta</th>
-              <th class="p-3 text-right">Saldo Ant. Devedor</th>
-              <th class="p-3 text-right">Saldo Ant. Credor</th>
-              <th class="p-3 text-right">Débitos</th>
-              <th class="p-3 text-right">Créditos</th>
-              <th class="p-3 text-right">Saldo Atual Devedor</th>
-              <th class="p-3 text-right">Saldo Atual Credor</th>
-              <th class="p-3 text-center w-20 no-print">Ações</th>
+            <tr>
+              <th style="width: 88px;">Código</th>
+              <th>Conta</th>
+              <th class="texto-direita">Saldo ant. devedor</th>
+              <th class="texto-direita">Saldo ant. credor</th>
+              <th class="texto-direita">Débitos</th>
+              <th class="texto-direita">Créditos</th>
+              <th class="texto-direita">Saldo atual devedor</th>
+              <th class="texto-direita">Saldo atual credor</th>
+              <th class="col-acoes no-print">Ações</th>
             </tr>
           </thead>
-          <tbody id="tabela-balancete" class="divide-y divide-slate-100 text-sm">
+          <tbody id="tabela-balancete">
             <tr>
-              <td colspan="9" class="p-6 text-center text-slate-400">Gerando balancete...</td>
+              <td colspan="9" class="vazio">Gerando balancete...</td>
             </tr>
           </tbody>
           <tfoot id="rodape-tabela"></tfoot>
@@ -136,7 +80,7 @@
       </div>
     </main>
 
-    <footer id="rodape" class="mt-6 text-xs text-slate-500 text-center"></footer>
+    <footer id="rodape" class="rodape-pagina"></footer>
   </div>
 
   <script>
@@ -175,15 +119,16 @@
       return `${agora.getFullYear()}-${doisDigitos(agora.getMonth() + 1)}-01`;
     }
 
-    function valorOuTraco(valor) {
-      return Number(valor) ? formatarValor(valor) : '<span class="text-slate-300">—</span>';
+    function valorOuTraco(valor, classe = '') {
+      if (!Number(valor)) return '<span class="valor valor--vazio">—</span>';
+      return `<span class="valor ${classe}">${formatarValor(valor)}</span>`;
     }
 
     function carregarEmpresaAtiva() {
       const salva = localStorage.getItem('empresa_ativa');
       if (!salva) {
         document.getElementById('nome-empresa-ativa').textContent = 'Nenhuma selecionada';
-        document.getElementById('tabela-balancete').innerHTML = `<tr><td colspan="9" class="p-6 text-center text-amber-600 font-medium">Selecione uma empresa na tela inicial para gerar o Balancete.</td></tr>`;
+        document.getElementById('tabela-balancete').innerHTML = `<tr><td colspan="9" class="vazio"><span class="status status--atencao">Selecione uma empresa na tela inicial para gerar o Balancete.</span></td></tr>`;
         return false;
       }
 
@@ -203,31 +148,31 @@
       const ok = relatorio.equilibrado;
 
       document.getElementById('resumo').innerHTML = `
-        <article class="bg-white shadow rounded-lg p-4 border-l-4 border-slate-400">
-          <span class="block text-xs font-semibold text-slate-500 uppercase tracking-wider">Saldo Anterior</span>
-          <div class="flex justify-between text-sm font-mono mt-1">
-            <span class="text-blue-700">D ${formatarValor(t.saldo_anterior_devedor)}</span>
-            <span class="text-indigo-700">C ${formatarValor(t.saldo_anterior_credor)}</span>
+        <article class="indicador indicador--neutro">
+          <span class="indicador__rotulo">Saldo anterior</span>
+          <div class="indicador__valores">
+            <span class="valor--debito">D ${formatarValor(t.saldo_anterior_devedor)}</span>
+            <span class="valor--credito">C ${formatarValor(t.saldo_anterior_credor)}</span>
           </div>
         </article>
-        <article class="bg-white shadow rounded-lg p-4 border-l-4 border-violet-500">
-          <span class="block text-xs font-semibold text-slate-500 uppercase tracking-wider">Movimento do Período</span>
-          <div class="flex justify-between text-sm font-mono mt-1">
-            <span class="text-blue-700">D ${formatarValor(t.debitos)}</span>
-            <span class="text-indigo-700">C ${formatarValor(t.creditos)}</span>
+        <article class="indicador indicador--neutro">
+          <span class="indicador__rotulo">Movimento do período</span>
+          <div class="indicador__valores">
+            <span class="valor--debito">D ${formatarValor(t.debitos)}</span>
+            <span class="valor--credito">C ${formatarValor(t.creditos)}</span>
           </div>
         </article>
-        <article class="bg-white shadow rounded-lg p-4 border-l-4 border-emerald-500">
-          <span class="block text-xs font-semibold text-slate-500 uppercase tracking-wider">Saldo Atual</span>
-          <div class="flex justify-between text-sm font-mono mt-1">
-            <span class="text-blue-700">D ${formatarValor(t.saldo_atual_devedor)}</span>
-            <span class="text-indigo-700">C ${formatarValor(t.saldo_atual_credor)}</span>
+        <article class="indicador indicador--neutro">
+          <span class="indicador__rotulo">Saldo atual</span>
+          <div class="indicador__valores">
+            <span class="valor--debito">D ${formatarValor(t.saldo_atual_devedor)}</span>
+            <span class="valor--credito">C ${formatarValor(t.saldo_atual_credor)}</span>
           </div>
         </article>
-        <article class="bg-white shadow rounded-lg p-4 border-l-4 ${ok ? 'border-emerald-500' : 'border-red-500'}">
-          <span class="block text-xs font-semibold text-slate-500 uppercase tracking-wider">Situação</span>
-          <span class="block text-lg font-bold ${ok ? 'text-emerald-700' : 'text-red-700'}">${ok ? 'Equilibrado' : 'Divergente'}</span>
-          <span class="block text-xs text-slate-500">${relatorio.contas.length} conta(s) com saldo/movimento</span>
+        <article class="indicador ${ok ? 'indicador--ok' : 'indicador--erro'}">
+          <span class="indicador__rotulo">Situação</span>
+          <span class="indicador__valor ${ok ? 'valor--credito' : 'valor--debito'}">${ok ? 'Equilibrado' : 'Divergente'}</span>
+          <span class="indicador__nota">${relatorio.contas.length} conta(s) com saldo/movimento</span>
         </article>`;
     }
 
@@ -240,13 +185,13 @@
       }
 
       const estilos = {
-        info: 'bg-blue-50 border-blue-200 text-blue-800',
-        aviso: 'bg-amber-50 border-amber-200 text-amber-800',
-        inconsistencia: 'bg-red-50 border-red-200 text-red-800'
+        info: 'alerta alerta--info',
+        aviso: 'alerta alerta--aviso',
+        inconsistencia: 'alerta alerta--erro'
       };
 
       container.innerHTML = relatorio.alertas.map((alerta) => `
-        <div class="border rounded-lg px-4 py-3 text-sm ${estilos[alerta.tipo] || estilos.info}">
+        <div class="${estilos[alerta.tipo] || estilos.info}">
           ${escaparHtml(alerta.mensagem)}
         </div>`).join('');
     }
@@ -264,25 +209,25 @@
       const tbody = document.getElementById('tabela-balancete');
 
       if (!relatorio.contas || relatorio.contas.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="9" class="p-6 text-center text-slate-400">Nenhuma conta com saldo anterior ou movimentação no período.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="9" class="vazio">Nenhuma conta com saldo anterior ou movimentação no período.</td></tr>`;
         return;
       }
 
       tbody.innerHTML = relatorio.contas.map((conta) => `
-        <tr class="hover:bg-slate-50 transition">
-          <td class="p-3 font-mono text-slate-600">${escaparHtml(conta.codigo)}</td>
-          <td class="p-3">
-            <div class="font-medium text-slate-800">${escaparHtml(conta.nome)}</div>
-            <div class="text-xs text-slate-500">${escaparHtml(conta.tipo)}${conta.subtipo ? ' • ' + escaparHtml(conta.subtipo) : ''}</div>
+        <tr>
+          <td class="tabela__codigo">${escaparHtml(conta.codigo)}</td>
+          <td>
+            <span class="tabela__conta">${escaparHtml(conta.nome)}</span>
+            <span class="tabela__sub">${escaparHtml(conta.tipo)}${conta.subtipo ? ' • ' + escaparHtml(conta.subtipo) : ''}</span>
           </td>
-          <td class="p-3 text-right font-mono text-blue-700">${valorOuTraco(conta.saldo_anterior_devedor)}</td>
-          <td class="p-3 text-right font-mono text-indigo-700">${valorOuTraco(conta.saldo_anterior_credor)}</td>
-          <td class="p-3 text-right font-mono text-blue-700">${valorOuTraco(conta.debitos)}</td>
-          <td class="p-3 text-right font-mono text-indigo-700">${valorOuTraco(conta.creditos)}</td>
-          <td class="p-3 text-right font-mono font-semibold text-blue-800">${valorOuTraco(conta.saldo_atual_devedor)}</td>
-          <td class="p-3 text-right font-mono font-semibold text-indigo-800">${valorOuTraco(conta.saldo_atual_credor)}</td>
-          <td class="p-3 text-center no-print">
-            <a href="${linkRazao(conta)}" class="text-violet-700 hover:text-violet-900 text-xs bg-violet-50 px-2.5 py-1 rounded transition font-medium">Razão</a>
+          <td class="texto-direita">${valorOuTraco(conta.saldo_anterior_devedor, 'valor--debito')}</td>
+          <td class="texto-direita">${valorOuTraco(conta.saldo_anterior_credor, 'valor--credito')}</td>
+          <td class="texto-direita">${valorOuTraco(conta.debitos, 'valor--debito')}</td>
+          <td class="texto-direita">${valorOuTraco(conta.creditos, 'valor--credito')}</td>
+          <td class="texto-direita">${valorOuTraco(conta.saldo_atual_devedor, 'valor--debito')}</td>
+          <td class="texto-direita">${valorOuTraco(conta.saldo_atual_credor, 'valor--credito')}</td>
+          <td class="texto-direita no-print">
+            <a href="${linkRazao(conta)}" class="acao-tabela">Razão</a>
           </td>
         </tr>`).join('');
     }
@@ -291,23 +236,23 @@
       const t = relatorio.totais;
 
       document.getElementById('rodape-tabela').innerHTML = `
-        <tr class="bg-slate-100 border-t-2 border-slate-300 text-sm font-bold text-slate-800">
-          <td colspan="2" class="p-3 text-right uppercase tracking-wide">Totais gerais</td>
-          <td class="p-3 text-right font-mono text-blue-700">${formatarValor(t.saldo_anterior_devedor)}</td>
-          <td class="p-3 text-right font-mono text-indigo-700">${formatarValor(t.saldo_anterior_credor)}</td>
-          <td class="p-3 text-right font-mono text-blue-700">${formatarValor(t.debitos)}</td>
-          <td class="p-3 text-right font-mono text-indigo-700">${formatarValor(t.creditos)}</td>
-          <td class="p-3 text-right font-mono text-blue-800">${formatarValor(t.saldo_atual_devedor)}</td>
-          <td class="p-3 text-right font-mono text-indigo-800">${formatarValor(t.saldo_atual_credor)}</td>
+        <tr class="tabela__rodape">
+          <td colspan="2" class="texto-direita contador">Totais gerais</td>
+          <td class="texto-direita">${valorOuTraco(t.saldo_anterior_devedor, 'valor--debito')}</td>
+          <td class="texto-direita">${valorOuTraco(t.saldo_anterior_credor, 'valor--credito')}</td>
+          <td class="texto-direita">${valorOuTraco(t.debitos, 'valor--debito')}</td>
+          <td class="texto-direita">${valorOuTraco(t.creditos, 'valor--credito')}</td>
+          <td class="texto-direita">${valorOuTraco(t.saldo_atual_devedor, 'valor--debito')}</td>
+          <td class="texto-direita">${valorOuTraco(t.saldo_atual_credor, 'valor--credito')}</td>
           <td class="no-print"></td>
         </tr>`;
     }
 
     function renderizarErro(mensagem) {
       document.getElementById('alertas').innerHTML = `
-        <div class="border rounded-lg px-4 py-3 text-sm bg-red-50 border-red-200 text-red-800">${escaparHtml(mensagem)}</div>`;
+        <div class="alerta alerta--erro">${escaparHtml(mensagem)}</div>`;
       document.getElementById('resumo').innerHTML = '';
-      document.getElementById('tabela-balancete').innerHTML = `<tr><td colspan="9" class="p-6 text-center text-red-500">${escaparHtml(mensagem)}</td></tr>`;
+      document.getElementById('tabela-balancete').innerHTML = `<tr><td colspan="9" class="vazio texto-erro">${escaparHtml(mensagem)}</td></tr>`;
       document.getElementById('rodape-tabela').innerHTML = '';
     }
 
@@ -329,7 +274,7 @@
 
       periodoAtual = { data_inicial: dataInicial, data_final: dataFinal };
 
-      document.getElementById('tabela-balancete').innerHTML = `<tr><td colspan="9" class="p-6 text-center text-slate-400">Gerando balancete...</td></tr>`;
+      document.getElementById('tabela-balancete').innerHTML = `<tr><td colspan="9" class="vazio">Gerando balancete...</td></tr>`;
       document.getElementById('alertas').innerHTML = '';
 
       try {

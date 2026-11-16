@@ -4,129 +4,73 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Sistema de Contabilidade - DFC</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <style>
-    @media print {
-      .no-print { display: none !important; }
-      body { background: #fff; }
-      .print-flat { box-shadow: none !important; border: 1px solid #e2e8f0; }
-    }
-  </style>
+  <link rel="stylesheet" href="css/globals.css">
 </head>
-<body class="bg-slate-100 min-h-screen text-slate-800">
-  <div class="max-w-7xl mx-auto p-6">
+<body>
+  <div id="app-header"></div>
+  <script src="js/app-shell.js"></script>
 
-    <!-- Cabeçalho -->
-    <header class="bg-white shadow rounded-lg p-6 mb-6 flex flex-col gap-5 print-flat">
-      <div class="flex flex-col md:flex-row justify-between items-center gap-4">
-        <div>
-          <h1 class="text-2xl font-bold text-blue-600">Sistema de Contabilidade</h1>
-          <p class="text-sm text-slate-500">DFC — Demonstração do Fluxo de Caixa (método direto)</p>
-        </div>
+  <div class="pagina pagina--larga">
 
-        <div class="flex items-center gap-3 flex-wrap justify-center">
-          <div class="bg-blue-50 border border-blue-200 px-4 py-2 rounded-lg text-right">
-            <span class="block text-xs text-slate-500 uppercase tracking-wider font-semibold">Empresa Ativa</span>
-            <span id="nome-empresa-ativa" class="font-bold text-blue-700">Nenhuma selecionada</span>
-          </div>
-          <a href="index.html" class="bg-slate-200 hover:bg-slate-300 text-slate-700 px-4 py-2 rounded-lg text-sm font-medium transition no-print">
-            Voltar às Empresas
-          </a>
-        </div>
+    <div class="pagina__cabecalho">
+      <div>
+        <h1 class="pagina__titulo">DFC</h1>
+        <p class="pagina__subtitulo">Demonstração do Fluxo de Caixa — método direto</p>
       </div>
-
-      <!-- Navegação -->
-      <div class="no-print">
-        <div>
-          <h2 class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">Cadastros e Configurações</h2>
-          <div class="flex flex-wrap gap-2">
-            <a href="plano-contas.html" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition">Plano de Contas</a>
-            <a href="saldos-iniciais.html" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition">Saldos Iniciais</a>
-            <a href="saldos-iniciais.html" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition">Saldos Iniciais</a>
-            <a href="produtos.html" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition">Produtos</a>
-            <a href="ativos.html" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition">Ativos</a>
-          </div>
-        </div>
-
-        <div class="mt-4">
-          <h2 class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">Operações Contábeis e Empresariais</h2>
-          <div class="flex flex-wrap gap-2">
-            <a href="lancamentos.html" class="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition">Novo Lançamento</a>
-            <a href="estoque.html" class="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition">Controle de Estoque</a>
-            <a href="compras.html" class="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition">Compras</a>
-            <a href="vendas.html" class="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition">Vendas</a>
-            <a href="depreciacao.html" class="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition">Depreciação</a>
-          </div>
-        </div>
-
-        <div class="mt-4">
-          <h2 class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">Livros Contábeis</h2>
-          <div class="flex flex-wrap gap-2">
-            <a href="livro-diario.html" class="bg-violet-600 hover:bg-violet-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition">Livro Diário</a>
-            <a href="livro-razao.html" class="bg-violet-600 hover:bg-violet-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition">Livro Razão</a>
-            <a href="balancete.html" class="bg-violet-600 hover:bg-violet-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition">Balancete</a>
-          </div>
-        </div>
-
-        <div class="mt-4">
-          <h2 class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">Demonstrativos Contábeis</h2>
-          <div class="flex flex-wrap gap-2">
-            <a href="balanco-patrimonial.html" class="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition">Balanço Patrimonial</a>
-            <a href="dre.html" class="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition">DRE</a>
-            <a href="dfc.html" class="bg-emerald-700 text-white px-4 py-2 rounded-lg text-sm font-medium ring-2 ring-emerald-300">DFC</a>
-          </div>
-        </div>
-      </div>
-    </header>
+    </div>
 
     <!-- Filtros -->
-    <section class="bg-white shadow rounded-lg p-6 mb-6 no-print">
-      <h2 class="text-lg font-semibold mb-4 text-slate-700">Período</h2>
-      <form id="form-filtros" class="grid grid-cols-1 sm:grid-cols-5 gap-4 items-end">
-        <div>
-          <label for="data-inicial" class="block text-sm font-medium text-slate-600 mb-1">Data Inicial</label>
-          <input type="date" id="data-inicial" class="w-full border border-slate-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500">
-        </div>
-        <div>
-          <label for="data-final" class="block text-sm font-medium text-slate-600 mb-1">Data Final</label>
-          <input type="date" id="data-final" class="w-full border border-slate-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500">
-        </div>
-        <div class="flex gap-2 sm:col-span-3">
-          <button type="submit" class="bg-emerald-600 hover:bg-emerald-700 text-white font-medium px-5 py-2 rounded-lg transition">Gerar DFC</button>
-          <button type="button" onclick="usarMesAtual()" class="bg-slate-200 hover:bg-slate-300 text-slate-700 font-medium px-4 py-2 rounded-lg transition">Mês Atual</button>
-          <button type="button" onclick="window.print()" class="bg-slate-200 hover:bg-slate-300 text-slate-700 font-medium px-4 py-2 rounded-lg transition">Imprimir</button>
-        </div>
-      </form>
-      <p class="mt-3 text-xs text-slate-500">
-        Método: <strong>direto</strong> · Contas de caixa: <span id="contas-caixa">1.0.1 e 1.0.2</span>
-      </p>
+    <section class="card no-print">
+      <div class="card__cabecalho">
+        <h2 class="card__titulo">Período</h2>
+      </div>
+      <div class="card__corpo">
+        <form id="form-filtros" class="filtros">
+          <div class="filtros__campo">
+            <label for="data-inicial" class="campo__rotulo">Data inicial</label>
+            <input type="date" id="data-inicial" class="input">
+          </div>
+          <div class="filtros__campo">
+            <label for="data-final" class="campo__rotulo">Data final</label>
+            <input type="date" id="data-final" class="input">
+          </div>
+          <div class="filtros__acoes">
+            <button type="submit" class="btn btn--primario">Gerar DFC</button>
+            <button type="button" onclick="usarMesAtual()" class="btn btn--secundario">Mês atual</button>
+            <button type="button" onclick="window.print()" class="btn btn--secundario">Imprimir</button>
+          </div>
+        </form>
+        <p class="filtros__nota">
+          Método: <strong>direto</strong> · Contas de caixa: <span id="contas-caixa">1.0.1 e 1.0.2</span>
+        </p>
+      </div>
     </section>
 
     <!-- Resumo -->
-    <section id="resumo" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6"></section>
+    <section id="resumo" class="grade-indicadores" style="margin-top: 12px; margin-bottom: 12px;"></section>
 
     <!-- Alertas -->
-    <section id="alertas" class="mb-6 space-y-2"></section>
+    <section id="alertas" class="pilha" style="margin-bottom: 12px;"></section>
 
     <!-- Fluxos -->
-    <main id="conteudo-dfc" class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-      <section class="bg-white shadow rounded-lg overflow-hidden print-flat lg:col-span-2">
-        <header class="p-4 border-b border-slate-200 bg-slate-50">
-          <h2 class="text-lg font-semibold text-slate-700">Fluxos de Caixa do Período</h2>
+    <main id="conteudo-dfc" class="grade-2">
+      <section class="card print-flat" style="grid-column: 1 / -1;">
+        <header class="card__cabecalho">
+          <h2 class="card__titulo">Fluxos de caixa do período</h2>
         </header>
-        <div id="fluxos" class="p-4 grid grid-cols-1 xl:grid-cols-3 gap-4">
-          <p class="p-2 text-center text-slate-400 xl:col-span-3">Gere o relatório para visualizar os fluxos.</p>
+        <div id="fluxos" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; padding: 16px;">
+          <p class="vazio" style="grid-column: 1 / -1;">Gere o relatório para visualizar os fluxos.</p>
         </div>
       </section>
-      <section id="conciliacao" class="bg-white shadow rounded-lg overflow-hidden print-flat">
-        <header class="p-4 border-b border-slate-200 bg-slate-50">
-          <h2 class="text-lg font-semibold text-slate-700">Conciliação do Caixa</h2>
+      <section id="conciliacao" class="card print-flat" style="grid-column: 1 / -1;">
+        <header class="card__cabecalho">
+          <h2 class="card__titulo">Conciliação do caixa</h2>
         </header>
-        <p class="p-6 text-center text-slate-400">Gere o relatório para visualizar a conciliação.</p>
+        <p class="vazio">Gere o relatório para visualizar a conciliação.</p>
       </section>
     </main>
 
-    <footer id="rodape" class="mt-6 text-xs text-slate-500 text-center"></footer>
+    <footer id="rodape" class="rodape-pagina"></footer>
   </div>
 
   <script>
@@ -171,8 +115,8 @@
       if (!salva) {
         document.getElementById('nome-empresa-ativa').textContent = 'Nenhuma selecionada';
         document.getElementById('conteudo-dfc').innerHTML = `
-          <div class="lg:col-span-2 bg-white shadow rounded-lg p-8 text-center text-amber-600 font-medium">
-            Selecione uma empresa na tela inicial para gerar a DFC.
+          <div class="card card--mensagem" style="grid-column: 1 / -1;">
+            <span class="status status--atencao">Selecione uma empresa na tela inicial para gerar a DFC.</span>
           </div>`;
         return false;
       }
@@ -193,49 +137,49 @@
       const fluxoNegativo = relatorio.fluxo_liquido < 0;
 
       document.getElementById('resumo').innerHTML = `
-        <article class="bg-white shadow rounded-lg p-4 border-l-4 border-slate-400">
-          <span class="block text-xs font-semibold text-slate-500 uppercase tracking-wider">Saldo Inicial</span>
-          <span class="block text-xl font-bold text-slate-700 font-mono">${moeda.format(relatorio.saldo_inicial_caixa)}</span>
+        <article class="indicador indicador--neutro">
+          <span class="indicador__rotulo">Saldo inicial</span>
+          <span class="indicador__valor">${moeda.format(relatorio.saldo_inicial_caixa)}</span>
         </article>
-        <article class="bg-white shadow rounded-lg p-4 border-l-4 ${fluxoNegativo ? 'border-red-500' : 'border-blue-500'}">
-          <span class="block text-xs font-semibold text-slate-500 uppercase tracking-wider">Fluxo Líquido</span>
-          <span class="block text-xl font-bold ${fluxoNegativo ? 'text-red-700' : 'text-blue-700'} font-mono">${moeda.format(relatorio.fluxo_liquido)}</span>
+        <article class="indicador ${fluxoNegativo ? 'indicador--erro' : 'indicador--credito'}">
+          <span class="indicador__rotulo">Fluxo líquido</span>
+          <span class="indicador__valor ${fluxoNegativo ? 'valor--debito' : 'valor--credito'}">${moeda.format(relatorio.fluxo_liquido)}</span>
         </article>
-        <article class="bg-white shadow rounded-lg p-4 border-l-4 border-emerald-500">
-          <span class="block text-xs font-semibold text-slate-500 uppercase tracking-wider">Saldo Final</span>
-          <span class="block text-xl font-bold text-emerald-700 font-mono">${moeda.format(relatorio.saldo_final_calculado)}</span>
+        <article class="indicador indicador--credito">
+          <span class="indicador__rotulo">Saldo final</span>
+          <span class="indicador__valor valor--credito">${moeda.format(relatorio.saldo_final_calculado)}</span>
         </article>
-        <article class="bg-white shadow rounded-lg p-4 border-l-4 ${ok ? 'border-emerald-500' : 'border-red-500'}">
-          <span class="block text-xs font-semibold text-slate-500 uppercase tracking-wider">Conciliação</span>
-          <span class="block text-lg font-bold ${ok ? 'text-emerald-700' : 'text-red-700'}">${ok ? 'Conciliado' : 'Divergente'}</span>
-          <span class="block text-xs text-slate-500">Contábil: ${moeda.format(relatorio.saldo_final_contabil)}</span>
+        <article class="indicador ${ok ? 'indicador--ok' : 'indicador--erro'}">
+          <span class="indicador__rotulo">Conciliação</span>
+          <span class="indicador__valor ${ok ? 'valor--credito' : 'valor--debito'}">${ok ? 'Conciliado' : 'Divergente'}</span>
+          <span class="indicador__nota">Contábil: ${moeda.format(relatorio.saldo_final_contabil)}</span>
         </article>`;
     }
 
     function renderizarItens(itens) {
       if (!itens || itens.length === 0) {
-        return '<p class="px-4 py-3 text-sm text-slate-400">Nenhum movimento nesta atividade.</p>';
+        return '<p class="vazio">Nenhum movimento nesta atividade.</p>';
       }
 
       return itens.map((item) => `
-        <div class="flex justify-between items-center px-4 py-2 text-sm border-t border-slate-100">
-          <span class="flex items-center gap-2">
-            <span class="font-mono text-xs text-slate-500">${escaparHtml(item.conta_codigo)}</span>
-            <span class="text-slate-700">${escaparHtml(item.descricao)}</span>
-            <span class="px-2 py-0.5 rounded text-xs font-semibold ${item.natureza === 'entrada' ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-700'}">
+        <div class="demonstrativo__linha">
+          <span style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+            <span class="tabela__codigo">${escaparHtml(item.conta_codigo)}</span>
+            <span>${escaparHtml(item.descricao)}</span>
+            <span class="tag ${item.natureza === 'entrada' ? 'tag--ok' : 'tag--erro'}">
               ${item.natureza === 'entrada' ? 'Entrada' : 'Saída'}
             </span>
           </span>
-          <span class="font-mono ${item.valor < 0 ? 'text-red-600' : 'text-emerald-700'}">${moeda.format(item.valor)}</span>
+          <span class="demonstrativo__valor ${item.valor < 0 ? 'valor--debito' : 'valor--credito'}">${moeda.format(item.valor)}</span>
         </div>`).join('');
     }
 
-    function renderizarFluxo(titulo, fluxo, corBorda) {
+    function renderizarFluxo(titulo, fluxo, borda) {
       return `
-        <div class="border border-slate-200 rounded-lg overflow-hidden ${corBorda}">
-          <div class="flex justify-between items-center px-4 py-3 bg-slate-50 border-b border-slate-200">
-            <h3 class="font-semibold text-slate-700">${escaparHtml(titulo)}</h3>
-            <span class="font-mono font-bold ${fluxo.total < 0 ? 'text-red-700' : 'text-emerald-700'}">${moeda.format(fluxo.total)}</span>
+        <div class="card" style="border-left: 3px solid ${borda};">
+          <div class="card__cabecalho" style="align-items: center;">
+            <h3 class="card__titulo">${escaparHtml(titulo)}</h3>
+            <span class="demonstrativo__valor ${fluxo.total < 0 ? 'valor--debito' : 'valor--credito'}">${moeda.format(fluxo.total)}</span>
           </div>
           ${renderizarItens(fluxo.itens)}
         </div>`;
@@ -243,12 +187,12 @@
 
     function renderizarFluxos(relatorio) {
       const fluxos = relatorio.fluxos;
-      let html = renderizarFluxo('Atividades Operacionais', fluxos.operacional, 'border-l-4 border-l-blue-500');
-      html += renderizarFluxo('Atividades de Investimento', fluxos.investimento, 'border-l-4 border-l-indigo-500');
-      html += renderizarFluxo('Atividades de Financiamento', fluxos.financiamento, 'border-l-4 border-l-violet-500');
+      let html = renderizarFluxo('Atividades operacionais', fluxos.operacional, 'var(--cor-destaque)');
+      html += renderizarFluxo('Atividades de investimento', fluxos.investimento, 'var(--cor-dourado)');
+      html += renderizarFluxo('Atividades de financiamento', fluxos.financiamento, 'var(--cinza-400)');
 
       if (fluxos.nao_classificado) {
-        html += renderizarFluxo('Valores não classificados', fluxos.nao_classificado, 'border-l-4 border-l-amber-500');
+        html += renderizarFluxo('Valores não classificados', fluxos.nao_classificado, 'var(--cor-dourado-escuro)');
       }
 
       document.getElementById('fluxos').innerHTML = html;
@@ -256,15 +200,15 @@
 
     function renderizarConciliacao(relatorio) {
       const linha = (rotulo, valor, destaque = false) => `
-        <div class="flex justify-between px-4 py-2 ${destaque ? 'font-bold bg-slate-50 border-t-2 border-slate-200' : 'border-t border-slate-100'}">
-          <span class="${destaque ? 'text-slate-800' : 'text-slate-600'}">${rotulo}</span>
-          <span class="font-mono ${valor < 0 ? 'text-red-600' : 'text-slate-700'}">${moeda.format(valor)}</span>
+        <div class="demonstrativo__linha ${destaque ? 'demonstrativo__linha--total' : ''}">
+          <span class="${destaque ? '' : 'texto-suave'}">${rotulo}</span>
+          <span class="demonstrativo__valor ${valor < 0 ? 'valor--debito' : ''}">${moeda.format(valor)}</span>
         </div>`;
 
       document.getElementById('conciliacao').innerHTML = `
-        <header class="p-4 border-b border-slate-200 bg-slate-50 flex justify-between items-center">
-          <h2 class="text-lg font-semibold text-slate-700">Conciliação do Caixa</h2>
-          <span class="px-3 py-1 rounded-full text-xs font-bold ${relatorio.conciliacao_ok ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-700'}">
+        <header class="card__cabecalho" style="align-items: center;">
+          <h2 class="card__titulo">Conciliação do caixa</h2>
+          <span class="tag ${relatorio.conciliacao_ok ? 'tag--ok' : 'tag--erro'}">
             ${relatorio.conciliacao_ok ? 'OK' : 'Divergente'}
           </span>
         </header>
@@ -275,7 +219,7 @@
         ${relatorio.fluxos.nao_classificado ? linha('(+) Não classificado', relatorio.fluxos.nao_classificado.total) : ''}
         ${linha('= Saldo final calculado', relatorio.saldo_final_calculado, true)}
         ${linha('Saldo final contábil (Caixa + Bancos)', relatorio.saldo_final_contabil)}
-        <div class="px-4 py-3 text-xs text-slate-500 border-t border-slate-100">
+        <div class="card__rodape card__nota">
           Transferências internas ignoradas: <strong>${relatorio.transferencias_internas}</strong>
         </div>`;
     }
@@ -288,13 +232,13 @@
       }
 
       const estilos = {
-        info: 'bg-blue-50 border-blue-200 text-blue-800',
-        aviso: 'bg-amber-50 border-amber-200 text-amber-800',
-        inconsistencia: 'bg-red-50 border-red-200 text-red-800'
+        info: 'alerta alerta--info',
+        aviso: 'alerta alerta--aviso',
+        inconsistencia: 'alerta alerta--erro'
       };
 
       container.innerHTML = alertas.map((alerta) => `
-        <div class="border rounded-lg px-4 py-3 text-sm ${estilos[alerta.tipo] || estilos.info}">
+        <div class="${estilos[alerta.tipo] || estilos.info}">
           ${escaparHtml(alerta.mensagem)}
         </div>`).join('');
     }
@@ -312,7 +256,7 @@
 
     function renderizarErro(mensagem) {
       document.getElementById('alertas').innerHTML = `
-        <div class="border rounded-lg px-4 py-3 text-sm bg-red-50 border-red-200 text-red-800">${escaparHtml(mensagem)}</div>`;
+        <div class="alerta alerta--erro">${escaparHtml(mensagem)}</div>`;
       document.getElementById('resumo').innerHTML = '';
     }
 

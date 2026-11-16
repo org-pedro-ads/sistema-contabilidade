@@ -4,52 +4,50 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Sistema de Contabilidade - Gestão de Empresas</title>
-  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="css/globals.css">
 </head>
-<body class="bg-slate-100 min-h-screen text-slate-800">
-  <div class="max-w-4xl mx-auto p-6">
-    <header class="bg-white shadow rounded-lg p-6 mb-6 flex justify-between items-center">
-      <div>
-        <h1 class="text-2xl font-bold text-blue-600">Sistema de Contabilidade</h1>
-        <p class="text-sm text-slate-500">Trabalho Acadêmico - Etapa 2</p>
-      </div>
-      <div id="empresa-ativa-banner" class="bg-blue-50 border border-blue-200 px-4 py-2 rounded-lg text-right">
-        <span class="block text-xs text-slate-500 uppercase tracking-wider font-semibold">Empresa Ativa</span>
-        <span id="nome-empresa-ativa" class="font-bold text-blue-700">Nenhuma selecionada</span>
-      </div>
-    </header>
+<body>
+  <div id="app-header"></div>
+  <script src="js/app-shell.js"></script>
 
-    <main class="grid grid-cols-1 md:grid-cols-2 gap-6">
+  <div class="pagina pagina--estreita">
+    <div class="pagina__cabecalho">
+      <div>
+        <h1 class="pagina__titulo">Empresas</h1>
+        <p class="pagina__subtitulo">Selecione a empresa ativa para trabalhar nos módulos contábeis</p>
+      </div>
+    </div>
+
+    <main class="grade-2">
       <!-- Formulário de Cadastro -->
-      <section class="bg-white shadow rounded-lg p-6">
-        <h2 class="text-lg font-semibold mb-4 text-slate-700">Cadastrar Nova Empresa</h2>
-        <form id="form-empresa" class="space-y-4">
-          <div>
-            <label class="block text-sm font-medium text-slate-600 mb-1">Nome da Empresa *</label>
-            <input type="text" id="nome" required class="w-full border border-slate-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="Ex: Comercial ABC Ltda">
+      <section class="card">
+        <div class="card__cabecalho">
+          <h2 class="card__titulo">Cadastrar nova empresa</h2>
+        </div>
+        <form id="form-empresa" class="formulario">
+          <div class="campo">
+            <label class="campo__rotulo" for="nome">Nome da empresa *</label>
+            <input type="text" id="nome" required class="input" placeholder="Ex: Comercial ABC Ltda">
           </div>
-          <div>
-            <label class="block text-sm font-medium text-slate-600 mb-1">CNPJ (Opcional)</label>
-            <input type="text" id="cnpj" class="w-full border border-slate-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="00.000.000/0001-00">
+          <div class="campo">
+            <label class="campo__rotulo" for="cnpj">CNPJ (opcional)</label>
+            <input type="text" id="cnpj" class="input" placeholder="00.000.000/0001-00">
           </div>
-          <button type="submit" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-medium py-2 rounded-lg transition">Salvar Empresa</button>
+          <button type="submit" class="btn btn--primario btn--bloco">Salvar empresa</button>
+          <div id="mensagem" class="dica texto-centro"></div>
         </form>
-        <div id="mensagem" class="mt-4 text-sm text-center font-medium"></div>
       </section>
 
       <!-- Lista de Empresas -->
-      <section class="bg-white shadow rounded-lg p-6 flex flex-col">
-        <div class="flex justify-between items-center mb-4">
-          <h2 class="text-lg font-semibold text-slate-700">Empresas Cadastradas</h2>
-          <div class="flex items-center gap-2">
-            <a href="plano-contas.html" class="text-xs bg-blue-50 text-blue-600 border border-blue-200 px-3 py-1.5 rounded-lg font-semibold hover:bg-blue-100 transition">Ir para Plano de Contas →</a>
-            <a href="saldos-iniciais.html" class="text-xs bg-blue-50 text-blue-600 border border-blue-200 px-3 py-1.5 rounded-lg font-semibold hover:bg-blue-100 transition">Saldos Iniciais →</a>
-            <a href="produtos.html" class="text-xs bg-blue-50 text-blue-600 border border-blue-200 px-3 py-1.5 rounded-lg font-semibold hover:bg-blue-100 transition">Produtos →</a>
-            <a href="ativos.html" class="text-xs bg-blue-50 text-blue-600 border border-blue-200 px-3 py-1.5 rounded-lg font-semibold hover:bg-blue-100 transition">Ativos →</a>
-          </div>
+      <section class="card">
+        <div class="card__cabecalho">
+          <h2 class="card__titulo">Empresas cadastradas</h2>
+          <span class="card__nota" id="contador-empresas"></span>
         </div>
-        <div class="overflow-y-auto flex-grow max-h-72 border border-slate-200 rounded-lg divide-y divide-slate-100" id="lista-empresas">
-          <div class="p-4 text-center text-slate-400 text-sm">Carregando empresas...</div>
+        <div class="card__corpo card__corpo--flush">
+          <div class="empresas-lista" id="lista-empresas">
+            <div class="vazio">Carregando empresas...</div>
+          </div>
         </div>
       </section>
     </main>
@@ -75,6 +73,7 @@
       const emp = { id, nome };
       localStorage.setItem('empresa_ativa', JSON.stringify(emp));
       atualizarEmpresaAtivaUI();
+      document.dispatchEvent(new CustomEvent('empresa-ativa-alterada'));
       alert(`Empresa "${nome}" selecionada como ativa com sucesso!`);
       carregarEmpresas();
     }
@@ -82,27 +81,31 @@
     // Buscar e renderizar empresas
     async function carregarEmpresas() {
       const container = document.getElementById('lista-empresas');
+      const contador = document.getElementById('contador-empresas');
+
       try {
         const response = await fetch(API_URL);
         const empresas = await response.json();
 
         if (empresas.length === 0) {
-          container.innerHTML = '<div class="p-4 text-center text-slate-400 text-sm">Nenhuma empresa cadastrada.</div>';
+          contador.textContent = '';
+          container.innerHTML = '<div class="vazio">Nenhuma empresa cadastrada.</div>';
           return;
         }
 
         const empresaAtiva = JSON.parse(localStorage.getItem('empresa_ativa') || '{}');
+        contador.textContent = `${empresas.length} empresa(s)`;
 
         container.innerHTML = empresas.map(emp => {
           const isAtiva = empresaAtiva.id === emp.id;
           return `
-            <div class="p-3 flex justify-between items-center hover:bg-slate-50 transition ${isAtiva ? 'bg-blue-50/60' : ''}">
+            <div class="empresa-item ${isAtiva ? 'empresa-item--ativa' : ''}">
               <div>
-                <p class="font-medium text-slate-800">${emp.nome}</p>
-                <p class="text-xs text-slate-500">CNPJ: ${emp.cnpj || 'Não informado'} | ID: ${emp.id}</p>
+                <p class="empresa-item__nome">${emp.nome}</p>
+                <p class="empresa-item__meta">CNPJ: ${emp.cnpj || 'Não informado'} · ID: ${emp.id}</p>
               </div>
-              <button onclick="selecionarEmpresa(${emp.id}, '${emp.nome.replace(/'/g, "\\'")}')" 
-                class="px-3 py-1 text-xs font-semibold rounded-lg border ${isAtiva ? 'bg-blue-600 text-white border-blue-600' : 'bg-white text-blue-600 border-blue-300 hover:bg-blue-50'} transition">
+              <button onclick="selecionarEmpresa(${emp.id}, '${emp.nome.replace(/'/g, "\\'")}')"
+                class="btn btn--sm ${isAtiva ? 'btn--primario' : 'btn--secundario'}">
                 ${isAtiva ? 'Ativa' : 'Selecionar'}
               </button>
             </div>
@@ -110,7 +113,8 @@
         }).join('');
       } catch (error) {
         console.error('Erro ao carregar empresas:', error);
-        container.innerHTML = '<div class="p-4 text-center text-red-500 text-sm">Erro ao carregar do servidor.</div>';
+        contador.textContent = '';
+        container.innerHTML = '<div class="vazio texto-erro">Erro ao carregar do servidor.</div>';
       }
     }
 
@@ -134,14 +138,16 @@
           throw new Error(data.error || 'Erro ao cadastrar empresa.');
         }
 
-        msgDiv.className = 'mt-4 text-sm text-center font-medium text-emerald-600';
+        msgDiv.className = 'dica texto-centro texto-forte';
+        msgDiv.style.color = 'var(--cor-dourado-texto)';
         msgDiv.textContent = 'Empresa cadastrada com sucesso!';
         document.getElementById('form-empresa').reset();
         carregarEmpresas();
 
         setTimeout(() => { msgDiv.textContent = ''; }, 3000);
       } catch (error) {
-        msgDiv.className = 'mt-4 text-sm text-center font-medium text-red-600';
+        msgDiv.className = 'dica texto-centro texto-erro';
+        msgDiv.style.color = '';
         msgDiv.textContent = error.message;
       }
     });

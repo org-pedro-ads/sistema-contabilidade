@@ -4,119 +4,63 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Sistema de Contabilidade - DRE</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <style>
-    @media print {
-      .no-print { display: none !important; }
-      body { background: #fff; }
-      .print-flat { box-shadow: none !important; border: 1px solid #e2e8f0; }
-    }
-  </style>
+  <link rel="stylesheet" href="css/globals.css">
 </head>
-<body class="bg-slate-100 min-h-screen text-slate-800">
-  <div class="max-w-7xl mx-auto p-6">
+<body>
+  <div id="app-header"></div>
+  <script src="js/app-shell.js"></script>
 
-    <!-- Cabeçalho -->
-    <header class="bg-white shadow rounded-lg p-6 mb-6 flex flex-col gap-5 print-flat">
-      <div class="flex flex-col md:flex-row justify-between items-center gap-4">
-        <div>
-          <h1 class="text-2xl font-bold text-blue-600">Sistema de Contabilidade</h1>
-          <p class="text-sm text-slate-500">DRE — Demonstração do Resultado do Exercício</p>
-        </div>
+  <div class="pagina pagina--larga">
 
-        <div class="flex items-center gap-3 flex-wrap justify-center">
-          <div class="bg-blue-50 border border-blue-200 px-4 py-2 rounded-lg text-right">
-            <span class="block text-xs text-slate-500 uppercase tracking-wider font-semibold">Empresa Ativa</span>
-            <span id="nome-empresa-ativa" class="font-bold text-blue-700">Nenhuma selecionada</span>
-          </div>
-          <a href="index.html" class="bg-slate-200 hover:bg-slate-300 text-slate-700 px-4 py-2 rounded-lg text-sm font-medium transition no-print">
-            Voltar às Empresas
-          </a>
-        </div>
+    <div class="pagina__cabecalho">
+      <div>
+        <h1 class="pagina__titulo">DRE</h1>
+        <p class="pagina__subtitulo">Demonstração do Resultado do Exercício</p>
       </div>
-
-      <!-- Navegação -->
-      <div class="no-print">
-        <div>
-          <h2 class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">Cadastros e Configurações</h2>
-          <div class="flex flex-wrap gap-2">
-            <a href="plano-contas.html" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition">Plano de Contas</a>
-            <a href="saldos-iniciais.html" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition">Saldos Iniciais</a>
-            <a href="saldos-iniciais.html" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition">Saldos Iniciais</a>
-            <a href="produtos.html" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition">Produtos</a>
-            <a href="ativos.html" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition">Ativos</a>
-          </div>
-        </div>
-
-        <div class="mt-4">
-          <h2 class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">Operações Contábeis e Empresariais</h2>
-          <div class="flex flex-wrap gap-2">
-            <a href="lancamentos.html" class="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition">Novo Lançamento</a>
-            <a href="estoque.html" class="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition">Controle de Estoque</a>
-            <a href="compras.html" class="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition">Compras</a>
-            <a href="vendas.html" class="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition">Vendas</a>
-            <a href="depreciacao.html" class="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition">Depreciação</a>
-          </div>
-        </div>
-
-        <div class="mt-4">
-          <h2 class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">Livros Contábeis</h2>
-          <div class="flex flex-wrap gap-2">
-            <a href="livro-diario.html" class="bg-violet-600 hover:bg-violet-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition">Livro Diário</a>
-            <a href="livro-razao.html" class="bg-violet-600 hover:bg-violet-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition">Livro Razão</a>
-            <a href="balancete.html" class="bg-violet-600 hover:bg-violet-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition">Balancete</a>
-          </div>
-        </div>
-
-        <div class="mt-4">
-          <h2 class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">Demonstrativos Contábeis</h2>
-          <div class="flex flex-wrap gap-2">
-            <a href="balanco-patrimonial.html" class="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition">Balanço Patrimonial</a>
-            <a href="dre.html" class="bg-emerald-700 text-white px-4 py-2 rounded-lg text-sm font-medium ring-2 ring-emerald-300">DRE</a>
-            <a href="dfc.html" class="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition">DFC</a>
-          </div>
-        </div>
-      </div>
-    </header>
+    </div>
 
     <!-- Filtros -->
-    <section class="bg-white shadow rounded-lg p-6 mb-6 no-print">
-      <h2 class="text-lg font-semibold mb-4 text-slate-700">Período</h2>
-      <form id="form-filtros" class="grid grid-cols-1 sm:grid-cols-5 gap-4 items-end">
-        <div>
-          <label for="data-inicial" class="block text-sm font-medium text-slate-600 mb-1">Data Inicial</label>
-          <input type="date" id="data-inicial" class="w-full border border-slate-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500">
-        </div>
-        <div>
-          <label for="data-final" class="block text-sm font-medium text-slate-600 mb-1">Data Final</label>
-          <input type="date" id="data-final" class="w-full border border-slate-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500">
-        </div>
-        <div class="flex gap-2 sm:col-span-3">
-          <button type="submit" class="bg-emerald-600 hover:bg-emerald-700 text-white font-medium px-5 py-2 rounded-lg transition">Gerar DRE</button>
-          <button type="button" onclick="usarMesAtual()" class="bg-slate-200 hover:bg-slate-300 text-slate-700 font-medium px-4 py-2 rounded-lg transition">Mês Atual</button>
-          <button type="button" onclick="window.print()" class="bg-slate-200 hover:bg-slate-300 text-slate-700 font-medium px-4 py-2 rounded-lg transition">Imprimir</button>
-        </div>
-      </form>
+    <section class="card no-print">
+      <div class="card__cabecalho">
+        <h2 class="card__titulo">Período</h2>
+      </div>
+      <div class="card__corpo">
+        <form id="form-filtros" class="filtros">
+          <div class="filtros__campo">
+            <label for="data-inicial" class="campo__rotulo">Data inicial</label>
+            <input type="date" id="data-inicial" class="input">
+          </div>
+          <div class="filtros__campo">
+            <label for="data-final" class="campo__rotulo">Data final</label>
+            <input type="date" id="data-final" class="input">
+          </div>
+          <div class="filtros__acoes">
+            <button type="submit" class="btn btn--primario">Gerar DRE</button>
+            <button type="button" onclick="usarMesAtual()" class="btn btn--secundario">Mês atual</button>
+            <button type="button" onclick="window.print()" class="btn btn--secundario">Imprimir</button>
+          </div>
+        </form>
+      </div>
     </section>
 
     <!-- Resumo -->
-    <section id="resumo" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6"></section>
+    <section id="resumo" class="grade-indicadores" style="margin-top: 12px; margin-bottom: 12px;"></section>
 
     <!-- Alertas -->
-    <section id="alertas" class="mb-6 space-y-2"></section>
+    <section id="alertas" class="pilha" style="margin-bottom: 12px;"></section>
 
     <!-- Demonstrativo -->
-    <main class="bg-white shadow rounded-lg overflow-hidden print-flat">
-      <header class="p-4 border-b border-slate-200 flex flex-col sm:flex-row sm:justify-between sm:items-center gap-2 bg-slate-50">
-        <h2 class="text-lg font-semibold text-slate-700">Demonstração do Resultado</h2>
-        <span id="periodo-utilizado" class="text-sm text-slate-500"></span>
+    <main class="card print-flat">
+      <header class="card__cabecalho">
+        <h2 class="card__titulo">Demonstração do Resultado</h2>
+        <span id="periodo-utilizado" class="card__nota"></span>
       </header>
       <div id="linhas-dre">
-        <p class="p-6 text-center text-slate-400">Gere o relatório para visualizar a DRE.</p>
+        <p class="vazio">Gere o relatório para visualizar a DRE.</p>
       </div>
     </main>
 
-    <footer id="rodape" class="mt-6 text-xs text-slate-500 text-center"></footer>
+    <footer id="rodape" class="rodape-pagina"></footer>
   </div>
 
   <script>
@@ -161,9 +105,7 @@
       if (!salva) {
         document.getElementById('nome-empresa-ativa').textContent = 'Nenhuma selecionada';
         document.getElementById('linhas-dre').innerHTML = `
-          <p class="p-8 text-center text-amber-600 font-medium">
-            Selecione uma empresa na tela inicial para gerar a DRE.
-          </p>`;
+          <p class="vazio"><span class="status status--atencao">Selecione uma empresa na tela inicial para gerar a DRE.</span></p>`;
         return false;
       }
 
@@ -183,48 +125,48 @@
       const lucro = resultado >= 0;
 
       document.getElementById('resumo').innerHTML = `
-        <article class="bg-white shadow rounded-lg p-4 border-l-4 border-blue-500">
-          <span class="block text-xs font-semibold text-slate-500 uppercase tracking-wider">Receita Bruta</span>
-          <span class="block text-xl font-bold text-blue-700 font-mono">${moeda.format(totais.receita_bruta)}</span>
+        <article class="indicador indicador--debito">
+          <span class="indicador__rotulo">Receita bruta</span>
+          <span class="indicador__valor valor--debito">${moeda.format(totais.receita_bruta)}</span>
         </article>
-        <article class="bg-white shadow rounded-lg p-4 border-l-4 border-indigo-500">
-          <span class="block text-xs font-semibold text-slate-500 uppercase tracking-wider">Resultado Operacional</span>
-          <span class="block text-xl font-bold ${totais.resultado_operacional < 0 ? 'text-red-700' : 'text-indigo-700'} font-mono">${moeda.format(totais.resultado_operacional)}</span>
+        <article class="indicador indicador--neutro">
+          <span class="indicador__rotulo">Resultado operacional</span>
+          <span class="indicador__valor ${totais.resultado_operacional < 0 ? 'valor--debito' : ''}">${moeda.format(totais.resultado_operacional)}</span>
         </article>
-        <article class="bg-white shadow rounded-lg p-4 border-l-4 ${lucro ? 'border-emerald-500' : 'border-red-500'}">
-          <span class="block text-xs font-semibold text-slate-500 uppercase tracking-wider">Resultado Líquido</span>
-          <span class="block text-xl font-bold ${lucro ? 'text-emerald-700' : 'text-red-700'} font-mono">${moeda.format(resultado)}</span>
+        <article class="indicador ${lucro ? 'indicador--ok' : 'indicador--erro'}">
+          <span class="indicador__rotulo">Resultado líquido</span>
+          <span class="indicador__valor ${lucro ? 'valor--credito' : 'valor--debito'}">${moeda.format(resultado)}</span>
         </article>
-        <article class="bg-white shadow rounded-lg p-4 border-l-4 ${lucro ? 'border-emerald-500' : 'border-red-500'}">
-          <span class="block text-xs font-semibold text-slate-500 uppercase tracking-wider">Situação</span>
-          <span class="block text-lg font-bold ${lucro ? 'text-emerald-700' : 'text-red-700'}">${lucro ? 'Lucro' : 'Prejuízo'}</span>
-          <span class="block text-xs text-slate-500">Resultado do período</span>
+        <article class="indicador ${lucro ? 'indicador--ok' : 'indicador--erro'}">
+          <span class="indicador__rotulo">Situação</span>
+          <span class="indicador__valor ${lucro ? 'valor--credito' : 'valor--debito'}">${lucro ? 'Lucro' : 'Prejuízo'}</span>
+          <span class="indicador__nota">Resultado do período</span>
         </article>`;
     }
 
     function renderizarLinhas(linhas) {
       if (!linhas || linhas.length === 0) {
-        return '<p class="p-6 text-center text-slate-400">Nenhuma linha para exibir.</p>';
+        return '<p class="vazio">Nenhuma linha para exibir.</p>';
       }
 
       return linhas.map((linha) => {
         const isTotal = linha.tipo === 'total';
         const valorNegativo = linha.valor < 0;
         const corValor = isTotal
-          ? (valorNegativo ? 'text-red-700' : 'text-emerald-700')
-          : (valorNegativo ? 'text-red-600' : 'text-slate-700');
+          ? (valorNegativo ? 'valor--debito' : 'valor--credito')
+          : (valorNegativo ? 'valor--debito' : '');
 
         const detalhes = (linha.contas || []).map((conta) => `
-          <div class="flex justify-between pl-8 pr-4 py-1 text-xs text-slate-500">
-            <span><span class="font-mono mr-2">${escaparHtml(conta.codigo)}</span>${escaparHtml(conta.nome)}</span>
-            <span class="font-mono">${moeda.format(conta.valor)}</span>
+          <div class="demonstrativo__detalhe">
+            <span><span class="tabela__codigo" style="margin-right: 8px;">${escaparHtml(conta.codigo)}</span>${escaparHtml(conta.nome)}</span>
+            <span class="demonstrativo__valor">${moeda.format(conta.valor)}</span>
           </div>`).join('');
 
         return `
-          <div class="${isTotal ? 'bg-slate-50 border-t-2 border-slate-200' : 'border-t border-slate-100'}">
-            <div class="flex justify-between px-4 py-3 ${isTotal ? 'text-base font-bold' : 'text-sm'}">
-              <span class="${isTotal ? 'text-slate-800' : 'text-slate-700'}">${escaparHtml(linha.descricao)}</span>
-              <span class="font-mono ${corValor}">${moeda.format(linha.valor)}</span>
+          <div>
+            <div class="demonstrativo__linha ${isTotal ? 'demonstrativo__linha--total' : ''}">
+              <span class="${isTotal ? '' : 'texto-suave'}">${escaparHtml(linha.descricao)}</span>
+              <span class="demonstrativo__valor ${corValor}">${moeda.format(linha.valor)}</span>
             </div>
             ${detalhes}
           </div>`;
@@ -239,13 +181,13 @@
       }
 
       const estilos = {
-        info: 'bg-blue-50 border-blue-200 text-blue-800',
-        aviso: 'bg-amber-50 border-amber-200 text-amber-800',
-        inconsistencia: 'bg-red-50 border-red-200 text-red-800'
+        info: 'alerta alerta--info',
+        aviso: 'alerta alerta--aviso',
+        inconsistencia: 'alerta alerta--erro'
       };
 
       container.innerHTML = alertas.map((alerta) => `
-        <div class="border rounded-lg px-4 py-3 text-sm ${estilos[alerta.tipo] || estilos.info}">
+        <div class="${estilos[alerta.tipo] || estilos.info}">
           ${escaparHtml(alerta.mensagem)}
         </div>`).join('');
     }
@@ -264,7 +206,7 @@
 
     function renderizarErro(mensagem) {
       document.getElementById('alertas').innerHTML = `
-        <div class="border rounded-lg px-4 py-3 text-sm bg-red-50 border-red-200 text-red-800">${escaparHtml(mensagem)}</div>`;
+        <div class="alerta alerta--erro">${escaparHtml(mensagem)}</div>`;
       document.getElementById('resumo').innerHTML = '';
     }
 

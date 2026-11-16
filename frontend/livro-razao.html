@@ -4,138 +4,82 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Sistema de Contabilidade - Livro Razão</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <style>
-    @media print {
-      .no-print { display: none !important; }
-      body { background: #fff; }
-      .print-flat { box-shadow: none !important; border: 1px solid #e2e8f0; }
-    }
-  </style>
+  <link rel="stylesheet" href="css/globals.css">
 </head>
-<body class="bg-slate-100 min-h-screen text-slate-800">
-  <div class="max-w-7xl mx-auto p-6">
+<body>
+  <div id="app-header"></div>
+  <script src="js/app-shell.js"></script>
 
-    <!-- Cabeçalho -->
-    <header class="bg-white shadow rounded-lg p-6 mb-6 flex flex-col gap-5 print-flat">
-      <div class="flex flex-col md:flex-row justify-between items-center gap-4">
-        <div>
-          <h1 class="text-2xl font-bold text-blue-600">Sistema de Contabilidade</h1>
-          <p class="text-sm text-slate-500">Livro Razão — movimentação e saldo por conta contábil</p>
-        </div>
+  <div class="pagina pagina--larga">
 
-        <div class="flex items-center gap-3 flex-wrap justify-center">
-          <div class="bg-blue-50 border border-blue-200 px-4 py-2 rounded-lg text-right">
-            <span class="block text-xs text-slate-500 uppercase tracking-wider font-semibold">Empresa Ativa</span>
-            <span id="nome-empresa-ativa" class="font-bold text-blue-700">Nenhuma selecionada</span>
-          </div>
-          <a href="index.html" class="bg-slate-200 hover:bg-slate-300 text-slate-700 px-4 py-2 rounded-lg text-sm font-medium transition no-print">
-            Voltar às Empresas
-          </a>
-        </div>
+    <div class="pagina__cabecalho">
+      <div>
+        <h1 class="pagina__titulo">Livro Razão</h1>
+        <p class="pagina__subtitulo">Movimentação e saldo por conta contábil</p>
       </div>
-
-      <!-- Navegação -->
-      <div class="no-print">
-        <div>
-          <h2 class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">Cadastros e Configurações</h2>
-          <div class="flex flex-wrap gap-2">
-            <a href="plano-contas.html" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition">Plano de Contas</a>
-            <a href="saldos-iniciais.html" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition">Saldos Iniciais</a>
-            <a href="saldos-iniciais.html" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition">Saldos Iniciais</a>
-            <a href="produtos.html" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition">Produtos</a>
-            <a href="ativos.html" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition">Ativos</a>
-          </div>
-        </div>
-
-        <div class="mt-4">
-          <h2 class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">Operações Contábeis e Empresariais</h2>
-          <div class="flex flex-wrap gap-2">
-            <a href="lancamentos.html" class="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition">Novo Lançamento</a>
-            <a href="estoque.html" class="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition">Controle de Estoque</a>
-            <a href="compras.html" class="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition">Compras</a>
-            <a href="vendas.html" class="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition">Vendas</a>
-            <a href="depreciacao.html" class="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition">Depreciação</a>
-          </div>
-        </div>
-
-        <div class="mt-4">
-          <h2 class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">Livros Contábeis</h2>
-          <div class="flex flex-wrap gap-2">
-            <a href="livro-diario.html" class="bg-violet-600 hover:bg-violet-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition">Livro Diário</a>
-            <a href="livro-razao.html" class="bg-violet-700 text-white px-4 py-2 rounded-lg text-sm font-medium ring-2 ring-violet-300">Livro Razão</a>
-            <a href="balancete.html" class="bg-violet-600 hover:bg-violet-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition">Balancete</a>
-          </div>
-        </div>
-
-        <div class="mt-4">
-          <h2 class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">Demonstrativos Contábeis</h2>
-          <div class="flex flex-wrap gap-2">
-            <a href="balanco-patrimonial.html" class="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition">Balanço Patrimonial</a>
-            <a href="dre.html" class="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition">DRE</a>
-            <a href="dfc.html" class="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition">DFC</a>
-          </div>
-        </div>
-      </div>
-    </header>
+    </div>
 
     <!-- Filtros -->
-    <section class="bg-white shadow rounded-lg p-6 mb-6 no-print">
-      <h2 class="text-lg font-semibold mb-4 text-slate-700">Conta e Período</h2>
-      <form id="form-filtros" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 items-end">
-        <div class="lg:col-span-2">
-          <label for="conta" class="block text-sm font-medium text-slate-600 mb-1">Conta Contábil</label>
-          <select id="conta" class="w-full border border-slate-300 rounded-lg px-3 py-2 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
-            <option value="">Carregando contas...</option>
-          </select>
-        </div>
-        <div>
-          <label for="data-inicial" class="block text-sm font-medium text-slate-600 mb-1">Data Inicial</label>
-          <input type="date" id="data-inicial" class="w-full border border-slate-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500">
-        </div>
-        <div>
-          <label for="data-final" class="block text-sm font-medium text-slate-600 mb-1">Data Final</label>
-          <input type="date" id="data-final" class="w-full border border-slate-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500">
-        </div>
-        <div class="flex gap-2 flex-wrap">
-          <button type="submit" class="bg-violet-600 hover:bg-violet-700 text-white font-medium px-5 py-2 rounded-lg transition">Gerar</button>
-          <button type="button" onclick="usarMesAtual()" class="bg-slate-200 hover:bg-slate-300 text-slate-700 font-medium px-4 py-2 rounded-lg transition">Mês Atual</button>
-          <button type="button" onclick="window.print()" class="bg-slate-200 hover:bg-slate-300 text-slate-700 font-medium px-4 py-2 rounded-lg transition">Imprimir</button>
-        </div>
-      </form>
+    <section class="card no-print">
+      <div class="card__cabecalho">
+        <h2 class="card__titulo">Conta e período</h2>
+      </div>
+      <div class="card__corpo">
+        <form id="form-filtros" class="filtros">
+          <div class="filtros__campo filtros__campo--largo">
+            <label for="conta" class="campo__rotulo">Conta contábil</label>
+            <select id="conta" class="select">
+              <option value="">Carregando contas...</option>
+            </select>
+          </div>
+          <div class="filtros__campo">
+            <label for="data-inicial" class="campo__rotulo">Data inicial</label>
+            <input type="date" id="data-inicial" class="input">
+          </div>
+          <div class="filtros__campo">
+            <label for="data-final" class="campo__rotulo">Data final</label>
+            <input type="date" id="data-final" class="input">
+          </div>
+          <div class="filtros__acoes">
+            <button type="submit" class="btn btn--primario">Gerar</button>
+            <button type="button" onclick="usarMesAtual()" class="btn btn--secundario">Mês atual</button>
+            <button type="button" onclick="window.print()" class="btn btn--secundario">Imprimir</button>
+          </div>
+        </form>
+      </div>
     </section>
 
     <!-- Resumo -->
-    <section id="resumo" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6"></section>
+    <section id="resumo" class="grade-indicadores" style="margin-top: 12px; margin-bottom: 12px;"></section>
 
     <!-- Alertas -->
-    <section id="alertas" class="mb-6 space-y-2"></section>
+    <section id="alertas" class="pilha" style="margin-bottom: 12px;"></section>
 
     <!-- Razão -->
-    <main class="bg-white shadow rounded-lg overflow-hidden print-flat">
-      <header class="p-4 border-b border-slate-200 flex flex-col sm:flex-row sm:justify-between sm:items-center gap-2 bg-slate-50">
+    <main class="card print-flat">
+      <header class="card__cabecalho">
         <div>
-          <h2 id="titulo-conta" class="text-lg font-semibold text-slate-700">Livro Razão</h2>
-          <p id="info-conta" class="text-sm text-slate-500"></p>
+          <h2 id="titulo-conta" class="card__titulo">Livro Razão</h2>
+          <p id="info-conta" class="card__nota"></p>
         </div>
-        <span id="periodo-utilizado" class="text-sm text-slate-500"></span>
+        <span id="periodo-utilizado" class="card__nota"></span>
       </header>
-      <div class="overflow-x-auto">
-        <table class="w-full text-left border-collapse">
+      <div class="tabela-rolagem">
+        <table class="tabela">
           <thead>
-            <tr class="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-600 uppercase tracking-wider">
-              <th class="p-4 w-28">Data</th>
-              <th class="p-4 w-24">Nº Diário</th>
-              <th class="p-4">Histórico</th>
-              <th class="p-4 text-right w-32">Débito (R$)</th>
-              <th class="p-4 text-right w-32">Crédito (R$)</th>
-              <th class="p-4 text-right w-36">Saldo Acumulado</th>
-              <th class="p-4 text-center w-24">Natureza</th>
+            <tr>
+              <th style="width: 100px;">Data</th>
+              <th style="width: 84px;">Nº diário</th>
+              <th>Histórico</th>
+              <th class="texto-direita">Débito (R$)</th>
+              <th class="texto-direita">Crédito (R$)</th>
+              <th class="texto-direita">Saldo acumulado</th>
+              <th class="texto-centro">Natureza</th>
             </tr>
           </thead>
-          <tbody id="tabela-razao" class="divide-y divide-slate-100 text-sm">
+          <tbody id="tabela-razao">
             <tr>
-              <td colspan="7" class="p-6 text-center text-slate-400">Selecione uma conta para visualizar o Livro Razão.</td>
+              <td colspan="7" class="vazio">Selecione uma conta para visualizar o Livro Razão.</td>
             </tr>
           </tbody>
           <tfoot id="rodape-tabela"></tfoot>
@@ -143,7 +87,7 @@
       </div>
     </main>
 
-    <footer id="rodape" class="mt-6 text-xs text-slate-500 text-center"></footer>
+    <footer id="rodape" class="rodape-pagina"></footer>
   </div>
 
   <script>
@@ -183,19 +127,19 @@
 
     function badgeNatureza(natureza) {
       if (natureza === 'D') {
-        return '<span class="px-2 py-0.5 rounded text-xs font-semibold bg-blue-100 text-blue-700">Devedor</span>';
+        return '<span class="tag tag--erro">Devedor</span>';
       }
       if (natureza === 'C') {
-        return '<span class="px-2 py-0.5 rounded text-xs font-semibold bg-indigo-100 text-indigo-700">Credor</span>';
+        return '<span class="tag tag--ok">Credor</span>';
       }
-      return '<span class="px-2 py-0.5 rounded text-xs font-semibold bg-slate-100 text-slate-500">Sem saldo</span>';
+      return '<span class="tag">Sem saldo</span>';
     }
 
     function carregarEmpresaAtiva() {
       const salva = localStorage.getItem('empresa_ativa');
       if (!salva) {
         document.getElementById('nome-empresa-ativa').textContent = 'Nenhuma selecionada';
-        document.getElementById('tabela-razao').innerHTML = `<tr><td colspan="7" class="p-6 text-center text-amber-600 font-medium">Selecione uma empresa na tela inicial para visualizar o Livro Razão.</td></tr>`;
+        document.getElementById('tabela-razao').innerHTML = `<tr><td colspan="7" class="vazio"><span class="status status--atencao">Selecione uma empresa na tela inicial para visualizar o Livro Razão.</span></td></tr>`;
         return false;
       }
 
@@ -234,23 +178,23 @@
       const final = relatorio.saldo_final;
 
       document.getElementById('resumo').innerHTML = `
-        <article class="bg-white shadow rounded-lg p-4 border-l-4 border-slate-400">
-          <span class="block text-xs font-semibold text-slate-500 uppercase tracking-wider">Saldo Anterior</span>
-          <span class="block text-xl font-bold text-slate-700 font-mono">${formatarValor(anterior.valor)}</span>
-          <span class="block mt-1">${badgeNatureza(anterior.natureza)}</span>
+        <article class="indicador indicador--neutro">
+          <span class="indicador__rotulo">Saldo anterior</span>
+          <span class="indicador__valor">${formatarValor(anterior.valor)}</span>
+          <span class="indicador__nota">${badgeNatureza(anterior.natureza)}</span>
         </article>
-        <article class="bg-white shadow rounded-lg p-4 border-l-4 border-blue-500">
-          <span class="block text-xs font-semibold text-slate-500 uppercase tracking-wider">Débitos do Período</span>
-          <span class="block text-xl font-bold text-blue-700 font-mono">${formatarValor(relatorio.totais.debitos)}</span>
+        <article class="indicador indicador--debito">
+          <span class="indicador__rotulo">Débitos do período</span>
+          <span class="indicador__valor valor--debito">${formatarValor(relatorio.totais.debitos)}</span>
         </article>
-        <article class="bg-white shadow rounded-lg p-4 border-l-4 border-indigo-500">
-          <span class="block text-xs font-semibold text-slate-500 uppercase tracking-wider">Créditos do Período</span>
-          <span class="block text-xl font-bold text-indigo-700 font-mono">${formatarValor(relatorio.totais.creditos)}</span>
+        <article class="indicador indicador--credito">
+          <span class="indicador__rotulo">Créditos do período</span>
+          <span class="indicador__valor valor--credito">${formatarValor(relatorio.totais.creditos)}</span>
         </article>
-        <article class="bg-white shadow rounded-lg p-4 border-l-4 ${final.natureza === 'C' ? 'border-indigo-500' : 'border-emerald-500'}">
-          <span class="block text-xs font-semibold text-slate-500 uppercase tracking-wider">Saldo Final</span>
-          <span class="block text-xl font-bold ${final.natureza === 'C' ? 'text-indigo-700' : 'text-emerald-700'} font-mono">${formatarValor(final.valor)}</span>
-          <span class="block mt-1">${badgeNatureza(final.natureza)}</span>
+        <article class="indicador ${final.natureza === 'C' ? 'indicador--credito' : 'indicador--neutro'}">
+          <span class="indicador__rotulo">Saldo final</span>
+          <span class="indicador__valor ${final.natureza === 'C' ? 'valor--credito' : ''}">${formatarValor(final.valor)}</span>
+          <span class="indicador__nota">${badgeNatureza(final.natureza)}</span>
         </article>`;
     }
 
@@ -259,44 +203,44 @@
 
       if (!relatorio.movimentos || relatorio.movimentos.length === 0) {
         tbody.innerHTML = `
-          <tr class="bg-slate-50/70">
-            <td colspan="5" class="p-4 text-center text-slate-400">Nenhuma movimentação no período selecionado.</td>
-            <td class="p-4 text-right font-mono font-semibold text-slate-700">${formatarValor(relatorio.saldo_final.valor)}</td>
-            <td class="p-4 text-center">${badgeNatureza(relatorio.saldo_final.natureza)}</td>
+          <tr class="tabela__linha-titulo">
+            <td colspan="5" class="vazio">Nenhuma movimentação no período selecionado.</td>
+            <td class="texto-direita"><span class="valor texto-forte">${formatarValor(relatorio.saldo_final.valor)}</span></td>
+            <td class="texto-centro">${badgeNatureza(relatorio.saldo_final.natureza)}</td>
           </tr>`;
         return;
       }
 
       tbody.innerHTML = relatorio.movimentos.map((movimento) => `
-        <tr class="hover:bg-slate-50 transition">
-          <td class="p-4 font-medium">${formatarData(movimento.data)}</td>
-          <td class="p-4 font-mono">
-            <a class="text-violet-700 hover:underline" href="livro-diario.html?numero=${movimento.numero}" title="Abrir no Livro Diário">#${movimento.numero}</a>
+        <tr>
+          <td>${formatarData(movimento.data)}</td>
+          <td class="tabela__codigo">
+            <a class="link--destaque" href="livro-diario.html?numero=${movimento.numero}" title="Abrir no Livro Diário">#${movimento.numero}</a>
           </td>
-          <td class="p-4">${escaparHtml(movimento.historico)}</td>
-          <td class="p-4 text-right font-mono text-blue-700">${movimento.debito ? formatarValor(movimento.debito) : ''}</td>
-          <td class="p-4 text-right font-mono text-indigo-700">${movimento.credito ? formatarValor(movimento.credito) : ''}</td>
-          <td class="p-4 text-right font-mono font-semibold text-slate-800">${formatarValor(movimento.saldo_acumulado)}</td>
-          <td class="p-4 text-center">${badgeNatureza(movimento.natureza_saldo)}</td>
+          <td>${escaparHtml(movimento.historico)}</td>
+          <td class="texto-direita"><span class="valor valor--debito">${movimento.debito ? formatarValor(movimento.debito) : ''}</span></td>
+          <td class="texto-direita"><span class="valor valor--credito">${movimento.credito ? formatarValor(movimento.credito) : ''}</span></td>
+          <td class="texto-direita"><span class="valor texto-forte">${formatarValor(movimento.saldo_acumulado)}</span></td>
+          <td class="texto-centro">${badgeNatureza(movimento.natureza_saldo)}</td>
         </tr>`).join('');
     }
 
     function renderizarRodapeTabela(relatorio) {
       document.getElementById('rodape-tabela').innerHTML = `
-        <tr class="bg-slate-100 border-t-2 border-slate-300 text-sm font-bold text-slate-800">
-          <td colspan="3" class="p-4 text-right uppercase tracking-wide">Totais do período</td>
-          <td class="p-4 text-right font-mono text-blue-700">${formatarValor(relatorio.totais.debitos)}</td>
-          <td class="p-4 text-right font-mono text-indigo-700">${formatarValor(relatorio.totais.creditos)}</td>
-          <td class="p-4 text-right font-mono text-slate-800">${formatarValor(relatorio.saldo_final.valor)}</td>
-          <td class="p-4 text-center">${badgeNatureza(relatorio.saldo_final.natureza)}</td>
+        <tr class="tabela__rodape">
+          <td colspan="3" class="texto-direita contador">Totais do período</td>
+          <td class="texto-direita"><span class="valor valor--debito">${formatarValor(relatorio.totais.debitos)}</span></td>
+          <td class="texto-direita"><span class="valor valor--credito">${formatarValor(relatorio.totais.creditos)}</span></td>
+          <td class="texto-direita"><span class="valor">${formatarValor(relatorio.saldo_final.valor)}</span></td>
+          <td class="texto-centro">${badgeNatureza(relatorio.saldo_final.natureza)}</td>
         </tr>`;
     }
 
     function renderizarErro(mensagem) {
       document.getElementById('alertas').innerHTML = `
-        <div class="border rounded-lg px-4 py-3 text-sm bg-red-50 border-red-200 text-red-800">${escaparHtml(mensagem)}</div>`;
+        <div class="alerta alerta--erro">${escaparHtml(mensagem)}</div>`;
       document.getElementById('resumo').innerHTML = '';
-      document.getElementById('tabela-razao').innerHTML = `<tr><td colspan="7" class="p-6 text-center text-red-500">${escaparHtml(mensagem)}</td></tr>`;
+      document.getElementById('tabela-razao').innerHTML = `<tr><td colspan="7" class="vazio texto-erro">${escaparHtml(mensagem)}</td></tr>`;
       document.getElementById('rodape-tabela').innerHTML = '';
     }
 
@@ -322,7 +266,7 @@
         return;
       }
 
-      document.getElementById('tabela-razao').innerHTML = `<tr><td colspan="7" class="p-6 text-center text-slate-400">Carregando movimentações...</td></tr>`;
+      document.getElementById('tabela-razao').innerHTML = `<tr><td colspan="7" class="vazio">Carregando movimentações...</td></tr>`;
       document.getElementById('alertas').innerHTML = '';
 
       try {
@@ -385,7 +329,7 @@
         document.getElementById('conta').value = contaIdUrl;
         gerarRazao();
       } else {
-        document.getElementById('tabela-razao').innerHTML = `<tr><td colspan="7" class="p-6 text-center text-slate-400">Selecione uma conta para visualizar o Livro Razão.</td></tr>`;
+        document.getElementById('tabela-razao').innerHTML = `<tr><td colspan="7" class="vazio">Selecione uma conta para visualizar o Livro Razão.</td></tr>`;
       }
     }
 

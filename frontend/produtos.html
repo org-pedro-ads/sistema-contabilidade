@@ -4,121 +4,104 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Sistema de Contabilidade - Produtos</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <style>
-    [hidden] { display: none !important; }
-  </style>
+  <link rel="stylesheet" href="css/globals.css">
 </head>
-<body class="bg-slate-100 min-h-screen text-slate-800">
-  <div class="max-w-7xl mx-auto p-6 space-y-4">
+<body>
+  <div id="app-header"></div>
+  <script src="js/app-shell.js"></script>
 
-    <!-- Cabeçalho padrão -->
-    <header class="bg-white border border-slate-200 rounded-lg px-6 py-4">
-      <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div>
-          <h1 class="text-xl font-semibold text-slate-800">Produtos</h1>
-          <p class="text-xs text-slate-500">Catálogo de produtos da empresa</p>
-        </div>
+  <div class="pagina pagina--larga">
 
-        <div class="flex items-center gap-3 flex-wrap">
-          <div class="bg-blue-50 border border-blue-200 px-4 py-2 rounded-md text-right">
-            <span class="block text-[11px] text-slate-500 uppercase tracking-wide font-semibold">Empresa Ativa</span>
-            <span id="nome-empresa-ativa" class="font-semibold text-blue-700">Nenhuma selecionada</span>
-          </div>
-          <a href="estoque.html" class="bg-slate-700 hover:bg-slate-800 text-white px-4 py-2 rounded-md text-sm font-medium transition">Controle de Estoque</a>
-          <a href="index.html" class="bg-slate-200 hover:bg-slate-300 text-slate-700 px-4 py-2 rounded-md text-sm font-medium transition">Voltar</a>
-        </div>
+    <div class="pagina__cabecalho">
+      <div>
+        <h1 class="pagina__titulo">Produtos</h1>
+        <p class="pagina__subtitulo">Catálogo de produtos da empresa</p>
       </div>
-
-      <nav class="mt-3 pt-3 border-t border-slate-100 flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-500">
-        <a href="plano-contas.html" class="hover:text-blue-700">Plano de Contas</a>
-        <a href="saldos-iniciais.html" class="hover:text-blue-700">Saldos Iniciais</a>
-        <a href="produtos.html" class="font-semibold text-blue-700">Produtos</a>
-        <a href="ativos.html" class="hover:text-blue-700">Ativos</a>
-        <a href="estoque.html" class="hover:text-blue-700">Estoque</a>
-        <a href="lancamentos.html" class="hover:text-blue-700">Lançamentos</a>
-        <a href="livro-diario.html" class="hover:text-blue-700">Livros e Demonstrativos</a>
-      </nav>
-    </header>
+      <div class="pagina__acoes">
+        <a href="estoque.html" class="btn btn--secundario">Controle de estoque</a>
+        <button type="button" id="btn-novo" class="btn btn--primario">+ Novo produto</button>
+      </div>
+    </div>
 
     <!-- Estado sem empresa -->
-    <section id="estado-sem-empresa" hidden class="bg-white border border-slate-200 rounded-lg p-6 text-center">
-      <p class="text-amber-700 font-medium mb-3">Selecione uma empresa na tela inicial para gerenciar os produtos.</p>
-      <a href="index.html" class="inline-block bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition">Ir para a Tela Inicial</a>
+    <section id="estado-sem-empresa" hidden class="card card--mensagem">
+      <p class="alerta alerta--aviso">Selecione uma empresa na tela inicial para gerenciar os produtos.</p>
+      <a href="index.html" class="btn btn--primario">Ir para a tela inicial</a>
     </section>
 
-    <div id="conteudo" hidden class="space-y-4">
-      <!-- Ações e filtros -->
-      <section class="bg-white border border-slate-200 rounded-lg p-4">
-        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-          <button type="button" id="btn-novo" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-md text-sm font-medium transition shadow-sm">
-            + Novo Produto
-          </button>
-
-          <div class="flex flex-col sm:flex-row gap-2 w-full lg:w-auto">
-            <input type="search" id="filtro-busca" placeholder="Buscar por nome ou código..."
-              class="w-full sm:w-64 border border-slate-300 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
-            <select id="filtro-categoria" class="border border-slate-300 rounded-md px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
-              <option value="">Todas as categorias</option>
-            </select>
+    <div id="conteudo" hidden>
+      <!-- Filtros -->
+      <section class="card">
+        <div class="card__corpo">
+          <div class="filtros">
+            <div class="filtros__campo filtros__campo--largo">
+              <label for="filtro-busca" class="campo__rotulo">Buscar</label>
+              <input type="search" id="filtro-busca" placeholder="Buscar por nome ou código..." class="input">
+            </div>
+            <div class="filtros__campo">
+              <label for="filtro-categoria" class="campo__rotulo">Categoria</label>
+              <select id="filtro-categoria" class="select">
+                <option value="">Todas as categorias</option>
+              </select>
+            </div>
           </div>
+          <div id="mensagem-global" hidden class="alerta" style="margin-top: 12px;"></div>
         </div>
-
-        <div id="mensagem-global" hidden class="mt-3 rounded-md px-4 py-2 text-sm font-medium"></div>
       </section>
 
       <!-- Lista de Produtos -->
-      <main class="bg-white border border-slate-200 rounded-lg overflow-hidden">
-        <div class="px-5 py-3 border-b border-slate-200 flex items-center justify-between">
-          <h2 class="text-sm font-semibold text-slate-700">Lista de Produtos</h2>
-          <span id="contador-produtos" class="text-xs text-slate-500"></span>
+      <main class="card" style="margin-top: 12px;">
+        <div class="card__cabecalho">
+          <h2 class="card__titulo">Lista de produtos</h2>
+          <span id="contador-produtos" class="card__nota"></span>
         </div>
-        <div class="overflow-x-auto">
-          <table class="w-full text-left border-collapse">
+        <div class="tabela-rolagem">
+          <table class="tabela">
             <thead>
-              <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-semibold text-slate-600 uppercase tracking-wide">
-                <th class="px-4 py-2.5">Código / SKU</th>
-                <th class="px-4 py-2.5">Produto</th>
-                <th class="px-4 py-2.5">Categoria</th>
-                <th class="px-4 py-2.5 text-center">Unidade</th>
-                <th class="px-4 py-2.5 text-right">Custo Unitário</th>
-                <th class="px-4 py-2.5 text-right">Ações</th>
+              <tr>
+                <th style="width: 130px;">Código / SKU</th>
+                <th>Produto</th>
+                <th>Categoria</th>
+                <th class="texto-centro">Unidade</th>
+                <th class="texto-direita">Custo unitário</th>
+                <th class="col-acoes">Ações</th>
               </tr>
             </thead>
-            <tbody id="tabela-produtos" class="divide-y divide-slate-100 text-sm">
-              <tr><td colspan="6" class="px-4 py-8 text-center text-slate-400">Carregando produtos...</td></tr>
+            <tbody id="tabela-produtos">
+              <tr><td colspan="6" class="vazio">Carregando produtos...</td></tr>
             </tbody>
           </table>
         </div>
-        <div class="px-5 py-3 border-t border-slate-200 text-xs text-slate-500">
-          Para consultar quantidades e registrar entradas e saídas, acesse o
-          <a href="estoque.html" class="text-blue-600 hover:text-blue-800 font-medium">Controle de Estoque</a>.
+        <div class="card__rodape">
+          <span class="card__nota">
+            Para consultar quantidades e registrar entradas e saídas, acesse o
+            <a href="estoque.html" class="link--destaque">Controle de Estoque</a>.
+          </span>
         </div>
       </main>
     </div>
   </div>
 
   <!-- Modal de Cadastro / Edição -->
-  <div id="modal-produto" hidden class="fixed inset-0 bg-slate-900/50 z-50 flex items-center justify-center p-4">
-    <div class="bg-white rounded-lg shadow-xl w-full max-w-lg max-h-[90vh] overflow-y-auto">
-      <header class="px-5 py-3 border-b border-slate-200 flex items-center justify-between">
-        <h2 id="modal-titulo" class="text-base font-semibold text-slate-800">Novo Produto</h2>
-        <button type="button" id="modal-fechar" class="text-slate-400 hover:text-slate-700 text-xl leading-none px-1">✕</button>
+  <div id="modal-produto" hidden class="modal no-print">
+    <div class="modal__caixa modal__caixa--medio">
+      <header class="modal__cabecalho">
+        <h2 id="modal-titulo" class="modal__titulo">Novo produto</h2>
+        <button type="button" id="modal-fechar" class="modal__fechar">✕</button>
       </header>
 
-      <form id="form-produto" class="p-5 space-y-4">
+      <form id="form-produto" class="formulario">
         <input type="hidden" id="produto-id">
-        <div id="modal-erro" hidden class="rounded-md px-3 py-2 text-sm bg-red-50 border border-red-200 text-red-700"></div>
+        <div id="modal-erro" hidden class="alerta alerta--erro"></div>
 
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div class="grade-2">
           <div>
-            <label for="prod-codigo" class="block text-sm font-medium text-slate-600 mb-1">Código / SKU *</label>
-            <input type="text" id="prod-codigo" required maxlength="50" placeholder="Ex: CANETA-01"
-              class="w-full border border-slate-300 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+            <label for="prod-codigo" class="campo__rotulo">Código / SKU *</label>
+            <input type="text" id="prod-codigo" required maxlength="50" placeholder="Ex: CANETA-01" class="input">
           </div>
           <div>
-            <label for="prod-unidade" class="block text-sm font-medium text-slate-600 mb-1">Unidade *</label>
-            <select id="prod-unidade" class="w-full border border-slate-300 rounded-md px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+            <label for="prod-unidade" class="campo__rotulo">Unidade *</label>
+            <select id="prod-unidade" class="select">
               <option value="unidade">Unidade (un)</option>
               <option value="kg">Quilograma (kg)</option>
               <option value="litro">Litro (L)</option>
@@ -130,33 +113,29 @@
         </div>
 
         <div>
-          <label for="prod-nome" class="block text-sm font-medium text-slate-600 mb-1">Nome do Produto *</label>
-          <input type="text" id="prod-nome" required maxlength="150" placeholder="Ex: Caneta Esferográfica Azul"
-            class="w-full border border-slate-300 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+          <label for="prod-nome" class="campo__rotulo">Nome do produto *</label>
+          <input type="text" id="prod-nome" required maxlength="150" placeholder="Ex: Caneta Esferográfica Azul" class="input">
         </div>
 
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div class="grade-2">
           <div>
-            <label for="prod-categoria" class="block text-sm font-medium text-slate-600 mb-1">Categoria</label>
-            <input type="text" id="prod-categoria" maxlength="100" placeholder="Ex: Material de Escritório"
-              class="w-full border border-slate-300 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+            <label for="prod-categoria" class="campo__rotulo">Categoria</label>
+            <input type="text" id="prod-categoria" maxlength="100" placeholder="Ex: Material de Escritório" class="input">
           </div>
           <div>
-            <label for="prod-custo" class="block text-sm font-medium text-slate-600 mb-1">Custo Unitário (R$)</label>
-            <input type="number" step="0.01" min="0" id="prod-custo" value="0.00"
-              class="w-full border border-slate-300 rounded-md px-3 py-2 text-sm text-right font-mono focus:outline-none focus:ring-2 focus:ring-blue-500">
+            <label for="prod-custo" class="campo__rotulo">Custo unitário (R$)</label>
+            <input type="number" step="0.01" min="0" id="prod-custo" value="0.00" class="input input--valor">
           </div>
         </div>
 
         <div>
-          <label for="prod-descricao" class="block text-sm font-medium text-slate-600 mb-1">Descrição</label>
-          <textarea id="prod-descricao" rows="2" placeholder="Detalhes opcionais do produto"
-            class="w-full border border-slate-300 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"></textarea>
+          <label for="prod-descricao" class="campo__rotulo">Descrição</label>
+          <textarea id="prod-descricao" rows="2" placeholder="Detalhes opcionais do produto" class="input" style="height: auto; padding: 8px 10px;"></textarea>
         </div>
 
-        <footer class="flex items-center justify-end gap-2 pt-2">
-          <button type="button" id="modal-cancelar" class="bg-white hover:bg-slate-50 border border-slate-300 text-slate-700 px-4 py-2 rounded-md text-sm font-medium transition">Cancelar</button>
-          <button type="submit" id="btn-salvar" class="bg-blue-600 hover:bg-blue-700 text-white px-5 py-2 rounded-md text-sm font-medium transition">Salvar Produto</button>
+        <footer class="formulario__acoes" style="padding-top: 4px;">
+          <button type="button" id="modal-cancelar" class="btn btn--secundario">Cancelar</button>
+          <button type="submit" id="btn-salvar" class="btn btn--primario">Salvar produto</button>
         </footer>
       </form>
     </div>
@@ -183,11 +162,7 @@
     function mostrarMensagem(texto, tipo = 'success') {
       const elemento = document.getElementById('mensagem-global');
       elemento.textContent = texto;
-      elemento.className = `mt-3 rounded-md px-4 py-2 text-sm font-medium ${
-        tipo === 'success'
-          ? 'bg-emerald-50 border border-emerald-200 text-emerald-800'
-          : 'bg-red-50 border border-red-200 text-red-800'
-      }`;
+      elemento.className = `alerta ${tipo === 'success' ? 'alerta--sucesso' : 'alerta--erro'}`;
       elemento.hidden = false;
       if (tipo === 'success') setTimeout(() => { elemento.hidden = true; }, 6000);
     }
@@ -244,26 +219,26 @@
 
       if (lista.length === 0) {
         const mensagem = produtos.length === 0
-          ? 'Nenhum produto cadastrado. Clique em "Novo Produto" para começar.'
+          ? 'Nenhum produto cadastrado. Clique em "Novo produto" para começar.'
           : 'Nenhum produto encontrado com os filtros aplicados.';
-        tbody.innerHTML = `<tr><td colspan="6" class="px-4 py-8 text-center text-slate-400">${mensagem}</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="6" class="vazio">${mensagem}</td></tr>`;
         return;
       }
 
       tbody.innerHTML = lista.map((p) => `
-        <tr class="hover:bg-slate-50 transition">
-          <td class="px-4 py-2.5 font-mono text-slate-600">${escaparHtml(p.codigo)}</td>
-          <td class="px-4 py-2.5">
-            <span class="font-medium text-slate-800">${escaparHtml(p.nome)}</span>
-            ${p.descricao ? `<span class="block text-xs text-slate-400 truncate max-w-xs">${escaparHtml(p.descricao)}</span>` : ''}
+        <tr>
+          <td class="tabela__codigo">${escaparHtml(p.codigo)}</td>
+          <td>
+            <span class="tabela__conta">${escaparHtml(p.nome)}</span>
+            ${p.descricao ? `<span class="tabela__sub">${escaparHtml(p.descricao)}</span>` : ''}
           </td>
-          <td class="px-4 py-2.5 text-slate-500">${escaparHtml(p.categoria || '-')}</td>
-          <td class="px-4 py-2.5 text-center text-slate-500">${escaparHtml(p.unidade || '-')}</td>
-          <td class="px-4 py-2.5 text-right font-mono">${formatarMoeda(p.custo_unitario)}</td>
-          <td class="px-4 py-2.5 text-right">
-            <div class="flex items-center justify-end gap-3">
-              <button type="button" data-editar="${p.id}" class="text-blue-600 hover:text-blue-800 text-xs font-medium">Editar</button>
-              <button type="button" data-excluir="${p.id}" class="text-red-600 hover:text-red-800 text-xs font-medium">Excluir</button>
+          <td class="texto-suave">${escaparHtml(p.categoria || '-')}</td>
+          <td class="texto-centro texto-suave">${escaparHtml(p.unidade || '-')}</td>
+          <td class="texto-direita"><span class="valor">${formatarMoeda(p.custo_unitario)}</span></td>
+          <td class="texto-direita">
+            <div class="acoes-tabela">
+              <button type="button" data-editar="${p.id}" class="acao-tabela">Editar</button>
+              <button type="button" data-excluir="${p.id}" class="acao-tabela acao-tabela--remover">Excluir</button>
             </div>
           </td>
         </tr>
@@ -277,7 +252,7 @@
 
     async function carregarProdutos() {
       const tbody = document.getElementById('tabela-produtos');
-      tbody.innerHTML = '<tr><td colspan="6" class="px-4 py-8 text-center text-slate-400">Carregando produtos...</td></tr>';
+      tbody.innerHTML = '<tr><td colspan="6" class="vazio">Carregando produtos...</td></tr>';
 
       try {
         const resposta = await fetch(`${API_BASE}/empresas/${empresaAtiva.id}/produtos?ativo=true`);
@@ -287,7 +262,7 @@
         produtos = dados.produtos || [];
         renderizarTudo();
       } catch (erro) {
-        tbody.innerHTML = `<tr><td colspan="6" class="px-4 py-8 text-center text-red-600 font-medium">${escaparHtml(erro.message)}</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="6" class="vazio texto-erro">${escaparHtml(erro.message)}</td></tr>`;
         mostrarMensagem(erro.message, 'error');
       }
     }
@@ -305,11 +280,11 @@
     }
 
     function abrirModalNovo() {
-      document.getElementById('modal-titulo').textContent = 'Novo Produto';
+      document.getElementById('modal-titulo').textContent = 'Novo produto';
       document.getElementById('form-produto').reset();
       document.getElementById('produto-id').value = '';
       document.getElementById('prod-custo').value = '0.00';
-      document.getElementById('btn-salvar').textContent = 'Salvar Produto';
+      document.getElementById('btn-salvar').textContent = 'Salvar produto';
       limparErroModal();
       document.getElementById('modal-produto').hidden = false;
       document.getElementById('prod-codigo').focus();
@@ -319,7 +294,7 @@
       const produto = produtos.find((p) => Number(p.id) === Number(id));
       if (!produto) return;
 
-      document.getElementById('modal-titulo').textContent = 'Editar Produto';
+      document.getElementById('modal-titulo').textContent = 'Editar produto';
       document.getElementById('produto-id').value = produto.id;
       document.getElementById('prod-codigo').value = produto.codigo || '';
       document.getElementById('prod-nome').value = produto.nome || '';
@@ -381,7 +356,7 @@
       } finally {
         salvando = false;
         botao.disabled = false;
-        botao.textContent = id ? 'Salvar alterações' : 'Salvar Produto';
+        botao.textContent = id ? 'Salvar alterações' : 'Salvar produto';
       }
     }
 
