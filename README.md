@@ -45,6 +45,7 @@ Para bancos já existentes, aplique as migrações incrementais (sem reexecutar 
 ```bash
 psql -U postgres -d contabilidade -f database/migrations/001_livros_contabeis.sql
 psql -U postgres -d contabilidade -f database/migrations/002_saldos_iniciais.sql
+psql -U postgres -d contabilidade -f database/migrations/003_ativos.sql
 ```
 
 ### 3. Configuração
@@ -129,10 +130,29 @@ da empresa:
 
 API: `GET|POST|PUT /api/v1/empresas/:id/lancamentos/saldos-iniciais`.
 
+## Produtos e ativos
+
+- `frontend/produtos.html`: catálogo de produtos da empresa. Usa os mesmos
+  endpoints do estoque (`/produtos`), mostra a posição atual e encaminha as
+  movimentações para o Controle de Estoque.
+- `frontend/ativos.html`: cadastro de bens do Ativo Imobilizado com data e valor
+  de aquisição, valor residual, vida útil, contas contábeis vinculadas e
+  depreciação linear.
+- API de ativos: `GET|POST /api/v1/empresas/:id/ativos`,
+  `PUT /api/v1/empresas/:id/ativos/:ativoId`,
+  `PATCH /api/v1/empresas/:id/ativos/:ativoId/toggle-ativo`,
+  `GET /api/v1/empresas/:id/ativos/:ativoId/depreciacoes` e
+  `POST /api/v1/empresas/:id/ativos/:ativoId/depreciar`.
+- A depreciação contabilizada gera um lançamento `DEPRECIACAO` no Livro Diário
+  (débito na despesa e crédito na depreciação acumulada), refletindo nos
+  demonstrativos.
+
 ## Funcionalidades disponíveis
 
 - Cadastro e seleção de empresas
 - Plano de contas
+- Cadastro de produtos integrado ao controle de estoque
+- Cadastro de ativos com depreciação contabilizada
 - Saldos iniciais com conferência de equilíbrio e edição auditada
 - Lançamentos com partidas dobradas, numeração sequencial por empresa,
   idempotência e estorno auditado
