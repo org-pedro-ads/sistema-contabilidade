@@ -1,0 +1,339 @@
+const express = require('express');
+const router = express.Router({ mergeParams: true });
+const { pool } = require('../config/db');
+
+// 1. Listar Produtos e Posição do Estoque
+router.get('/produtos', async (req, res) => {
+    const { empresa_id } = req.params;
+    const { busca, categoria, ativo } = req.query;
+
+    try {
+        let query = `
+            SELECT id, codigo, nome, descricao, unidade, categoria, 
+                   custo_unitario, quantidade_disponivel, 
+                   (quantidade_disponivel * custo_unitario) AS valor_total, ativo
+            FROM produtos
+            WHERE empresa_id = $1
+        `;
+        const params = [empresa_id];
+        let paramIndex = 2;
+
+        if (busca) {
+            query += ` AND (nome ILIKE $${paramIndex} OR codigo ILIKE $${paramIndex})`;
+            params.push(`%${busca}%`);
+            paramIndex++;
+        }
+
+        if (categoria) {
+            query += ` AND categoria = $${paramIndex}`;
+            params.push(categoria);
+            paramIndex++;
+        }
+
+        if (ativo !== undefined) {
+            query += ` AND ativo = $${paramIndex}`;
+            params.push(ativo === 'true');
+            paramIndex++;
+        }
+
+        query += ` ORDER BY nome ASC`;
+
+        const { rows } = await pool.query(query, params);
+        res.json({ produtos: rows });
+    } catch (error) {
+        console.error('Erro ao listar produtos:', error);
+        res.status(500).json({ error: 'Erro interno ao buscar produtos.' });
+    }
+});
+
+// 2. Cadastrar Produto
+router.post('/produtos', async (req, res) => {
+    const { empresa_id } = req.params;
+    const { codigo, nome, descricao, unidade, categoria, custo_unitario, quantidade_inicial } = req.body;
+
+    if (!codigo || !nome) {
+        return res.status(400).json({ error: 'Código e Nome são obrigatórios.' });
+    }
+
+    const client = await pool.connect();
+    try {
+        await client.query('BEGIN');
+
+        // Validação de código duplicado na mesma empresa
+        const checkDuplicado = await client.query(
+            'SELECT id FROM produtos WHERE empresa_id = $1 AND codigo = $2',
+            [empresa_id, codigo]
+        );
+        if (checkDuplicado.rows.length > 0) {
+            throw new Error('Já existe um produto cadastrado com este código nesta empresa.');
+        }
+
+        const custoIni = Number(custo_unitario) || 0;
+        const qtdIni = Number(quantidade_inicial) || 0;
+
+        // Inserir produto (certifique-se de que a tabela possui todas essas colunas no banco)
+        const insertProdQuery = `
+            INSERT INTO produtos (empresa_id, codigo, nome, descricao, unidade, categoria, custo_unitario, quantidade_disponivel)
+            VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+            RETURNING *;
+        `;
+        const prodResult = await client.query(insertProdQuery, [
+            empresa_id, codigo, nome, descricao || '', unidade || 'unidade', categoria || '', custoIni, qtdIni
+        ]);
+        const produto = prodResult.rows[0];
+
+        // Se houver quantidade inicial, gerar movimentação de entrada correspondente
+        if (qtdIni > 0) {
+            const valorTotal = qtdIni * custoIni;
+            await client.query(`
+                INSERT INTO movimentacoes_estoque 
+                (empresa_id, produto_id, tipo, quantidade, custo_unitario, custo_medio_momento, valor_total, origem, justificativa)
+                VALUES ($1, $2, 'ENTRADA', $3, $4, $4, $5, 'MANUAL', 'Estoque inicial cadastrado')
+            `, [empresa_id, produto.id, qtdIni, custoIni, valorTotal]);
+        }
+
+        await client.query('COMMIT');
+        res.status(201).json({ message: 'Produto cadastrado com sucesso!', produto });
+    } catch (error) {
+        await client.query('ROLLBACK');
+        res.status(400).json({ error: error.message });
+    } finally {
+        client.release();
+    }
+});
+
+// 3. Registrar Movimentação (Entrada, Saída ou Ajuste) com Custo Médio Ponderado Móvel
+router.post('/movimentacoes', async (req, res) => {
+    const { empresa_id } = req.params;
+    const { produto_id, tipo, quantidade, custo_unitario, origem, referencia_origem_id, justificativa } = req.body;
+
+    const qtd = Number(quantidade);
+    if (!produto_id || !tipo || isNaN(qtd) || qtd <= 0) {
+        return res.status(400).json({ error: 'Dados inválidos para movimentação. Quantidade deve ser maior que zero.' });
+    }
+
+    if (!['ENTRADA', 'SAIDA', 'AJUSTE'].includes(tipo)) {
+        return res.status(400).json({ error: 'Tipo de movimentação inválido.' });
+    }
+
+    if (tipo === 'AJUSTE' && (!justificativa || justificativa.trim() === '')) {
+        return res.status(400).json({ error: 'Justificativa é obrigatória para ajustes de estoque.' });
+    }
+
+    const client = await pool.connect();
+    try {
+        await client.query('BEGIN');
+
+        // Buscar produto com trava de concorrência (FOR UPDATE)
+        const prodRes = await client.query(
+            'SELECT * FROM produtos WHERE id = $1 AND empresa_id = $2 FOR UPDATE',
+            [produto_id, empresa_id]
+        );
+
+        if (prodRes.rows.length === 0) {
+            throw new Error('Produto não encontrado.');
+        }
+
+        const produto = prodRes.rows[0];
+
+        if (!produto.ativo) {
+            throw new Error('Não é permitido movimentar produtos inativos.');
+        }
+
+        let novaQuantidade = Number(produto.quantidade_disponivel);
+        let novoCustoUnitario = Number(produto.custo_unitario);
+        let custoMovimento = Number(custo_unitario) || novoCustoUnitario;
+        let valorTotalMovimento = 0;
+
+        if (tipo === 'ENTRADA') {
+            const valorTotalAtualEstoque = novaQuantidade * novoCustoUnitario;
+            const valorNovaEntrada = qtd * custoMovimento;
+            const qtdTotalNova = novaQuantidade + qtd;
+
+            if (qtdTotalNova > 0) {
+                // Custo Médio Ponderado Móvel
+                novoCustoUnitario = (valorTotalAtualEstoque + valorNovaEntrada) / qtdTotalNova;
+            }
+            novaQuantidade = qtdTotalNova;
+            valorTotalMovimento = valorNovaEntrada;
+
+        } else if (tipo === 'SAIDA') {
+            if (qtd > novaQuantidade) {
+                throw new Error(`Estoque insuficiente. Quantidade disponível: ${novaQuantidade} ${produto.unidade}.`);
+            }
+            // Saídas utilizam o custo médio vigente
+            custoMovimento = novoCustoUnitario;
+            novaQuantidade -= qtd;
+            valorTotalMovimento = qtd * custoMovimento;
+
+        } else if (tipo === 'AJUSTE') {
+            const diferenca = qtd - novaQuantidade;
+            if (novaQuantidade + diferenca < 0) {
+                throw new Error('O ajuste resultaria em estoque negativo.');
+            }
+            novaQuantidade = qtd;
+            valorTotalMovimento = Math.abs(diferenca) * novoCustoUnitario;
+        }
+
+        // Atualizar produto no banco
+        await client.query(
+            'UPDATE produtos SET quantidade_disponivel = $1, custo_unitario = $2 WHERE id = $3',
+            [novaQuantidade, novoCustoUnitario, produto_id]
+        );
+
+        // Registrar no histórico de movimentações
+        await client.query(`
+            INSERT INTO movimentacoes_estoque 
+            (empresa_id, produto_id, tipo, quantidade, custo_unitario, custo_medio_momento, valor_total, origem, referencia_origem_id, justificativa)
+            VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+        `, [
+            empresa_id, produto_id, tipo, tipo === 'AJUSTE' ? Math.abs(qtd - produto.quantidade_disponivel) : qtd, 
+            custoMovimento, novoCustoUnitario, valorTotalMovimento, origem || 'MANUAL', referencia_origem_id || null, justificativa || null
+        ]);
+
+        await client.query('COMMIT');
+        res.json({ message: 'Movimentação registrada com sucesso!', novo_saldo: novaQuantidade, custo_medio: novoCustoUnitario });
+    } catch (error) {
+        await client.query('ROLLBACK');
+        res.status(400).json({ error: error.message });
+    } finally {
+        client.release();
+    }
+});
+
+// 4. Consultar Histórico de Movimentações
+router.get('/movimentacoes', async (req, res) => {
+    const { empresa_id } = req.params;
+    const { produto_id, tipo, inicio, fim } = req.query;
+
+    try {
+        let query = `
+            SELECT m.*, p.nome as produto_nome, p.codigo as produto_codigo, p.unidade
+            FROM movimentacoes_estoque m
+            JOIN produtos p ON m.produto_id = p.id
+            WHERE m.empresa_id = $1
+        `;
+        const params = [empresa_id];
+        let paramIndex = 2;
+
+        if (produto_id) {
+            query += ` AND m.produto_id = $${paramIndex}`;
+            params.push(produto_id);
+            paramIndex++;
+        }
+
+        if (tipo) {
+            query += ` AND m.tipo = $${paramIndex}`;
+            params.push(tipo);
+            paramIndex++;
+        }
+
+        if (inicio) {
+            query += ` AND m.criado_at >= $${paramIndex}`;
+            params.push(inicio);
+            paramIndex++;
+        }
+
+        if (fim) {
+            query += ` AND m.criado_at <= $${paramIndex}`;
+            params.push(fim + ' 23:59:59');
+            paramIndex++;
+        }
+
+        query += ` ORDER BY m.criado_at DESC`;
+
+        const { rows } = await pool.query(query, params);
+        res.json({ movimentacoes: rows });
+    } catch (error) {
+        console.error('Erro ao consultar movimentações:', error);
+        res.status(500).json({ error: 'Erro ao consultar histórico de movimentações.' });
+    }
+});
+
+// 5. Consultar Detalhes de um Produto Específico
+router.get('/produtos/:id', async (req, res) => {
+    const { empresa_id, id } = req.params;
+    try {
+        const { rows } = await pool.query(
+            'SELECT * FROM produtos WHERE id = $1 AND empresa_id = $2',
+            [id, empresa_id]
+        );
+        if (rows.length === 0) {
+            return res.status(404).json({ error: 'Produto não encontrado.' });
+        }
+        res.json({ produto: rows.rows[0] || rows[0] });
+    } catch (error) {
+        res.status(500).json({ error: 'Erro ao buscar detalhes do produto.' });
+    }
+});
+
+// 6. Editar Informações Cadastrais Completas do Produto
+router.put('/produtos/:id', async (req, res) => {
+    const { empresa_id, id } = req.params;
+    const { codigo, nome, descricao, unidade, categoria, custo_unitario } = req.body;
+
+    if (!codigo || !nome) {
+        return res.status(400).json({ error: 'Código e Nome são obrigatórios.' });
+    }
+
+    const client = await pool.connect();
+    try {
+        await client.query('BEGIN');
+
+        // Validação de código duplicado na mesma empresa (excluindo o próprio produto)
+        const checkDuplicado = await client.query(
+            'SELECT id FROM produtos WHERE empresa_id = $1 AND codigo = $2 AND id != $3',
+            [empresa_id, codigo, id]
+        );
+        if (checkDuplicado.rows.length > 0) {
+            throw new Error('Já existe outro produto cadastrado com este código nesta empresa.');
+        }
+
+        const query = `
+            UPDATE produtos 
+            SET codigo = $1, nome = $2, descricao = $3, unidade = $4, categoria = $5, custo_unitario = COALESCE($6, custo_unitario)
+            WHERE id = $7 AND empresa_id = $8
+            RETURNING *;
+        `;
+        const { rows } = await client.query(query, [
+            codigo, nome, descricao || '', unidade || 'unidade', categoria || '', 
+            custo_unitario !== undefined ? Number(custo_unitario) : null, id, empresa_id
+        ]);
+
+        if (rows.length === 0) {
+            throw new Error('Produto não encontrado ou sem permissão.');
+        }
+
+        await client.query('COMMIT');
+        res.json({ message: 'Produto atualizado com sucesso!', produto: rows[0] });
+    } catch (error) {
+        await client.query('ROLLBACK');
+        res.status(400).json({ error: error.message });
+    } finally {
+        client.release();
+    }
+});
+
+// 7. Alternar Situação (Ativar / Inativar Produto)
+router.patch('/produtos/:id/toggle-ativo', async (req, res) => {
+    const { empresa_id, id } = req.params;
+    const { ativo } = req.body; // Recebe o novo estado booleano desejado
+
+    try {
+        const { rows } = await pool.query(
+            'UPDATE produtos SET ativo = $1 WHERE id = $2 AND empresa_id = $3 RETURNING *',
+            [ativo, id, empresa_id]
+        );
+
+        if (rows.length === 0) {
+            return res.status(404).json({ error: 'Produto não encontrado.' });
+        }
+
+        const statusTexto = ativo ? 'ativado' : 'inativado';
+        res.json({ message: `Produto ${statusTexto} com sucesso!`, produto: rows[0] });
+    } catch (error) {
+        res.status(500).json({ error: 'Erro ao alterar o status do produto.' });
+    }
+});
+
+module.exports = router;

@@ -148,6 +148,8 @@ CREATE TABLE IF NOT EXISTS movimentacoes_estoque (
     criado_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
+ALTER TABLE produtos ADD COLUMN IF NOT EXISTS descricao TEXT;
+
 -- Índices de performance e segurança
 CREATE INDEX IF NOT EXISTS idx_produtos_empresa ON produtos(empresa_id);
 CREATE INDEX IF NOT EXISTS idx_mov_estoque_empresa_produto ON movimentacoes_estoque(empresa_id, produto_id);

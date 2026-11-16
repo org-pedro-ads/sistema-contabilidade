@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sistema de Contabilidade - Controle de Estoque</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+
+<body class="bg-slate-100 min-h-screen text-slate-800">
+  <div class="max-w-7xl mx-auto p-6">
+
+    <!-- Cabeçalho padrão -->
+    <header class="bg-white shadow rounded-lg p-6 mb-6 flex flex-col md:flex-row justify-between items-center gap-4">
+      <div>
+        <h1 class="text-2xl font-bold text-blue-600">Sistema de Contabilidade</h1>
+        <p class="text-sm text-slate-500">Módulo de Controle de Estoque</p>
+      </div>
+      <div class="flex items-center gap-3">
+        <div class="bg-blue-50 border border-blue-200 px-4 py-2 rounded-lg text-right">
+          <span class="block text-xs text-slate-500 uppercase tracking-wider font-semibold">Empresa Ativa</span>
+          <span id="nome-empresa-ativa" class="font-bold text-blue-700">Carregando...</span>
+        </div>
+        <a href="index.html" class="bg-slate-200 hover:bg-slate-300 text-slate-700 px-4 py-2 rounded-lg text-sm font-medium transition">Voltar</a>
+      </div>
+    </header>
+
+    <!-- Barra de Ações -->
+    <div class="bg-white shadow rounded-lg p-6 mb-6 flex flex-wrap justify-between items-center gap-4">
+      <div class="flex gap-3">
+        <button onclick="abrirModalProduto()" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition shadow-sm">+ Novo Produto</button>
+        <button onclick="abrirModalMovimentacao()" class="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition shadow-sm">⚡ Nova Movimentação</button>
+      </div>
+      <div id="mensagem-global" class="text-sm font-medium"></div>
+    </div>
+
+    <!-- Tabela de Produtos / Posição do Estoque -->
+    <main class="bg-white shadow rounded-lg overflow-hidden">
+      <div class="p-4 border-b border-slate-200 font-semibold text-slate-700">Posição Atual do Estoque</div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse">
+          <thead>
+            <tr class="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-600 uppercase tracking-wider">
+              <th class="p-4">Código / SKU</th>
+              <th class="p-4">Produto</th>
+              <th class="p-4">Categoria</th>
+              <th class="p-4 text-center">Unidade</th>
+              <th class="p-4 text-right">Qtd Disponível</th>
+              <th class="p-4 text-right">Custo Unitário (R$)</th>
+              <th class="p-4 text-right">Valor Total (R$)</th>
+              <th class="p-4 text-center">Situação</th>
+              <th class="p-4 text-center">Ações</th>
+            </tr>
+          </thead>
+          <tbody id="tabela-estoque" class="divide-y divide-slate-100 text-sm">
+            <tr><td colspan="9" class="p-6 text-center text-slate-400">Carregando estoque...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </main>
+
+  </div>
+
+  <!-- Modal de Cadastro de Produto -->
+  <div id="modal-produto" class="fixed inset-0 bg-black/50 hidden flex justify-center items-center p-4 z-50">
+    <div class="bg-white rounded-lg max-w-lg w-full p-6 shadow-xl">
+      <h2 class="text-lg font-semibold text-slate-700 mb-4">Cadastrar Novo Produto</h2>
+      <form id="form-produto" class="space-y-4">
+        <div class="grid grid-cols-2 gap-4">
+          <div>
+            <label class="block text-sm font-medium text-slate-600 mb-1">Código / SKU *</label>
+            <input type="text" id="prod-codigo" required class="w-full border border-slate-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="Ex: CANETA-01">
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-slate-600 mb-1">Unidade *</label>
+            <select id="prod-unidade" class="w-full border border-slate-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white">
+              <option value="unidade">Unidade (un)</option>
+              <option value="kg">Quilograma (kg)</option>
+              <option value="litro">Litro (L)</option>
+              <option value="caixa">Caixa</option>
+              <option value="metro">Metro (m)</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label class="block text-sm font-medium text-slate-600 mb-1">Nome do Produto *</label>
+          <input type="text" id="prod-nome" required class="w-full border border-slate-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="Ex: Caneta Esferográfica Azul">
+        </div>
+        <div class="grid grid-cols-2 gap-4">
+          <div>
+            <label class="block text-sm font-medium text-slate-600 mb-1">Custo Unitário Inicial (R$) *</label>
+            <input type="number" step="0.01" id="prod-custo" required value="0.00" class="w-full border border-slate-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500">
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-slate-600 mb-1">Quantidade Inicial *</label>
+            <input type="number" step="0.01" id="prod-qtd" required value="0" class="w-full border border-slate-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500">
+          </div>
+        </div>
+        <div>
+          <label class="block text-sm font-medium text-slate-600 mb-1">Categoria (Opcional)</label>
+          <input type="text" id="prod-categoria" class="w-full border border-slate-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="Ex: Material de Escritório">
+        </div>
+        <div class="flex justify-end gap-3 mt-6">
+          <button type="button" onclick="fecharModalProduto()" class="bg-slate-200 hover:bg-slate-300 text-slate-700 px-4 py-2 rounded-lg text-sm font-medium transition">Cancelar</button>
+          <button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition">Salvar Produto</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal de Edição de Produto -->
+<div id="modal-editar-produto" class="fixed inset-0 bg-black/50 hidden flex justify-center items-center p-4 z-50">
+  <div class="bg-white rounded-lg max-w-lg w-full p-6 shadow-xl relative">
+    <h2 class="text-lg font-semibold text-slate-700 mb-4">Editar Produto</h2>
+    <div id="erro-edicao" class="mb-4 hidden bg-red-50 border border-red-200 text-red-700 px-3 py-2 rounded-lg text-sm"></div>
+
+    <form id="form-editar-produto" class="space-y-4">
+      <input type="hidden" id="edit-prod-id">
+      <div class="grid grid-cols-2 gap-4">
+        <div>
+          <label class="block text-sm font-medium text-slate-600 mb-1">Código / SKU *</label>
+          <input type="text" id="edit-prod-codigo" required class="w-full border border-slate-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500">
+        </div>
+        <div>
+          <label class="block text-sm font-medium text-slate-600 mb-1">Unidade *</label>
+          <select id="edit-prod-unidade" class="w-full border border-slate-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white">
+            <option value="unidade">Unidade (un)</option>
+            <option value="kg">Quilograma (kg)</option>
+            <option value="litro">Litro (L)</option>
+            <option value="caixa">Caixa</option>
+            <option value="metro">Metro (m)</option>
+          </select>
+        </div>
+      </div>
+      <div>
+        <label class="block text-sm font-medium text-slate-600 mb-1">Nome do Produto *</label>
+        <input type="text" id="edit-prod-nome" required class="w-full border border-slate-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500">
+      </div>
+      <div>
+        <label class="block text-sm font-medium text-slate-600 mb-1">Descrição</label>
+        <textarea id="edit-prod-descricao" rows="2" class="w-full border border-slate-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"></textarea>
+      </div>
+      <div class="grid grid-cols-2 gap-4">
+        <div>
+          <label class="block text-sm font-medium text-slate-600 mb-1">Custo Unitário (R$) *</label>
+          <input type="number" step="0.01" id="edit-prod-custo" required min="0" class="w-full border border-slate-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500">
+        </div>
+        <div>
+          <label class="block text-sm font-medium text-slate-600 mb-1">Categoria</label>
+          <input type="text" id="edit-prod-categoria" class="w-full border border-slate-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500">
+        </div>
+      </div>
+      <p class="text-xs text-slate-400 italic">Nota: A quantidade em estoque é controlada exclusivamente através das movimentações.</p>
+      <div class="flex justify-end gap-3 mt-6">
+        <button type="button" onclick="fecharModalEditar()" class="bg-slate-200 hover:bg-slate-300 text-slate-700 px-4 py-2 rounded-lg text-sm font-medium transition">Cancelar</button>
+        <button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition">Salvar alterações</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+  <!-- Modal de Nova Movimentação de Estoque -->
+  <div id="modal-movimentacao" class="fixed inset-0 bg-black/50 hidden flex justify-center items-center p-4 z-50">
+    <div class="bg-white rounded-lg max-w-lg w-full p-6 shadow-xl">
+      <h2 class="text-lg font-semibold text-slate-700 mb-4">Registrar Movimentação de Estoque</h2>
+      <form id="form-movimentacao" class="space-y-4">
+        <div>
+          <label class="block text-sm font-medium text-slate-600 mb-1">Produto *</label>
+          <select id="mov-produto" required class="w-full border border-slate-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-emerald-500 bg-white">
+            <option value="">Selecione um produto...</option>
+          </select>
+          <div id="info-produto-selecionado" class="text-xs text-slate-500 mt-1"></div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-4">
+          <div>
+            <label class="block text-sm font-medium text-slate-600 mb-1">Tipo de Movimentação *</label>
+            <select id="mov-tipo" required onchange="atualizarComportamentoMovimentacao()" class="w-full border border-slate-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-emerald-500 bg-white">
+              <option value="ENTRADA">Entrada</option>
+              <option value="SAIDA">Saída</option>
+              <option value="AJUSTE">Ajuste (Inventário)</option>
+            </select>
+          </div>
+          <div>
+            <label id="label-quantidade" class="block text-sm font-medium text-slate-600 mb-1">Quantidade *</label>
+            <input type="number" step="0.01" id="mov-quantidade" required min="0.01" class="w-full border border-slate-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-emerald-500" placeholder="0.00">
+          </div>
+        </div>
+
+        <div id="grupo-custo">
+          <label class="block text-sm font-medium text-slate-600 mb-1">Custo Unitário (R$) *</label>
+          <input type="number" step="0.01" id="mov-custo" value="0.00" class="w-full border border-slate-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+          <span id="aviso-custo" class="text-xs text-slate-400">Para saídas, o sistema utiliza automaticamente o custo médio vigente.</span>
+        </div>
+
+        <div id="grupo-justificativa" class="hidden">
+          <label class="block text-sm font-medium text-slate-600 mb-1">Justificativa do Ajuste *</label>
+          <textarea id="mov-justificativa" rows="2" class="w-full border border-slate-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-emerald-500" placeholder="Ex: Contagem física de inventário divergente."></textarea>
+        </div>
+
+        <div class="flex justify-end gap-3 mt-6">
+          <button type="button" onclick="fecharModalMovimentacao()" class="bg-slate-200 hover:bg-slate-300 text-slate-700 px-4 py-2 rounded-lg text-sm font-medium transition">Cancelar</button>
+          <button type="submit" id="btn-salvar-mov" class="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition shadow-sm">Confirmar Movimentação</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    let empresaAtiva = JSON.parse(localStorage.getItem('empresa_ativa') || 'null');
+    let listaProdutosCache = [];
+
+    if (!empresaAtiva || !empresaAtiva.id) {
+      alert('Nenhuma empresa selecionada!');
+      window.location.href = 'index.html';
+    } else {
+      document.getElementById('nome-empresa-ativa').textContent = empresaAtiva.nome;
+      carregarEstoque();
+    }
+
+    let listaProdutosCacheGlobal = [];
+
+    // Salva cache ao carregar estoque para facilitar abertura do modal
+    async function carregarEstoque() {
+      try {
+        const response = await fetch(`http://localhost:3000/api/v1/empresas/${empresaAtiva.id}/produtos`);
+        const data = await response.json();
+        listaProdutosCacheGlobal = data.produtos || [];
+        const tbody = document.getElementById('tabela-estoque');
+
+        if (listaProdutosCacheGlobal.length === 0) {
+          tbody.innerHTML = `<tr><td colspan="9" class="p-6 text-center text-slate-400">Nenhum produto cadastrado no estoque.</td></tr>`;
+          return;
+        }
+
+        tbody.innerHTML = listaProdutosCacheGlobal.map(p => `
+          <tr class="hover:bg-slate-50 transition border-b border-slate-100">
+            <td class="p-4 font-mono font-medium">${p.codigo}</td>
+            <td class="p-4 font-medium">${p.nome}</td>
+            <td class="p-4 text-slate-500">${p.categoria || '-'}</td>
+            <td class="p-4 text-center">${p.unidade}</td>
+            <td class="p-4 text-right font-bold">${Number(p.quantidade_disponivel).toLocaleString('pt-BR')}</td>
+            <td class="p-4 text-right">R$ ${Number(p.custo_unitario).toLocaleString('pt-BR', {minimumFractionDigits: 2})}</td>
+            <td class="p-4 text-right font-semibold text-blue-600">R$ ${Number(p.valor_total).toLocaleString('pt-BR', {minimumFractionDigits: 2})}</td>
+            <td class="p-4 text-center">
+              <span class="px-2 py-1 rounded-full text-xs font-semibold ${p.ativo ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-700'}">
+                ${p.ativo ? 'Ativo' : 'Inativo'}
+              </span>
+            </td>
+            <td class="p-4 text-center space-x-2">
+              <button onclick="abrirModalEditar(${p.id})" title="Editar" class="text-blue-600 hover:text-blue-800 font-medium">Editar</button>
+              <button onclick="alternarStatusProduto(${p.id}, ${!p.ativo})" title="${p.ativo ? 'Inativar' : 'Ativar'}" class="${p.ativo ? 'text-red-600 hover:text-red-800' : 'text-emerald-600 hover:text-emerald-800'} font-medium">
+                ${p.ativo ? 'Inativar' : 'Ativar'}
+              </button>
+            </td>
+          </tr>
+        `).join('');
+      } catch (error) {
+        console.error('Erro ao carregar estoque:', error);
+      }
+    }
+
+    function abrirModalEditar(id) {
+      const produto = listaProdutosCacheGlobal.find(p => p.id == id);
+      if (!produto) return;
+
+      document.getElementById('edit-prod-id').value = produto.id;
+      document.getElementById('edit-prod-codigo').value = produto.codigo;
+      document.getElementById('edit-prod-nome').value = produto.nome;
+      document.getElementById('edit-prod-descricao').value = produto.descricao || '';
+      document.getElementById('edit-prod-unidade').value = produto.unidade || 'unidade';
+      document.getElementById('edit-prod-custo').value = produto.custo_unitario;
+      document.getElementById('edit-prod-categoria').value = produto.categoria || '';
+
+      document.getElementById('erro-edicao').classList.add('hidden');
+      document.getElementById('modal-editar-produto').classList.remove('hidden');
+    }
+
+    function fecharModalEditar() {
+      document.getElementById('modal-editar-produto').classList.add('hidden');
+    }
+
+    // Submissão do formulário de edição via Modal
+    document.getElementById('form-editar-produto').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const id = document.getElementById('edit-prod-id').value;
+      const erroDiv = document.getElementById('erro-edicao');
+      erroDiv.classList.add('hidden');
+
+      const payload = {
+        codigo: document.getElementById('edit-prod-codigo').value,
+        nome: document.getElementById('edit-prod-nome').value,
+        descricao: document.getElementById('edit-prod-descricao').value,
+        unidade: document.getElementById('edit-prod-unidade').value,
+        custo_unitario: Number(document.getElementById('edit-prod-custo').value),
+        categoria: document.getElementById('edit-prod-categoria').value
+      };
+
+      try {
+        const res = await fetch(`http://localhost:3000/api/v1/empresas/${empresaAtiva.id}/produtos/${id}`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Erro ao atualizar produto.');
+
+        fecharModalEditar();
+        carregarEstoque();
+        alert('Produto atualizado com sucesso!');
+      } catch (err) {
+        erroDiv.textContent = err.message;
+        erroDiv.classList.remove('hidden');
+      }
+    });
+
+    // Função unificada para Inativar ou Ativar o produto
+    async function alternarStatusProduto(id, novoStatus) {
+      const acao = novoStatus ? 'ativar' : 'inativar';
+      if (!confirm(`Deseja realmente ${acao} este produto?`)) return;
+
+      try {
+        const res = await fetch(`http://localhost:3000/api/v1/empresas/${empresaAtiva.id}/produtos/${id}/toggle-ativo`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ ativo: novoStatus })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error);
+
+        alert(data.message);
+        carregarEstoque();
+      } catch (err) {
+        alert(err.message);
+      }
+    }
+
+    function abrirModalProduto() {
+      document.getElementById('form-produto').reset();
+      document.getElementById('modal-produto').classList.remove('hidden');
+    }
+
+    function fecharModalProduto() {
+      document.getElementById('modal-produto').classList.add('hidden');
+    }
+
+    // Cadastro de novo produto
+    document.getElementById('form-produto').addEventListener('submit', async (e) => {
+      e.preventDefault();
+
+      const payload = {
+        codigo: document.getElementById('prod-codigo').value,
+        nome: document.getElementById('prod-nome').value,
+        unidade: document.getElementById('prod-unidade').value,
+        custo_unitario: document.getElementById('prod-custo').value,
+        quantidade_inicial: document.getElementById('prod-qtd').value,
+        categoria: document.getElementById('prod-categoria').value
+      };
+
+      try {
+        const response = await fetch(`http://localhost:3000/api/v1/empresas/${empresaAtiva.id}/produtos`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || 'Erro ao cadastrar produto.');
+
+        fecharModalProduto();
+        carregarEstoque();
+        alert('Produto cadastrado com sucesso!');
+      } catch (error) {
+        alert(error.message);
+      }
+    });
+
+    // Abrir modal de movimentação e carregar produtos ativos
+    async function abrirModalMovimentacao() {
+      const selectProduto = document.getElementById('mov-produto');
+      selectProduto.innerHTML = '<option value="">Carregando produtos...</option>';
+      document.getElementById('form-movimentacao').reset();
+      document.getElementById('info-produto-selecionado').textContent = '';
+
+      try {
+        const response = await fetch(`http://localhost:3000/api/v1/empresas/${empresaAtiva.id}/produtos?ativo=true`);
+        const data = await response.json();
+
+        if (!response.ok) throw new Error(data.error || 'Erro ao carregar produtos.');
+
+        listaProdutosCache = data.produtos || [];
+
+        if (listaProdutosCache.length === 0) {
+          selectProduto.innerHTML = '<option value="">Nenhum produto ativo cadastrado</option>';
+          alert('Cadastre pelo menos um produto ativo antes de registrar movimentações.');
+          return;
+        }
+
+        selectProduto.innerHTML = '<option value="">Selecione um produto...</option>' +
+          listaProdutosCache.map(p => `<option value="${p.id}">${p.codigo} - ${p.nome}</option>`).join('');
+
+        document.getElementById('modal-movimentacao').classList.remove('hidden');
+        atualizarComportamentoMovimentacao();
+      } catch (error) {
+        console.error('Erro ao abrir movimentação:', error);
+        alert(error.message || 'Erro ao carregar produtos para movimentação.');
+      }
+    }
+
+    function fecharModalMovimentacao() {
+      document.getElementById('modal-movimentacao').classList.add('hidden');
+    }
+
+    function atualizarComportamentoMovimentacao() {
+      const tipo = document.getElementById('mov-tipo').value;
+      const grupoCusto = document.getElementById('grupo-custo');
+      const grupoJustificativa = document.getElementById('grupo-justificativa');
+      const labelQtd = document.getElementById('label-quantidade');
+      const inputCusto = document.getElementById('mov-custo');
+      const inputJustificativa = document.getElementById('mov-justificativa');
+
+      const produtoId = document.getElementById('mov-produto').value;
+      const produto = listaProdutosCache.find(p => p.id == produtoId);
+
+      if (produto) {
+        document.getElementById('info-produto-selecionado').innerHTML =
+          `Saldo atual: <b>${Number(produto.quantidade_disponivel).toLocaleString('pt-BR')} ${produto.unidade}</b> | Custo Médio Vigente: <b>R$ ${Number(produto.custo_unitario).toLocaleString('pt-BR', {minimumFractionDigits: 2})}</b>`;
+      } else {
+        document.getElementById('info-produto-selecionado').textContent = '';
+      }
+
+      if (tipo === 'ENTRADA') {
+        grupoCusto.classList.remove('hidden');
+        inputCusto.required = true;
+        inputCusto.value = produto ? produto.custo_unitario : '0';
+        grupoJustificativa.classList.add('hidden');
+        inputJustificativa.required = false;
+        labelQtd.textContent = 'Quantidade de Entrada *';
+      } else if (tipo === 'SAIDA') {
+        grupoCusto.classList.add('hidden');
+        inputCusto.required = false;
+        grupoJustificativa.classList.add('hidden');
+        inputJustificativa.required = false;
+        labelQtd.textContent = 'Quantidade de Saída *';
+      } else if (tipo === 'AJUSTE') {
+        grupoCusto.classList.add('hidden');
+        inputCusto.required = false;
+        grupoJustificativa.classList.remove('hidden');
+        inputJustificativa.required = true;
+        labelQtd.textContent = 'Nova Quantidade Física (Saldo Final) *';
+      }
+    }
+
+    document.getElementById('mov-produto').addEventListener('change', atualizarComportamentoMovimentacao);
+
+    // Envio de movimentação
+    document.getElementById('form-movimentacao').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const btnSalvar = document.getElementById('btn-salvar-mov');
+      btnSalvar.disabled = true;
+      btnSalvar.textContent = 'Salvando...';
+
+      const payload = {
+        produto_id: Number(document.getElementById('mov-produto').value),
+        tipo: document.getElementById('mov-tipo').value,
+        quantidade: Number(document.getElementById('mov-quantidade').value),
+        custo_unitario: Number(document.getElementById('mov-custo').value) || 0,
+        origem: 'MANUAL',
+        justificativa: document.getElementById('mov-justificativa').value || null
+      };
+
+      try {
+        const response = await fetch(`http://localhost:3000/api/v1/empresas/${empresaAtiva.id}/movimentacoes`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || 'Erro ao registrar movimentação.');
+
+        fecharModalMovimentacao();
+        await carregarEstoque();
+        alert(data.message || 'Movimentação registrada com sucesso!');
+      } catch (error) {
+        alert(error.message);
+      } finally {
+        btnSalvar.disabled = false;
+        btnSalvar.textContent = 'Confirmar Movimentação';
+      }
+    });
+
+    // Ações do CRUD: Editar Produto
+    async function editarProduto(id) {
+      try {
+        const res = await fetch(`http://localhost:3000/api/v1/empresas/${empresaAtiva.id}/produtos`);
+        const data = await res.json();
+        const produto = data.produtos.find(p => p.id == id);
+
+        if (!produto) return alert('Produto não encontrado.');
+
+        const novoNome = prompt('Editar Nome do Produto:', produto.nome);
+        if (novoNome === null) return;
+
+        const novaCategoria = prompt('Editar Categoria:', produto.categoria || '');
+        if (novaCategoria === null) return;
+
+        const payload = {
+          nome: novoNome,
+          descricao: produto.descricao || '',
+          unidade: produto.unidade,
+          categoria: novaCategoria,
+          custo_unitario: produto.custo_unitario
+        };
+
+        const updateRes = await fetch(`http://localhost:3000/api/v1/empresas/${empresaAtiva.id}/produtos/${id}`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+
+        const updateData = await updateRes.json();
+        if (!updateRes.ok) throw new Error(updateData.error);
+
+        alert('Produto atualizado com sucesso!');
+        carregarEstoque();
+      } catch (err) {
+        alert(err.message);
+      }
+    }
+
+    // Ações do CRUD: Inativar Produto
+    async function inativarProduto(id) {
+      if (!confirm('Deseja realmente inativar/remover este produto?')) return;
+
+      try {
+        const res = await fetch(`http://localhost:3000/api/v1/empresas/${empresaAtiva.id}/produtos/${id}/inativar`, {
+          method: 'PATCH'
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error);
+
+        alert(data.message);
+        carregarEstoque();
+      } catch (err) {
+        alert(err.message);
+      }
+    }
+  </script>
+</body>
+</html>
