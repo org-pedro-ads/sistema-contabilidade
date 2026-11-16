@@ -7,13 +7,15 @@ const lancamentoRoutes = require('./routes/lancamentoRoutes');
 const relatorioRoutes = require('./routes/relatorioRoutes');
 const estoqueRoutes = require('./routes/estoque');
 
+const path = require('path');
+
 const app = express();
 
 app.use(cors());
 app.use(express.json());
-app.use(express.static('public'));
-const path = require('path');
-app.use(express.static(path.join(__dirname, '../')));
+
+// Serve o frontend estatico a partir da raiz do projeto.
+app.use(express.static(path.join(__dirname, '../../frontend')));
 
 // Rota de Teste de Conexão com o Banco de Dados
 app.get('/api/v1/health', async (req, res) => {
