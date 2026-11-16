@@ -161,3 +161,6 @@ CREATE INDEX IF NOT EXISTS idx_lancamentos_empresa_data_numero ON lancamentos (e
 CREATE INDEX IF NOT EXISTS idx_lancamento_linhas_conta ON lancamento_linhas (conta_id);
 CREATE INDEX IF NOT EXISTS idx_lancamento_linhas_lancamento ON lancamento_linhas (lancamento_id);
 CREATE UNIQUE INDEX IF NOT EXISTS uq_lancamentos_idempotencia ON lancamentos (empresa_id, chave_idempotencia) WHERE chave_idempotencia IS NOT NULL;
+
+-- Uma única carga de saldos iniciais ativa por empresa.
+CREATE UNIQUE INDEX IF NOT EXISTS uq_saldo_inicial_ativo ON lancamentos (empresa_id) WHERE tipo_origem = 'SALDO_INICIAL' AND deleted_at IS NULL;

@@ -14,6 +14,10 @@ const CAMPOS_LANCAMENTO = `
   l.created_at
 `;
 
+// Tipos de conta aceitos em uma carga de saldos iniciais. Receitas e despesas
+// são resultado do exercício e não compõem a posição patrimonial de abertura.
+const TIPOS_PATRIMONIAIS = ['Ativo', 'Passivo', 'Patrimônio Líquido'];
+
 // Monta o lançamento completo a partir do cabeçalho e das linhas.
 function montarLancamento(cabecalho, linhas) {
   const linhasFormatadas = linhas
@@ -188,7 +192,8 @@ const processarLancamento = async ({
   tipoOrigem = 'MANUAL',
   lancamentoId = null,
   chaveIdempotencia = null,
-  lancamentoOrigemId = null
+  lancamentoOrigemId = null,
+  tiposPermitidos = null
 }) => {
   if (!dataValida(data)) {
     throw { status: 400, message: 'Data inválida. Use o formato YYYY-MM-DD.' };
@@ -230,7 +235,7 @@ const processarLancamento = async ({
 
     for (const linha of linhasNormalizadas) {
       const contaCheck = await client.query(
-        'SELECT id, ativo FROM plano_contas WHERE id = $1 AND empresa_id = $2 AND deleted_at IS NULL',
+        'SELECT id, ativo, tipo, codigo, nome FROM plano_contas WHERE id = $1 AND empresa_id = $2 AND deleted_at IS NULL',
         [linha.conta_id, empresaId]
       );
 
@@ -238,12 +243,23 @@ const processarLancamento = async ({
         throw { status: 403, message: `A conta ID ${linha.conta_id} não pertence a esta empresa ou não existe.` };
       }
 
-      if (!contaCheck.rows[0].ativo) {
+      const conta = contaCheck.rows[0];
+
+      if (!conta.ativo) {
         throw { status: 400, message: `A conta ID ${linha.conta_id} está inativa e não pode ser utilizada em lançamentos.` };
+      }
+
+      if (tiposPermitidos && !tiposPermitidos.includes(conta.tipo)) {
+        throw {
+          status: 400,
+          message: `A conta ${conta.codigo} - ${conta.nome} (${conta.tipo}) não pode ser usada nos saldos iniciais. ` +
+            'Informe apenas contas de Ativo, Passivo ou Patrimônio Líquido.'
+        };
       }
     }
 
     let lancamentoIdFinal = lancamentoId;
+    let numeroFinal = null;
 
     if (lancamentoId) {
       const anteriores = await buscarLancamentoCompleto(client, empresaId, lancamentoId);
@@ -251,6 +267,8 @@ const processarLancamento = async ({
       if (!anteriores) {
         throw { status: 404, message: 'Lançamento não encontrado para esta empresa.' };
       }
+
+      numeroFinal = anteriores.numero;
 
       if (anteriores.tipo_origem === 'ESTORNO') {
         throw { status: 409, message: 'Lançamentos de estorno não podem ser editados. Registre um novo lançamento.' };
@@ -290,6 +308,7 @@ const processarLancamento = async ({
       );
 
       const numero = Number(proximo.rows[0].proximo);
+      numeroFinal = numero;
 
       const lancRes = await client.query(
         `INSERT INTO lancamentos
@@ -307,6 +326,20 @@ const processarLancamento = async ({
         'INSERT INTO lancamento_linhas (lancamento_id, conta_id, tipo, valor) VALUES ($1, $2, $3, $4)',
         [lancamentoIdFinal, linha.conta_id, linha.tipo, centavosParaSql(linha.valor_centavos)]
       );
+    }
+
+    if (!lancamentoId) {
+      await registrarAuditoria(client, empresaId, 'lancamentos', lancamentoIdFinal, 'INSERT', null, {
+        numero: numeroFinal,
+        data,
+        historico: historico.trim(),
+        tipo_origem: tipoOrigem,
+        linhas: linhasNormalizadas.map((linha) => ({
+          conta_id: linha.conta_id,
+          tipo: linha.tipo,
+          valor: centavosParaSql(linha.valor_centavos)
+        }))
+      });
     }
 
     if (tipoOrigem === 'ESTORNO' && lancamentoOrigemId) {
@@ -343,6 +376,13 @@ const processarLancamento = async ({
       throw {
         status: 409,
         message: 'A chave de idempotência informada já foi utilizada por um lançamento excluído. Gere uma nova chave.'
+      };
+    }
+
+    if (error.code === '23505' && error.constraint === 'uq_saldo_inicial_ativo') {
+      throw {
+        status: 409,
+        message: 'Já existe uma carga de saldos iniciais ativa para esta empresa. Atualize a carga existente.'
       };
     }
 
@@ -450,6 +490,10 @@ const estornarLancamento = async (req, res) => {
       return res.status(400).json({ error: 'Não é permitido estornar um lançamento de estorno.' });
     }
 
+    if (original.tipo_origem === 'SALDO_INICIAL') {
+      return res.status(409).json({ error: 'Saldos iniciais não são estornados. Corrija a carga na tela de Saldos Iniciais.' });
+    }
+
     const jaEstornado = await db.query(
       `SELECT id FROM lancamentos
         WHERE empresa_id = $1 AND lancamento_origem_id = $2
@@ -485,20 +529,210 @@ const estornarLancamento = async (req, res) => {
   }
 };
 
+// ------------------------------------------------------------ Saldos iniciais
+
+function formatarDataBr(iso) {
+  if (!iso) return '-';
+  const [ano, mes, dia] = String(iso).split('-');
+  return `${dia}/${mes}/${ano}`;
+}
+
+function diaAnterior(iso) {
+  const data = new Date(`${iso}T00:00:00Z`);
+  data.setUTCDate(data.getUTCDate() - 1);
+  return data.toISOString().slice(0, 10);
+}
+
+function dataBasePadraoSugerida(primeiraMovimentacao) {
+  if (primeiraMovimentacao) return diaAnterior(primeiraMovimentacao);
+  return `${new Date().getUTCFullYear()}-01-01`;
+}
+
+async function buscarCargaSaldosIniciais(empresaId) {
+  const result = await db.query(
+    `SELECT id
+       FROM lancamentos
+      WHERE empresa_id = $1
+        AND tipo_origem = 'SALDO_INICIAL'
+        AND deleted_at IS NULL
+      ORDER BY id ASC
+      LIMIT 1`,
+    [empresaId]
+  );
+
+  if (result.rows.length === 0) return null;
+
+  return buscarLancamentoCompleto(db, empresaId, result.rows[0].id);
+}
+
+async function primeiraMovimentacao(empresaId, ignorarLancamentoId = null) {
+  const result = await db.query(
+    `SELECT to_char(MIN(data), 'YYYY-MM-DD') AS primeira_data
+       FROM lancamentos
+      WHERE empresa_id = $1
+        AND deleted_at IS NULL
+        AND tipo_origem <> 'SALDO_INICIAL'
+        AND ($2::int IS NULL OR id <> $2::int)`,
+    [empresaId, ignorarLancamentoId]
+  );
+
+  return result.rows[0].primeira_data || null;
+}
+
+// A abertura deve representar a posição anterior ao primeiro movimento.
+async function validarDataBaseSaldosIniciais(empresaId, data, ignorarLancamentoId = null) {
+  const primeira = await primeiraMovimentacao(empresaId, ignorarLancamentoId);
+
+  if (primeira && data >= primeira) {
+    throw {
+      status: 409,
+      message: `A data-base (${formatarDataBr(data)}) deve ser anterior ao primeiro lançamento da empresa (${formatarDataBr(primeira)}).`
+    };
+  }
+}
+
+// Consulta a carga ativa de saldos iniciais e o contexto para edição.
+const obterSaldosIniciais = async (req, res) => {
+  const { id: empresaId } = req.params;
+
+  try {
+    if (!await verificarEmpresa(db, empresaId)) {
+      return res.status(404).json({ error: 'Empresa não encontrada.' });
+    }
+
+    const carga = await buscarCargaSaldosIniciais(empresaId);
+    const primeira = await primeiraMovimentacao(empresaId, carga ? carga.id : null);
+
+    if (!carga) {
+      const alertas = [];
+
+      if (primeira) {
+        alertas.push({
+          tipo: 'info',
+          mensagem: `A empresa já possui lançamentos a partir de ${formatarDataBr(primeira)}. A data-base deve ser anterior a essa data.`
+        });
+      }
+
+      return res.status(200).json({
+        existe: false,
+        pode_editar: true,
+        data_base_sugerida: dataBasePadraoSugerida(primeira),
+        primeira_movimentacao: primeira,
+        alertas
+      });
+    }
+
+    const posteriores = await db.query(
+      `SELECT COUNT(*)::int AS total
+         FROM lancamentos
+        WHERE empresa_id = $1
+          AND deleted_at IS NULL
+          AND tipo_origem <> 'SALDO_INICIAL'
+          AND data > $2::date`,
+      [empresaId, carga.data]
+    );
+
+    const alertas = [];
+
+    if (carga.totais && carga.totais.equilibrado === false) {
+      alertas.push({
+        tipo: 'inconsistencia',
+        mensagem: 'A carga de saldos iniciais está desequilibrada. Edite os valores para corrigir.'
+      });
+    }
+
+    if (primeira && carga.data >= primeira) {
+      alertas.push({
+        tipo: 'inconsistencia',
+        mensagem: `A data-base está igual ou posterior ao primeiro lançamento (${formatarDataBr(primeira)}). Ajuste a data na edição.`
+      });
+    }
+
+    if (posteriores.rows[0].total > 0) {
+      alertas.push({
+        tipo: 'aviso',
+        mensagem: `Existem ${posteriores.rows[0].total} lançamento(s) posterior(es) à data-base. Alterar os saldos iniciais recalcula o Balanço, o Balancete e a DFC.`
+      });
+    }
+
+    return res.status(200).json({
+      existe: true,
+      lancamento: carga,
+      pode_editar: true,
+      data_base_sugerida: carga.data,
+      primeira_movimentacao: primeira,
+      alertas
+    });
+  } catch (error) {
+    console.error('Erro ao consultar saldos iniciais:', error);
+    res.status(500).json({ error: 'Erro interno ao consultar saldos iniciais.' });
+  }
+};
+
+// Cria ou atualiza a carga única de saldos iniciais da empresa.
+const salvarSaldosIniciais = async (req, res) => {
+  const { id: empresaId } = req.params;
+  const { data, linhas } = req.body || {};
+
+  try {
+    if (!dataValida(data)) {
+      return res.status(400).json({ error: 'Data inválida. Use o formato YYYY-MM-DD.' });
+    }
+
+    if (!await verificarEmpresa(db, empresaId)) {
+      return res.status(404).json({ error: 'Empresa não encontrada.' });
+    }
+
+    const existente = await buscarCargaSaldosIniciais(empresaId);
+
+    await validarDataBaseSaldosIniciais(empresaId, data, existente ? existente.id : null);
+
+    const historico = `Carga de Saldos Iniciais em ${data}`;
+    const lancamento = await processarLancamento({
+      empresaId,
+      data,
+      historico,
+      linhas,
+      tipoOrigem: 'SALDO_INICIAL',
+      lancamentoId: existente ? existente.id : null,
+      tiposPermitidos: TIPOS_PATRIMONIAIS
+    });
+
+    return res.status(existente ? 200 : 201).json({
+      message: existente
+        ? 'Saldos iniciais atualizados com sucesso.'
+        : 'Saldos iniciais registrados com sucesso.',
+      lancamento
+    });
+  } catch (error) {
+    res.status(error.status || 500).json({ error: error.message || 'Erro interno ao salvar saldos iniciais.' });
+  }
+};
+
 // Registrar Saldos Iniciais
 const registrarSaldosIniciais = async (req, res) => {
   const { id: empresaId } = req.params;
-  const { data, linhas } = req.body;
+  const { data, linhas } = req.body || {};
 
   try {
+    if (!dataValida(data)) {
+      return res.status(400).json({ error: 'Data inválida. Use o formato YYYY-MM-DD.' });
+    }
+
+    if (!await verificarEmpresa(db, empresaId)) {
+      return res.status(404).json({ error: 'Empresa não encontrada.' });
+    }
+
     const existingCheck = await db.query(
       "SELECT id FROM lancamentos WHERE empresa_id = $1 AND tipo_origem = 'SALDO_INICIAL' AND deleted_at IS NULL",
       [empresaId]
     );
 
     if (existingCheck.rows.length > 0) {
-      return res.status(409).json({ error: 'Saldos iniciais já cadastrados para esta empresa. Utilize o estorno caso precise corrigir.' });
+      return res.status(409).json({ error: 'Saldos iniciais já cadastrados para esta empresa. Utilize a edição da carga existente.' });
     }
+
+    await validarDataBaseSaldosIniciais(empresaId, data);
 
     const historico = `Carga de Saldos Iniciais em ${data}`;
     const novoLancamento = await processarLancamento({
@@ -506,7 +740,8 @@ const registrarSaldosIniciais = async (req, res) => {
       data,
       historico,
       linhas,
-      tipoOrigem: 'SALDO_INICIAL'
+      tipoOrigem: 'SALDO_INICIAL',
+      tiposPermitidos: TIPOS_PATRIMONIAIS
     });
 
     res.status(201).json({ message: 'Saldos iniciais registrados com sucesso.', lancamento: novoLancamento });
@@ -522,5 +757,7 @@ module.exports = {
   editarLancamento,
   excluirLancamento,
   estornarLancamento,
-  registrarSaldosIniciais
+  registrarSaldosIniciais,
+  obterSaldosIniciais,
+  salvarSaldosIniciais
 };

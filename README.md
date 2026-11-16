@@ -44,6 +44,7 @@ Para bancos já existentes, aplique as migrações incrementais (sem reexecutar 
 
 ```bash
 psql -U postgres -d contabilidade -f database/migrations/001_livros_contabeis.sql
+psql -U postgres -d contabilidade -f database/migrations/002_saldos_iniciais.sql
 ```
 
 ### 3. Configuração
@@ -115,10 +116,24 @@ em duplicidade.
 - testes: `npm run test:livros` (ou `npm test` para todos)
 - regras e decisões: [`docs/relatorios/livros.md`](docs/relatorios/livros.md)
 
+## Saldos iniciais
+
+A tela `frontend/saldos-iniciais.html` registra a posição patrimonial de abertura
+da empresa:
+
+- inclui e edita cada conta em um formulário modal, sem transformar a tabela em linhas de digitação;
+- preenche débitos e créditos com totais e situação em tempo real;
+- bloqueia o salvamento enquanto débitos e créditos não forem iguais;
+- permite aplicar a diferença em Lucros/Prejuízos Acumulados;
+- grava um único lançamento `SALDO_INICIAL` por empresa e permite editá-lo depois.
+
+API: `GET|POST|PUT /api/v1/empresas/:id/lancamentos/saldos-iniciais`.
+
 ## Funcionalidades disponíveis
 
 - Cadastro e seleção de empresas
 - Plano de contas
+- Saldos iniciais com conferência de equilíbrio e edição auditada
 - Lançamentos com partidas dobradas, numeração sequencial por empresa,
   idempotência e estorno auditado
 - Livro Diário (filtros por período, histórico e número)

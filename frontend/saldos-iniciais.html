@@ -1,0 +1,810 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sistema de Contabilidade - Saldos Iniciais</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    [hidden] { display: none !important; }
+    @media print {
+      .no-print { display: none !important; }
+      body { background: #fff; }
+      .print-flat { box-shadow: none !important; border: 1px solid #e2e8f0; }
+      input { border: none !important; background: transparent !important; }
+    }
+  </style>
+</head>
+<body class="bg-slate-100 min-h-screen text-slate-800">
+  <div class="max-w-6xl mx-auto p-6">
+
+    <!-- Cabeçalho compacto -->
+    <header class="bg-white border border-slate-200 rounded-lg px-6 py-4 mb-4 print-flat">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h1 class="text-xl font-semibold text-slate-800">Saldos Iniciais</h1>
+          <p class="text-xs text-slate-500">Posição patrimonial de abertura do exercício</p>
+        </div>
+        <div class="flex items-center gap-4 text-sm">
+          <div class="text-right">
+            <span class="block text-[11px] text-slate-500 uppercase tracking-wide">Empresa</span>
+            <span id="nome-empresa-ativa" class="font-semibold text-slate-700">Nenhuma selecionada</span>
+          </div>
+          <a href="index.html" class="text-blue-600 hover:text-blue-800 font-medium no-print">← Empresas</a>
+        </div>
+      </div>
+
+      <nav class="mt-3 pt-3 border-t border-slate-100 flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-500 no-print">
+        <a href="plano-contas.html" class="hover:text-blue-700">Plano de Contas</a>
+        <a href="saldos-iniciais.html" class="font-semibold text-blue-700">Saldos Iniciais</a>
+        <a href="lancamentos.html" class="hover:text-blue-700">Lançamentos</a>
+        <a href="estoque.html" class="hover:text-blue-700">Estoque</a>
+        <a href="livro-diario.html" class="hover:text-blue-700">Livro Diário</a>
+        <a href="livro-razao.html" class="hover:text-blue-700">Livro Razão</a>
+        <a href="balancete.html" class="hover:text-blue-700">Balancete</a>
+        <a href="balanco-patrimonial.html" class="hover:text-blue-700">Balanço</a>
+        <a href="dre.html" class="hover:text-blue-700">DRE</a>
+        <a href="dfc.html" class="hover:text-blue-700">DFC</a>
+      </nav>
+    </header>
+
+    <!-- Estado: carregando -->
+    <section id="estado-carregando" class="bg-white border border-slate-200 rounded-lg p-6 text-center text-sm text-slate-500">
+      Carregando saldos iniciais...
+    </section>
+
+    <!-- Estado: sem empresa -->
+    <section id="estado-sem-empresa" class="bg-white border border-slate-200 rounded-lg p-6 text-center hidden">
+      <p class="text-amber-700 font-medium mb-3">Selecione uma empresa na tela inicial para informar os saldos iniciais.</p>
+      <a href="index.html" class="inline-block bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition">Ir para a Tela Inicial</a>
+    </section>
+
+    <!-- Conteúdo -->
+    <div id="conteudo" class="hidden space-y-3">
+
+      <div id="mensagem-global" class="hidden rounded-lg px-4 py-2.5 text-sm font-medium"></div>
+      <section id="alertas" class="space-y-2"></section>
+
+      <!-- Dados da carga + tabela -->
+      <section id="secao-formulario" class="bg-white border border-slate-200 rounded-lg print-flat">
+
+        <!-- Data-base e situação -->
+        <div class="px-5 py-4 border-b border-slate-200 flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+          <div class="flex flex-col sm:flex-row sm:items-end gap-4">
+            <div>
+              <label for="data-base" class="block text-xs font-medium text-slate-600 mb-1">Data-base</label>
+              <input type="date" id="data-base" class="border border-slate-300 rounded-md px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:bg-slate-100 disabled:text-slate-500">
+            </div>
+            <div id="info-carga" class="text-sm text-slate-600 pb-1.5">
+              Nenhuma carga registrada.
+            </div>
+          </div>
+
+          <div class="flex flex-wrap gap-2 no-print">
+            <button type="button" id="btn-descartar" class="hidden bg-white hover:bg-slate-50 border border-slate-300 text-slate-700 px-4 py-2 rounded-md text-sm font-medium transition">Descartar alterações</button>
+            <button type="button" onclick="window.print()" class="bg-white hover:bg-slate-50 border border-slate-300 text-slate-700 px-4 py-2 rounded-md text-sm font-medium transition">Imprimir</button>
+          </div>
+        </div>
+
+        <!-- Inclusão de contas -->
+        <div id="barra-inclusao" class="px-5 py-3 border-b border-slate-200 bg-slate-50 flex flex-wrap items-center justify-between gap-2 no-print">
+          <div class="flex items-center gap-2">
+            <button type="button" id="btn-nova-conta" class="bg-slate-700 hover:bg-slate-800 text-white px-4 py-1.5 rounded-md text-sm font-medium transition disabled:bg-slate-300 disabled:cursor-not-allowed">
+              + Incluir conta
+            </button>
+            <span class="text-xs text-slate-500">Contas de Ativo, Passivo e Patrimônio Líquido.</span>
+          </div>
+          <span id="contador-contas" class="text-xs text-slate-500"></span>
+        </div>
+
+        <!-- Tabela -->
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-white border-b border-slate-200 text-[11px] font-semibold text-slate-500 uppercase tracking-wide">
+                <th class="px-4 py-2.5 w-28">Código</th>
+                <th class="px-4 py-2.5">Conta</th>
+                <th class="px-4 py-2.5 w-40 text-right">Débito</th>
+                <th class="px-4 py-2.5 w-40 text-right">Crédito</th>
+                <th class="px-4 py-2.5 w-32 text-right no-print">Ações</th>
+              </tr>
+            </thead>
+            <tbody id="tabela-contas" class="divide-y divide-slate-100 text-sm">
+              <tr><td colspan="5" class="px-4 py-8 text-center text-slate-400">Nenhuma conta incluída.</td></tr>
+            </tbody>
+            <tfoot id="rodape-tabela"></tfoot>
+          </table>
+        </div>
+
+        <!-- Rodapé com totais e ações -->
+        <div class="px-5 py-3 border-t border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div id="status-rodape" class="text-sm text-slate-600"></div>
+          <div class="flex items-center gap-2 no-print">
+            <button type="button" id="btn-balancear" class="hidden text-sm font-medium text-amber-700 hover:text-amber-900 hover:underline">
+              Aplicar diferença em Lucros/Prejuízos Acumulados
+            </button>
+            <button type="button" id="btn-salvar" class="bg-blue-600 hover:bg-blue-700 disabled:bg-slate-300 disabled:text-slate-500 disabled:cursor-not-allowed text-white px-5 py-2 rounded-md text-sm font-medium transition">
+              Salvar
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Estado sem plano de contas -->
+      <section id="estado-sem-contas" class="bg-white border border-slate-200 rounded-lg p-6 text-center hidden">
+        <p class="text-amber-700 font-medium mb-3">Esta empresa ainda não possui contas patrimoniais cadastradas.</p>
+        <a href="plano-contas.html" class="inline-block bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition">Carregar Plano de Contas</a>
+      </section>
+    </div>
+  </div>
+
+  <!-- Modal de inclusão/edição de conta -->
+  <div id="modal-conta" hidden class="fixed inset-0 bg-slate-900/50 z-50 flex items-center justify-center p-4 no-print">
+    <div class="bg-white rounded-lg shadow-xl w-full max-w-md max-h-[90vh] overflow-y-auto">
+      <header class="px-5 py-3 border-b border-slate-200 flex items-center justify-between">
+        <h2 id="modal-titulo" class="text-base font-semibold text-slate-800">Incluir conta</h2>
+        <button type="button" id="modal-fechar" class="text-slate-400 hover:text-slate-700 text-xl leading-none px-1">✕</button>
+      </header>
+
+      <form id="form-conta" class="p-5 space-y-4">
+        <div id="modal-erro" class="hidden rounded-md px-3 py-2 text-sm bg-red-50 border border-red-200 text-red-700"></div>
+
+        <div>
+          <label for="modal-conta-id" class="block text-sm font-medium text-slate-600 mb-1">Conta contábil *</label>
+          <select id="modal-conta-id" class="w-full border border-slate-300 rounded-md px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:bg-slate-100 disabled:text-slate-500"></select>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="modal-debito" class="block text-sm font-medium text-slate-600 mb-1">Débito (R$)</label>
+            <input type="text" id="modal-debito" inputmode="decimal" autocomplete="off" placeholder="0,00"
+              class="w-full border border-slate-300 rounded-md px-3 py-2 text-sm text-right font-mono focus:outline-none focus:ring-2 focus:ring-blue-500">
+          </div>
+          <div>
+            <label for="modal-credito" class="block text-sm font-medium text-slate-600 mb-1">Crédito (R$)</label>
+            <input type="text" id="modal-credito" inputmode="decimal" autocomplete="off" placeholder="0,00"
+              class="w-full border border-slate-300 rounded-md px-3 py-2 text-sm text-right font-mono focus:outline-none focus:ring-2 focus:ring-blue-500">
+          </div>
+        </div>
+        <p class="text-xs text-slate-500">Preencha apenas um dos campos. O valor deve ser maior que zero.</p>
+
+        <footer class="flex items-center justify-between gap-2 pt-2">
+          <button type="button" id="modal-remover" class="hidden text-sm font-medium text-red-600 hover:text-red-800">Remover conta</button>
+          <div class="flex items-center gap-2 ml-auto">
+            <button type="button" id="modal-cancelar" class="bg-white hover:bg-slate-50 border border-slate-300 text-slate-700 px-4 py-2 rounded-md text-sm font-medium transition">Cancelar</button>
+            <button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-md text-sm font-medium transition">Aplicar</button>
+          </div>
+        </footer>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    const API_BASE = 'http://localhost:3000/api/v1';
+    const TIPOS_PATRIMONIAIS = ['Ativo', 'Passivo', 'Patrimônio Líquido'];
+    const moeda = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
+    const numero = new Intl.NumberFormat('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+    let empresaAtiva = null;
+    let contas = [];
+    let contasPorId = new Map();
+    let cargaExistente = null;
+    let dataBase = '';
+    let dataBaseSalva = '';
+    let incluidas = new Set();        // ids de contas exibidas na tabela
+    let incluidasSalvas = new Set();
+    let valores = new Map();          // contaId -> { tipo: 'D' | 'C', valorCentavos }
+    let valoresSalvos = new Map();
+    let alertasServidor = [];
+    let salvando = false;
+    let modalModo = 'criar';          // 'criar' | 'editar'
+    let contaModalId = null;
+
+    function escaparHtml(valor) {
+      return String(valor == null ? '' : valor).replace(/[&<>"']/g, (caractere) => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      })[caractere]);
+    }
+
+    function formatarMoeda(centavos) {
+      return moeda.format((Number(centavos) || 0) / 100);
+    }
+
+    function formatarNumero(centavos) {
+      return numero.format((Number(centavos) || 0) / 100);
+    }
+
+    function formatarData(iso) {
+      if (!iso) return '-';
+      const [ano, mes, dia] = String(iso).split('-');
+      return `${dia}/${mes}/${ano}`;
+    }
+
+    function hojeISO() {
+      const agora = new Date();
+      const dois = (valor) => String(valor).padStart(2, '0');
+      return `${agora.getFullYear()}-${dois(agora.getMonth() + 1)}-${dois(agora.getDate())}`;
+    }
+
+    function parseValorCentavos(texto) {
+      let limpo = String(texto == null ? '' : texto).replace(/[^\d.,]/g, '');
+      if (!limpo) return 0;
+
+      if (limpo.includes(',')) {
+        limpo = limpo.replace(/\./g, '').replace(',', '.');
+      } else {
+        const partes = limpo.split('.');
+        if (partes.length > 2) {
+          limpo = partes.slice(0, -1).join('') + '.' + partes[partes.length - 1];
+        }
+      }
+
+      const valor = Number(limpo);
+      if (!Number.isFinite(valor) || valor < 0) return 0;
+      return Math.round(valor * 100);
+    }
+
+    function valorDaConta(contaId, tipo) {
+      const item = valores.get(Number(contaId));
+      return item && item.tipo === tipo ? item.valor : 0;
+    }
+
+    function definirValor(contaId, tipo, centavos) {
+      const id = Number(contaId);
+      if (!centavos || centavos <= 0) {
+        valores.delete(id);
+        return;
+      }
+      valores.set(id, { tipo, valor: centavos });
+    }
+
+    function calcularTotais() {
+      let debitos = 0;
+      let creditos = 0;
+
+      valores.forEach((item) => {
+        if (item.tipo === 'D') debitos += item.valor;
+        else creditos += item.valor;
+      });
+
+      return {
+        debitos,
+        creditos,
+        diferenca: Math.abs(debitos - creditos),
+        equilibrado: debitos > 0 && debitos === creditos
+      };
+    }
+
+    function carregarEmpresaAtiva() {
+      const salva = localStorage.getItem('empresa_ativa');
+      if (!salva) {
+        document.getElementById('estado-sem-empresa').classList.remove('hidden');
+        document.getElementById('estado-carregando').classList.add('hidden');
+        return false;
+      }
+
+      try {
+        empresaAtiva = JSON.parse(salva);
+      } catch (erro) {
+        localStorage.removeItem('empresa_ativa');
+        document.getElementById('estado-sem-empresa').classList.remove('hidden');
+        document.getElementById('estado-carregando').classList.add('hidden');
+        return false;
+      }
+
+      document.getElementById('nome-empresa-ativa').textContent = empresaAtiva.nome || `Empresa ${empresaAtiva.id}`;
+      return true;
+    }
+
+    function mostrarMensagem(texto, tipo = 'success') {
+      const elemento = document.getElementById('mensagem-global');
+      elemento.textContent = texto;
+      elemento.className = `rounded-lg px-4 py-2.5 text-sm font-medium ${
+        tipo === 'success'
+          ? 'bg-emerald-50 border border-emerald-200 text-emerald-800'
+          : 'bg-red-50 border border-red-200 text-red-800'
+      }`;
+      elemento.classList.remove('hidden');
+
+      if (tipo === 'success') {
+        setTimeout(() => elemento.classList.add('hidden'), 5000);
+      }
+    }
+
+    function renderarAlertas() {
+      const container = document.getElementById('alertas');
+      const estilos = {
+        info: 'bg-blue-50 border-blue-200 text-blue-800',
+        aviso: 'bg-amber-50 border-amber-200 text-amber-800',
+        inconsistencia: 'bg-red-50 border-red-200 text-red-800'
+      };
+
+      if (!alertasServidor.length) {
+        container.innerHTML = '';
+        return;
+      }
+
+      container.innerHTML = alertasServidor.map((alerta) => `
+        <div class="border rounded-lg px-4 py-2.5 text-sm ${estilos[alerta.tipo] || estilos.info}">
+          ${escaparHtml(alerta.mensagem)}
+        </div>`).join('');
+    }
+
+    function renderarInformacoes() {
+      const inputData = document.getElementById('data-base');
+      inputData.value = dataBase || hojeISO();
+      inputData.disabled = false;
+
+      const info = document.getElementById('info-carga');
+
+      if (cargaExistente) {
+        info.innerHTML = `Carga registrada no lançamento <span class="font-semibold">nº ${escaparHtml(cargaExistente.numero)}</span>` +
+          ` em ${escaparHtml(formatarData(cargaExistente.data))}.`;
+      } else {
+        info.textContent = 'Nenhuma carga registrada.';
+      }
+    }
+
+    function renderarBotaoNovaConta() {
+      const disponiveis = contas.filter((conta) => !incluidas.has(conta.id));
+      const botao = document.getElementById('btn-nova-conta');
+      botao.disabled = disponiveis.length === 0;
+      botao.title = disponiveis.length === 0 ? 'Todas as contas patrimoniais já foram incluídas.' : '';
+
+      document.getElementById('contador-contas').textContent =
+        `${incluidas.size} conta(s) incluída(s)`;
+    }
+
+    function contasIncluidasOrdenadas() {
+      return [...incluidas]
+        .map((id) => contasPorId.get(Number(id)))
+        .filter(Boolean)
+        .sort((a, b) => String(a.codigo).localeCompare(String(b.codigo), 'pt-BR', { numeric: true }));
+    }
+
+    function celulaValor(conta, coluna) {
+      const centavos = valorDaConta(conta.id, coluna);
+      if (!centavos) {
+        return '<span class="text-slate-300">—</span>';
+      }
+
+      const cor = coluna === 'D' ? 'text-blue-700' : 'text-indigo-700';
+      return `<span class="font-mono ${cor}">${formatarMoeda(centavos)}</span>`;
+    }
+
+    function renderarTabela() {
+      const tbody = document.getElementById('tabela-contas');
+      const lista = contasIncluidasOrdenadas();
+
+      if (lista.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="5" class="px-4 py-8 text-center text-slate-400">
+          Nenhuma conta incluída. Clique em "Incluir conta" para começar.
+        </td></tr>`;
+      } else {
+        tbody.innerHTML = lista.map((conta) => `
+          <tr class="hover:bg-slate-50">
+            <td class="px-4 py-2.5 font-mono text-slate-600">${escaparHtml(conta.codigo)}</td>
+            <td class="px-4 py-2.5 font-medium text-slate-800">${escaparHtml(conta.nome)}</td>
+            <td class="px-4 py-2.5 text-right">${celulaValor(conta, 'D')}</td>
+            <td class="px-4 py-2.5 text-right">${celulaValor(conta, 'C')}</td>
+            <td class="px-4 py-2.5 text-right no-print">
+              <div class="flex items-center justify-end gap-3">
+                <button type="button" data-editar="${conta.id}" class="text-blue-600 hover:text-blue-800 text-xs font-medium">Editar</button>
+                <button type="button" data-remover="${conta.id}" title="Remover conta" class="text-slate-400 hover:text-red-600 text-xs font-bold">✕</button>
+              </div>
+            </td>
+          </tr>`).join('');
+      }
+
+      renderarBotaoNovaConta();
+      renderarRodapeTotais();
+      renderarStatusRodape();
+    }
+
+    function renderarRodapeTotais() {
+      const totais = calcularTotais();
+
+      document.getElementById('rodape-tabela').innerHTML = `
+        <tr class="bg-slate-50 border-t border-slate-200 text-sm font-semibold text-slate-800">
+          <td colspan="2" class="px-4 py-2.5 text-right text-xs uppercase tracking-wide text-slate-500">Totais</td>
+          <td class="px-4 py-2.5 text-right font-mono text-blue-700">${formatarMoeda(totais.debitos)}</td>
+          <td class="px-4 py-2.5 text-right font-mono text-indigo-700">${formatarMoeda(totais.creditos)}</td>
+          <td class="no-print"></td>
+        </tr>`;
+    }
+
+    function renderarStatusRodape() {
+      const totais = calcularTotais();
+      const status = document.getElementById('status-rodape');
+      const botao = document.getElementById('btn-salvar');
+      const balancear = document.getElementById('btn-balancear');
+      const descartar = document.getElementById('btn-descartar');
+      const sujo = estaSujo();
+
+      if (totais.equilibrado) {
+        status.className = 'text-sm text-emerald-700 font-medium';
+        status.textContent = 'Equilibrado: débitos e créditos iguais.';
+      } else if (totais.debitos === 0 && totais.creditos === 0) {
+        status.className = 'text-sm text-slate-500';
+        status.textContent = contasIncluidasOrdenadas().length
+          ? 'Informe os valores de débito e crédito.'
+          : 'Inclua ao menos uma conta para iniciar.';
+      } else {
+        status.className = 'text-sm text-amber-700 font-medium';
+        status.textContent = `Diferença de ${formatarMoeda(totais.diferenca)} entre débitos e créditos.`;
+      }
+
+      botao.textContent = salvando
+        ? 'Salvando...'
+        : (cargaExistente ? 'Salvar alterações' : 'Salvar saldos iniciais');
+      botao.disabled = salvando || !totais.equilibrado || !sujo;
+      balancear.classList.toggle('hidden', totais.equilibrado || totais.diferenca === 0);
+      descartar.classList.toggle('hidden', !sujo);
+    }
+
+    function renderarTudo() {
+      renderarInformacoes();
+      renderarAlertas();
+      renderarTabela();
+    }
+
+    function estaSujo() {
+      if (dataBase !== dataBaseSalva) return true;
+      if (incluidas.size !== incluidasSalvas.size) return true;
+      if (valores.size !== valoresSalvos.size) return true;
+
+      for (const id of incluidas) {
+        if (!incluidasSalvas.has(id)) return true;
+      }
+
+      for (const [contaId, item] of valores) {
+        const salvo = valoresSalvos.get(contaId);
+        if (!salvo || salvo.tipo !== item.tipo || salvo.valor !== item.valor) return true;
+      }
+      return false;
+    }
+
+    function abrirModalNovaConta() {
+      const disponiveis = contas.filter((conta) => !incluidas.has(conta.id));
+      if (disponiveis.length === 0) return;
+
+      modalModo = 'criar';
+      contaModalId = null;
+      document.getElementById('modal-titulo').textContent = 'Incluir conta';
+
+      const grupos = TIPOS_PATRIMONIAIS.map((tipo) => {
+        const itens = disponiveis.filter((conta) => conta.tipo === tipo);
+        if (!itens.length) return '';
+
+        const opcoes = itens.map((conta) => `
+          <option value="${conta.id}">${escaparHtml(conta.codigo)} - ${escaparHtml(conta.nome)}</option>`).join('');
+
+        return `<optgroup label="${escaparHtml(tipo)}">${opcoes}</optgroup>`;
+      }).join('');
+
+      const select = document.getElementById('modal-conta-id');
+      select.disabled = false;
+      select.innerHTML = '<option value="">Selecione uma conta...</option>' + grupos;
+
+      document.getElementById('modal-debito').value = '';
+      document.getElementById('modal-credito').value = '';
+      document.getElementById('modal-remover').classList.add('hidden');
+      esconderErroModal();
+
+      document.getElementById('modal-conta').hidden = false;
+      select.focus();
+    }
+
+    function abrirModalEdicao(contaId) {
+      const conta = contasPorId.get(Number(contaId));
+      if (!conta) return;
+
+      modalModo = 'editar';
+      contaModalId = Number(contaId);
+      document.getElementById('modal-titulo').textContent = 'Editar saldo inicial';
+
+      const select = document.getElementById('modal-conta-id');
+      select.disabled = true;
+      select.innerHTML = `<option value="${conta.id}">${escaparHtml(conta.codigo)} - ${escaparHtml(conta.nome)}</option>`;
+
+      const debito = valorDaConta(conta.id, 'D');
+      const credito = valorDaConta(conta.id, 'C');
+      document.getElementById('modal-debito').value = debito ? formatarNumero(debito) : '';
+      document.getElementById('modal-credito').value = credito ? formatarNumero(credito) : '';
+      document.getElementById('modal-remover').classList.remove('hidden');
+      esconderErroModal();
+
+      document.getElementById('modal-conta').hidden = false;
+      document.getElementById('modal-debito').focus();
+    }
+
+    function fecharModalConta() {
+      document.getElementById('modal-conta').hidden = true;
+      contaModalId = null;
+      esconderErroModal();
+    }
+
+    function esconderErroModal() {
+      const erro = document.getElementById('modal-erro');
+      erro.textContent = '';
+      erro.classList.add('hidden');
+    }
+
+    function mostrarErroModal(mensagem) {
+      const erro = document.getElementById('modal-erro');
+      erro.textContent = mensagem;
+      erro.classList.remove('hidden');
+    }
+
+    function aplicarModalConta(evento) {
+      evento.preventDefault();
+
+      const select = document.getElementById('modal-conta-id');
+      const contaId = modalModo === 'editar' ? contaModalId : Number(select.value);
+
+      if (!contaId) {
+        mostrarErroModal('Selecione uma conta.');
+        return;
+      }
+
+      if (modalModo === 'criar' && incluidas.has(contaId)) {
+        mostrarErroModal('Esta conta já está incluída.');
+        return;
+      }
+
+      const debito = parseValorCentavos(document.getElementById('modal-debito').value);
+      const credito = parseValorCentavos(document.getElementById('modal-credito').value);
+
+      if (debito > 0 && credito > 0) {
+        mostrarErroModal('Preencha apenas o débito ou o crédito, não os dois.');
+        return;
+      }
+
+      if (debito <= 0 && credito <= 0) {
+        mostrarErroModal('Informe um valor maior que zero.');
+        return;
+      }
+
+      incluidas.add(Number(contaId));
+      definirValor(contaId, debito > 0 ? 'D' : 'C', debito > 0 ? debito : credito);
+
+      fecharModalConta();
+      renderarTabela();
+    }
+
+    function removerConta(contaId) {
+      const id = Number(contaId);
+      incluidas.delete(id);
+      valores.delete(id);
+      if (!document.getElementById('modal-conta').hidden) fecharModalConta();
+      renderarTabela();
+    }
+
+    function aplicarDiferencaNoPl() {
+      const contaPl = contas.find((conta) => conta.codigo === '4.0.3')
+        || contas.find((conta) => conta.tipo === 'Patrimônio Líquido');
+
+      if (!contaPl) {
+        mostrarMensagem('Não há conta de Patrimônio Líquido para receber a diferença. Cadastre uma conta no plano de contas.', 'error');
+        return;
+      }
+
+      // Fecha o balanço considerando todas as outras contas, substituindo
+      // qualquer valor anterior na conta de PL.
+      let debitosOutros = 0;
+      let creditosOutros = 0;
+
+      valores.forEach((item, contaId) => {
+        if (Number(contaId) === Number(contaPl.id)) return;
+        if (item.tipo === 'D') debitosOutros += item.valor;
+        else creditosOutros += item.valor;
+      });
+
+      const saldoOutros = debitosOutros - creditosOutros;
+      incluidas.add(Number(contaPl.id));
+
+      if (saldoOutros === 0) {
+        valores.delete(Number(contaPl.id));
+      } else {
+        definirValor(contaPl.id, saldoOutros > 0 ? 'C' : 'D', Math.abs(saldoOutros));
+      }
+
+      renderarTabela();
+      mostrarMensagem(`Diferença aplicada em ${contaPl.codigo} - ${contaPl.nome}.`, 'success');
+    }
+
+    async function carregarDados() {
+      try {
+        const [respostaContas, respostaSaldos] = await Promise.all([
+          fetch(`${API_BASE}/empresas/${empresaAtiva.id}/contas`),
+          fetch(`${API_BASE}/empresas/${empresaAtiva.id}/lancamentos/saldos-iniciais`)
+        ]);
+
+        const dadosContas = await respostaContas.json();
+        const dadosSaldos = await respostaSaldos.json();
+
+        if (!respostaContas.ok) throw new Error(dadosContas.error || 'Erro ao carregar o plano de contas.');
+        if (!respostaSaldos.ok) throw new Error(dadosSaldos.error || 'Erro ao carregar os saldos iniciais.');
+
+        contas = (dadosContas.contas || [])
+          .filter((conta) => conta.ativo && TIPOS_PATRIMONIAIS.includes(conta.tipo));
+        contasPorId = new Map(contas.map((conta) => [Number(conta.id), conta]));
+
+        cargaExistente = dadosSaldos.existe ? dadosSaldos.lancamento : null;
+        alertasServidor = dadosSaldos.alertas || [];
+
+        incluidas = new Set();
+        valores = new Map();
+
+        if (cargaExistente) {
+          const ignoradas = [];
+          const saldosPorConta = new Map();
+
+          cargaExistente.linhas.forEach((linha) => {
+            const contaId = Number(linha.conta_id);
+            if (!contasPorId.has(contaId)) {
+              ignoradas.push(`${linha.conta_codigo} - ${linha.conta_nome}`);
+              return;
+            }
+
+            incluidas.add(contaId);
+            const centavos = Math.round(Number(linha.valor) * 100);
+            const liquido = linha.tipo === 'D' ? centavos : -centavos;
+            saldosPorConta.set(contaId, (saldosPorConta.get(contaId) || 0) + liquido);
+          });
+
+          saldosPorConta.forEach((liquido, contaId) => {
+            if (liquido > 0) valores.set(contaId, { tipo: 'D', valor: liquido });
+            else if (liquido < 0) valores.set(contaId, { tipo: 'C', valor: Math.abs(liquido) });
+          });
+
+          if (ignoradas.length > 0) {
+            alertasServidor.push({
+              tipo: 'aviso',
+              mensagem: `A carga existente possui ${ignoradas.length} conta(s) que não estão disponíveis como conta patrimonial ativa e não serão editadas: ${ignoradas.join('; ')}.`
+            });
+          }
+        }
+
+        incluidasSalvas = new Set(incluidas);
+        valoresSalvos = new Map([...valores].map(([id, item]) => [id, { ...item }]));
+
+        dataBase = cargaExistente
+          ? cargaExistente.data
+          : (dadosSaldos.data_base_sugerida || `${new Date().getFullYear()}-01-01`);
+        dataBaseSalva = dataBase;
+
+        document.getElementById('estado-carregando').classList.add('hidden');
+        document.getElementById('conteudo').classList.remove('hidden');
+
+        const semContas = contas.length === 0;
+        document.getElementById('estado-sem-contas').classList.toggle('hidden', !semContas);
+        document.getElementById('secao-formulario').classList.toggle('hidden', semContas);
+
+        renderarTudo();
+      } catch (erro) {
+        console.error(erro);
+        document.getElementById('estado-carregando').innerHTML =
+          `<span class="text-red-600 font-medium">${escaparHtml(erro.message)}</span>`;
+      }
+    }
+
+    async function salvar() {
+      if (salvando) return;
+
+      const totais = calcularTotais();
+      if (!dataBase) {
+        mostrarMensagem('Informe a data-base dos saldos iniciais.', 'error');
+        return;
+      }
+      if (!totais.equilibrado) {
+        mostrarMensagem('Débitos e créditos precisam ser iguais e maiores que zero.', 'error');
+        return;
+      }
+
+      const linhas = [...valores].map(([contaId, item]) => ({
+        conta_id: Number(contaId),
+        tipo: item.tipo,
+        valor: item.valor / 100
+      }));
+
+      salvando = true;
+      renderarStatusRodape();
+
+      try {
+        const resposta = await fetch(`${API_BASE}/empresas/${empresaAtiva.id}/lancamentos/saldos-iniciais`, {
+          method: cargaExistente ? 'PUT' : 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ data: dataBase, linhas })
+        });
+
+        const dados = await resposta.json();
+        if (!resposta.ok) throw new Error(dados.error || 'Erro ao salvar os saldos iniciais.');
+
+        salvando = false;
+        await carregarDados();
+        mostrarMensagem(dados.message || 'Saldos iniciais salvos com sucesso.', 'success');
+      } catch (erro) {
+        salvando = false;
+        mostrarMensagem(erro.message, 'error');
+        renderarStatusRodape();
+      }
+    }
+
+    // Ações da tabela
+    document.getElementById('tabela-contas').addEventListener('click', (evento) => {
+      const editar = evento.target.closest('[data-editar]');
+      if (editar) {
+        abrirModalEdicao(editar.dataset.editar);
+        return;
+      }
+
+      const remover = evento.target.closest('[data-remover]');
+      if (remover) {
+        removerConta(remover.dataset.remover);
+      }
+    });
+
+    document.getElementById('data-base').addEventListener('change', (evento) => {
+      dataBase = evento.target.value;
+    });
+
+    document.getElementById('btn-nova-conta').addEventListener('click', abrirModalNovaConta);
+    document.getElementById('btn-balancear').addEventListener('click', aplicarDiferencaNoPl);
+
+    // Modal
+    document.getElementById('form-conta').addEventListener('submit', aplicarModalConta);
+    document.getElementById('modal-fechar').addEventListener('click', fecharModalConta);
+    document.getElementById('modal-cancelar').addEventListener('click', fecharModalConta);
+
+    document.getElementById('modal-remover').addEventListener('click', () => {
+      if (contaModalId !== null) removerConta(contaModalId);
+    });
+
+    document.getElementById('modal-conta').addEventListener('click', (evento) => {
+      if (evento.target === evento.currentTarget) fecharModalConta();
+    });
+
+    document.getElementById('modal-debito').addEventListener('input', (evento) => {
+      if (parseValorCentavos(evento.target.value) > 0) {
+        document.getElementById('modal-credito').value = '';
+      }
+    });
+
+    document.getElementById('modal-credito').addEventListener('input', (evento) => {
+      if (parseValorCentavos(evento.target.value) > 0) {
+        document.getElementById('modal-debito').value = '';
+      }
+    });
+
+    document.addEventListener('keydown', (evento) => {
+      if (evento.key === 'Escape' && !document.getElementById('modal-conta').hidden) {
+        fecharModalConta();
+      }
+    });
+
+    document.getElementById('btn-descartar').addEventListener('click', () => {
+      if (!confirm('Descartar as alterações não salvas?')) return;
+      incluidas = new Set(incluidasSalvas);
+      valores = new Map([...valoresSalvos].map(([id, item]) => [id, { ...item }]));
+      dataBase = dataBaseSalva;
+      renderarTudo();
+    });
+
+    document.getElementById('btn-salvar').addEventListener('click', salvar);
+
+    window.addEventListener('beforeunload', (evento) => {
+      if (estaSujo()) {
+        evento.preventDefault();
+        evento.returnValue = '';
+      }
+    });
+
+    // Inicialização
+    (async function init() {
+      if (!carregarEmpresaAtiva()) return;
+      await carregarDados();
+    })();
+  </script>
+</body>
+</html>

@@ -2,8 +2,9 @@
 
 Base: `http://localhost:3000/api/v1`
 
-Todos os endpoints são **somente leitura** (`GET`), não exigem autenticação nesta
-versão e respondem em `application/json; charset=utf-8`.
+Todos os endpoints de **relatórios** são somente leitura (`GET`), não exigem
+autenticação nesta versão e respondem em `application/json; charset=utf-8`.
+A carga de saldos iniciais (seção 4) é a exceção de escrita.
 
 ## Convenções
 
@@ -184,7 +185,67 @@ Exemplo completo: [exemplos/dfc.json](exemplos/dfc.json).
 
 ---
 
-## 4. Contrato de dados (pré-condições)
+## 4. Saldos Iniciais
+
+A carga de saldos iniciais é um lançamento com `tipo_origem = 'SALDO_INICIAL'`.
+Existe no máximo uma carga ativa por empresa.
+
+```
+GET  /empresas/:id/lancamentos/saldos-iniciais
+POST /empresas/:id/lancamentos/saldos-iniciais
+PUT  /empresas/:id/lancamentos/saldos-iniciais
+```
+
+### Regras
+
+- Aceita apenas contas **Ativo**, **Passivo** e **Patrimônio Líquido**.
+- Receita, Despesa e Apuração do Resultado não podem compor a abertura (HTTP 400).
+- A data-base deve ser **anterior ao primeiro lançamento** não-inicial da empresa
+  (HTTP 409).
+- O lançamento precisa ser equilibrado (`Σ débitos = Σ créditos`), com pelo menos
+  um débito e um crédito.
+- `POST` cria a carga e retorna `409` se já existir uma ativa.
+- `PUT` cria ou atualiza a carga existente (upsert) e registra auditoria.
+- `GET` devolve `existe`, a carga completa, a data-base sugerida e alertas.
+
+### Corpo de `POST`/`PUT`
+
+```json
+{
+  "data": "2026-01-01",
+  "linhas": [
+    { "conta_id": 1, "tipo": "D", "valor": 5000.00 },
+    { "conta_id": 24, "tipo": "C", "valor": 5000.00 }
+  ]
+}
+```
+
+### Resposta de `GET`
+
+```json
+{
+  "existe": true,
+  "lancamento": {
+    "id": 1,
+    "numero": 1,
+    "data": "2026-01-01",
+    "historico": "Carga de Saldos Iniciais em 2026-01-01",
+    "tipo_origem": "SALDO_INICIAL",
+    "linhas": [],
+    "totais": { "debitos": 5000.00, "creditos": 5000.00, "equilibrado": true }
+  },
+  "pode_editar": true,
+  "data_base_sugerida": "2026-01-01",
+  "primeira_movimentacao": "2026-01-02",
+  "alertas": []
+}
+```
+
+Quando não existe carga, `existe` é `false` e `lancamento` é omitido.
+
+---
+
+## 5. Contrato de dados (pré-condições)
 
 Os relatórios assumem que os outros módulos garantem:
 
@@ -197,7 +258,7 @@ Os relatórios assumem que os outros módulos garantem:
 4. Exclusões são lógicas (`deleted_at`), nunca `DELETE`.
 5. Contas com movimento não são apagadas; no máximo desativadas (`ativo = false`).
 
-## 5. Invariantes que quem integra pode verificar
+## 6. Invariantes que quem integra pode verificar
 
 | Invariante | Onde |
 |---|---|
@@ -206,7 +267,7 @@ Os relatórios assumem que os outros módulos garantem:
 | `saldo_final_contabil` = Caixa+Bancos no Balanço | comparar DFC com BP na `data_final` |
 | `resultado_liquido` da DRE = resultado do período no PL | comparar DRE com a variação do resultado no BP |
 
-## 6. Códigos de erro
+## 7. Códigos de erro
 
 | HTTP | Situação | Corpo |
 |---|---|---|
@@ -216,7 +277,7 @@ Os relatórios assumem que os outros módulos garantem:
 | 404 | Empresa não encontrada/excluída | `{ "error": "Empresa não encontrada." }` |
 | 500 | Erro interno | `{ "error": "Erro interno ao gerar ..." }` |
 
-## 7. Exemplos de chamada
+## 8. Exemplos de chamada
 
 ```bash
 curl "http://localhost:3000/api/v1/empresas/1/relatorios/balanco?data=2026-01-31"
