@@ -30,26 +30,27 @@ INSERT INTO plano_contas (empresa_id, codigo, nome, tipo, subtipo, natureza) VAL
 (1, '3.1.3', 'Contas a Pagar LP', 'Passivo', 'Passivo Não Circulante', 'C'),
 
 -- PATRIMÔNIO LÍQUIDO
-(1, '4.0.1', 'Capital Social', 'Patrimônio Líquido', 'N/A', 'C'),
-(1, '4.0.2', 'Reservas de Lucros', 'Patrimônio Líquido', 'N/A', 'C'),
-(1, '4.0.3', 'Lucros Acumulados', 'Patrimônio Líquido', 'N/A', 'C'),
+(1, '4.0.1', 'Capital Social', 'Patrimônio Líquido', NULL, 'C'),
+(1, '4.0.2', 'Reservas de Lucros', 'Patrimônio Líquido', NULL, 'C'),
+(1, '4.0.3', 'Lucros Acumulados', 'Patrimônio Líquido', NULL, 'C'),
 
 -- DESPESAS E CUSTOS
-(1, '5.0.1', 'CMV', 'Despesa', 'N/A', 'D'),
-(1, '5.0.2', 'CPV', 'Despesa', 'N/A', 'D'),
-(1, '5.0.3', 'CSP', 'Despesa', 'N/A', 'D'),
-(1, '5.1.1', 'Despesa com Salários', 'Despesa', 'N/A', 'D'),
-(1, '5.1.2', 'Despesa com Aluguel', 'Despesa', 'N/A', 'D'),
-(1, '5.1.3', 'Despesa com Energia Elétrica', 'Despesa', 'N/A', 'D'),
-(1, '5.1.4', 'Despesa Financeira', 'Despesa', 'N/A', 'D'),
-(1, '5.1.5', 'Despesa com Material de Escritório', 'Despesa', 'N/A', 'D'),
-(1, '5.2.1', 'Despesa com Depreciação', 'Despesa', 'N/A', 'D'),
-(1, '5.3.0', 'Despesa com IRPJ', 'Despesa', 'N/A', 'D'),
+(1, '5.0.1', 'CMV', 'Despesa', NULL, 'D'),
+(1, '5.0.2', 'CPV', 'Despesa', NULL, 'D'),
+(1, '5.0.3', 'CSP', 'Despesa', NULL, 'D'),
+(1, '5.1.1', 'Despesa com Salários', 'Despesa', NULL, 'D'),
+(1, '5.1.2', 'Despesa com Aluguel', 'Despesa', NULL, 'D'),
+(1, '5.1.3', 'Despesa com Energia Elétrica', 'Despesa', NULL, 'D'),
+(1, '5.1.4', 'Despesa Financeira', 'Despesa', NULL, 'D'),
+(1, '5.1.5', 'Despesa com Material de Escritório', 'Despesa', NULL, 'D'),
+(1, '5.2.1', 'Despesa com Depreciação', 'Despesa', NULL, 'D'),
+(1, '5.3.0', 'Despesa com IRPJ', 'Despesa', NULL, 'D'),
 
 -- RECEITAS
-(1, '6.0.1', 'Receita de Vendas', 'Receita', 'N/A', 'C'),
-(1, '6.0.2', 'Receita de Serviços', 'Receita', 'N/A', 'C'),
-(1, '6.0.3', 'Receita Financeira', 'Receita', 'N/A', 'C'),
+(1, '6.0.1', 'Receita de Vendas', 'Receita', NULL, 'C'),
+(1, '6.0.2', 'Receita de Serviços', 'Receita', NULL, 'C'),
+(1, '6.0.3', 'Receita Financeira', 'Receita', NULL, 'C'),
 
 -- APURAÇÃO
-(1, '7.0.1', 'Resultado do Exercício', 'Apuração do Resultado', 'N/A', 'C');
+(1, '7.0.1', 'Resultado do Exercício', 'Apuração do Resultado', NULL, 'C')
+ON CONFLICT (empresa_id, codigo) DO NOTHING;

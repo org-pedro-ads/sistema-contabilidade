@@ -7,7 +7,7 @@ DROP TABLE IF EXISTS venda_itens CASCADE;
 DROP TABLE IF EXISTS vendas CASCADE;
 DROP TABLE IF EXISTS compra_itens CASCADE;
 DROP TABLE IF EXISTS compras CASCADE;
-DROP TABLE IF EXISTS estoque_movimentacoes CASCADE;
+DROP TABLE IF EXISTS movimentacoes_estoque CASCADE;
 DROP TABLE IF EXISTS produtos CASCADE;
 DROP TABLE IF EXISTS fornecedores CASCADE;
 DROP TABLE IF EXISTS clientes CASCADE;
@@ -107,18 +107,7 @@ CREATE TABLE fornecedores (
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
--- 7. Produtos e Estoque
-CREATE TABLE produtos (
-    id SERIAL PRIMARY KEY,
-    empresa_id INT NOT NULL REFERENCES empresas(id) ON DELETE CASCADE,
-    codigo VARCHAR(30) NOT NULL,
-    nome VARCHAR(150) NOT NULL,
-    quantidade_estoque NUMERIC(12, 4) DEFAULT 0,
-    custo_medio NUMERIC(15, 2) DEFAULT 0.00,
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-);
-
--- 8. Auditoria
+-- 7. Auditoria
 CREATE TABLE auditoria_logs (
     id SERIAL PRIMARY KEY,
     empresa_id INT REFERENCES empresas(id),
@@ -140,8 +129,8 @@ ALTER TABLE plano_contas ADD CONSTRAINT chk_tipo_conta CHECK (
     tipo IN ('Ativo', 'Passivo', 'Patrimônio Líquido', 'Despesa', 'Receita', 'Apuração do Resultado')
 );
 
--- Tabela de Produtos por Empresa (Multi-tenant)
-CREATE TABLE IF NOT EXISTS produtos (
+-- 8. Produtos e Estoque (Multi-tenant)
+CREATE TABLE produtos (
     id SERIAL PRIMARY KEY,
     empresa_id INT NOT NULL REFERENCES empresas(id) ON DELETE CASCADE,
     codigo VARCHAR(50) NOT NULL,
@@ -189,6 +178,8 @@ CREATE TABLE IF NOT EXISTS ativos (
     conta_ativo_id INT REFERENCES plano_contas(id),
     conta_depreciacao_id INT REFERENCES plano_contas(id),
     conta_despesa_id INT REFERENCES plano_contas(id),
+    conta_contrapartida_id INT REFERENCES plano_contas(id),
+    lancamento_aquisicao_id INT REFERENCES lancamentos(id),
     status VARCHAR(20) NOT NULL DEFAULT 'EM_USO' CHECK (status IN ('EM_USO', 'BAIXADO')),
     ativo BOOLEAN NOT NULL DEFAULT TRUE,
     criado_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,

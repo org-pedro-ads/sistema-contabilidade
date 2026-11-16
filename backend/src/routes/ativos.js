@@ -81,6 +81,11 @@ async function validarContasDaEmpresa(clientOrDb, empresaId, contas) {
   if (contaDespesa && contaDespesa.tipo !== 'Despesa') {
     throw new Error('A conta de despesa com depreciação deve ser uma conta do tipo Despesa.');
   }
+
+  const contaContrapartida = contas[3] ? porId.get(Number(contas[3])) : null;
+  if (contaContrapartida && !['Ativo', 'Passivo', 'Patrimônio Líquido'].includes(contaContrapartida.tipo)) {
+    throw new Error('A conta de contrapartida da aquisição deve ser de Ativo, Passivo ou Patrimônio Líquido.');
+  }
 }
 
 function validarDadosAtivo({ codigo, nome, data_aquisicao, valor_aquisicao, valor_residual, vida_util_meses, status }) {
@@ -184,13 +189,14 @@ router.get('/ativos', async (req, res) => {
   }
 });
 
-// 2. Cadastrar ativo
+// 2. Cadastrar ativo e contabilizar a aquisição
 router.post('/ativos', async (req, res) => {
   const { empresa_id } = req.params;
   const {
     codigo, nome, descricao, categoria, data_aquisicao,
     valor_aquisicao, valor_residual, vida_util_meses,
-    conta_ativo_id, conta_depreciacao_id, conta_despesa_id, status
+    conta_ativo_id, conta_depreciacao_id, conta_despesa_id,
+    conta_contrapartida_id, status
   } = req.body;
 
   const erro = validarDadosAtivo({
@@ -198,34 +204,82 @@ router.post('/ativos', async (req, res) => {
   });
   if (erro) return res.status(400).json({ error: erro });
 
+  if (!conta_ativo_id) {
+    return res.status(400).json({ error: 'Vincule a conta do bem (Ativo) para contabilizar a aquisição.' });
+  }
+
+  if (!conta_contrapartida_id) {
+    return res.status(400).json({
+      error: 'Vincule a conta de contrapartida da aquisição (Caixa/Bancos, Fornecedores ou Capital Social).'
+    });
+  }
+
+  if (Number(conta_ativo_id) === Number(conta_contrapartida_id)) {
+    return res.status(400).json({ error: 'A conta do bem e a conta de contrapartida devem ser diferentes.' });
+  }
+
   try {
     if (!await verificarEmpresa(pool, empresa_id)) {
       return res.status(404).json({ error: 'Empresa não encontrada.' });
     }
 
-    await validarContasDaEmpresa(pool, empresa_id, [conta_ativo_id, conta_depreciacao_id, conta_despesa_id]);
+    await validarContasDaEmpresa(pool, empresa_id, [
+      conta_ativo_id, conta_depreciacao_id, conta_despesa_id, conta_contrapartida_id
+    ]);
 
     const { rows } = await pool.query(
       `INSERT INTO ativos
          (empresa_id, codigo, nome, descricao, categoria, data_aquisicao,
           valor_aquisicao, valor_residual, vida_util_meses,
-          conta_ativo_id, conta_depreciacao_id, conta_despesa_id, status)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
+          conta_ativo_id, conta_depreciacao_id, conta_despesa_id,
+          conta_contrapartida_id, status)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)
        RETURNING *`,
       [
         empresa_id, String(codigo).trim(), String(nome).trim(), descricao || null, categoria || null,
         data_aquisicao, arredondarMoeda(valor_aquisicao), arredondarMoeda(valor_residual || 0),
-        Number(vida_util_meses), conta_ativo_id || null, conta_depreciacao_id || null,
-        conta_despesa_id || null, status || 'EM_USO'
+        Number(vida_util_meses), conta_ativo_id, conta_depreciacao_id || null,
+        conta_despesa_id || null, conta_contrapartida_id, status || 'EM_USO'
       ]
     );
 
-    res.status(201).json({ message: 'Ativo cadastrado com sucesso!', ativo: rows[0] });
+    const ativo = rows[0];
+    let lancamento;
+
+    try {
+      lancamento = await processarLancamento({
+        empresaId: empresa_id,
+        data: data_aquisicao,
+        historico: `Aquisição do ativo ${String(codigo).trim()} - ${String(nome).trim()}`,
+        linhas: [
+          { conta_id: conta_ativo_id, tipo: 'D', valor: arredondarMoeda(valor_aquisicao) },
+          { conta_id: conta_contrapartida_id, tipo: 'C', valor: arredondarMoeda(valor_aquisicao) }
+        ],
+        tipoOrigem: 'AQUISICAO_ATIVO',
+        chaveIdempotencia: `AQUISICAO_ATIVO:${empresa_id}:${String(codigo).trim()}`.slice(0, 100)
+      });
+
+      await pool.query(
+        'UPDATE ativos SET lancamento_aquisicao_id = $1 WHERE id = $2 AND empresa_id = $3',
+        [lancamento.id, ativo.id, empresa_id]
+      );
+      ativo.lancamento_aquisicao_id = lancamento.id;
+    } catch (erroLancamento) {
+      // Evita deixar o ativo cadastrado sem o lançamento contábil correspondente.
+      await pool.query('DELETE FROM ativos WHERE id = $1 AND empresa_id = $2', [ativo.id, empresa_id]);
+      throw erroLancamento;
+    }
+
+    res.status(201).json({
+      message: 'Ativo cadastrado e aquisição contabilizada com sucesso!',
+      ativo,
+      lancamento
+    });
   } catch (error) {
     if (error.code === '23505') {
       return res.status(409).json({ error: 'Já existe um ativo com este código nesta empresa.' });
     }
-    res.status(400).json({ error: error.message || 'Erro ao cadastrar ativo.' });
+    res.status(error.status || 400).json({ error: error.message || 'Erro ao cadastrar ativo.' });
   }
 });
 
@@ -235,7 +289,8 @@ router.put('/ativos/:id', async (req, res) => {
   const {
     codigo, nome, descricao, categoria, data_aquisicao,
     valor_aquisicao, valor_residual, vida_util_meses,
-    conta_ativo_id, conta_depreciacao_id, conta_despesa_id, status
+    conta_ativo_id, conta_depreciacao_id, conta_despesa_id,
+    conta_contrapartida_id, status
   } = req.body;
 
   const erro = validarDadosAtivo({
@@ -243,12 +298,18 @@ router.put('/ativos/:id', async (req, res) => {
   });
   if (erro) return res.status(400).json({ error: erro });
 
+  if (conta_ativo_id && conta_contrapartida_id && Number(conta_ativo_id) === Number(conta_contrapartida_id)) {
+    return res.status(400).json({ error: 'A conta do bem e a conta de contrapartida devem ser diferentes.' });
+  }
+
   try {
     if (!await verificarEmpresa(pool, empresa_id)) {
       return res.status(404).json({ error: 'Empresa não encontrada.' });
     }
 
-    await validarContasDaEmpresa(pool, empresa_id, [conta_ativo_id, conta_depreciacao_id, conta_despesa_id]);
+    await validarContasDaEmpresa(pool, empresa_id, [
+      conta_ativo_id, conta_depreciacao_id, conta_despesa_id, conta_contrapartida_id
+    ]);
 
     const { rows } = await pool.query(
       `UPDATE ativos
@@ -256,14 +317,16 @@ router.put('/ativos/:id', async (req, res) => {
               data_aquisicao = $5, valor_aquisicao = $6, valor_residual = $7,
               vida_util_meses = $8, conta_ativo_id = $9,
               conta_depreciacao_id = $10, conta_despesa_id = $11,
-              status = $12, atualizado_at = CURRENT_TIMESTAMP
-        WHERE id = $13 AND empresa_id = $14
+              conta_contrapartida_id = COALESCE($12, conta_contrapartida_id),
+              status = $13, atualizado_at = CURRENT_TIMESTAMP
+        WHERE id = $14 AND empresa_id = $15
         RETURNING *`,
       [
         String(codigo).trim(), String(nome).trim(), descricao || null, categoria || null,
         data_aquisicao, arredondarMoeda(valor_aquisicao), arredondarMoeda(valor_residual || 0),
         Number(vida_util_meses), conta_ativo_id || null, conta_depreciacao_id || null,
-        conta_despesa_id || null, status || 'EM_USO', id, empresa_id
+        conta_despesa_id || null, conta_contrapartida_id || null,
+        status || 'EM_USO', id, empresa_id
       ]
     );
 

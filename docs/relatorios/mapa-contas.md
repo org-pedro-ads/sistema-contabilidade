@@ -145,20 +145,10 @@ valor é ajustado manualmente.
 
 ## 6. Armadilhas conhecidas do cadastro atual
 
-Encontradas na base do projeto e **documentadas, mas não alteradas** nesta
-entrega (arquivos compartilhados com outras frentes):
-
-1. `database/seeds.sql` grava `7.0.1 Resultado do Exercício` com natureza `D`,
-   enquanto `planoContasController.js` define `C`. O código dos relatórios não
-   depende dessa natureza: a Apuração do Resultado é sempre lida como
-   “crédito positivo”.
-2. O seed grava `subtipo = 'N/A'` em contas de PL/Despesa/Receita, mas a
-   validação de `planoContasController` rejeita qualquer subtipo nesses tipos.
-   Editar uma dessas contas pela API retorna HTTP 400.
-3. O frontend exibe “Carregar Plano Padrão (39 Contas)”, mas o plano padrão
-   possui 40 contas.
-4. O schema possui `DROP` de tabelas de compras/vendas/estoque, mas não cria
-   essas tabelas. Não afeta os três relatórios desta entrega.
-
-Recomendação para quem for corrigir: alinhar seed e validação em uma tarefa
-separada, com teste de regressão do plano de contas.
+1. ~~O seed gravava `subtipo = 'N/A'` em contas de PL/Despesa/Receita, o que
+   fazia a API rejeitar a edição dessas contas.~~ Corrigido: o seed grava
+   `NULL` e usa `ON CONFLICT (empresa_id, codigo) DO NOTHING`.
+2. ~~O frontend exibia “Carregar Plano Padrão (39 Contas)”, mas o plano padrão
+   possui 40 contas.~~ Corrigido: o botão mostra 40.
+3. O schema possui `DROP` de tabelas de compras/vendas, mas não cria essas
+   tabelas. Não afeta os três relatórios desta entrega.

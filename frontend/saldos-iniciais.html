@@ -149,7 +149,7 @@
   </div>
 
   <script>
-    const API_BASE = 'http://localhost:3000/api/v1';
+    const API_BASE = Auth.apiBase();
     const TIPOS_PATRIMONIAIS = ['Ativo', 'Passivo', 'Patrimônio Líquido'];
     const moeda = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
     const numero = new Intl.NumberFormat('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });

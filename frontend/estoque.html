@@ -210,6 +210,7 @@
   </div>
 
   <script>
+    const API_BASE = Auth.apiBase();
     let empresaAtiva = JSON.parse(localStorage.getItem('empresa_ativa') || 'null');
     let listaProdutosCache = [];
 
@@ -226,7 +227,7 @@
     // Salva cache ao carregar estoque para facilitar abertura do modal
     async function carregarEstoque() {
       try {
-        const response = await fetch(`http://localhost:3000/api/v1/empresas/${empresaAtiva.id}/produtos`);
+        const response = await fetch(`${API_BASE}/empresas/${empresaAtiva.id}/produtos`);
         const data = await response.json();
         listaProdutosCacheGlobal = data.produtos || [];
         const tbody = document.getElementById('tabela-estoque');
@@ -302,7 +303,7 @@
       };
 
       try {
-        const res = await fetch(`http://localhost:3000/api/v1/empresas/${empresaAtiva.id}/produtos/${id}`, {
+        const res = await fetch(`${API_BASE}/empresas/${empresaAtiva.id}/produtos/${id}`, {
           method: 'PUT',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(payload)
@@ -326,7 +327,7 @@
       if (!confirm(`Deseja realmente ${acao} este produto?`)) return;
 
       try {
-        const res = await fetch(`http://localhost:3000/api/v1/empresas/${empresaAtiva.id}/produtos/${id}/toggle-ativo`, {
+        const res = await fetch(`${API_BASE}/empresas/${empresaAtiva.id}/produtos/${id}/toggle-ativo`, {
           method: 'PATCH',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ ativo: novoStatus })
@@ -364,7 +365,7 @@
       };
 
       try {
-        const response = await fetch(`http://localhost:3000/api/v1/empresas/${empresaAtiva.id}/produtos`, {
+        const response = await fetch(`${API_BASE}/empresas/${empresaAtiva.id}/produtos`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(payload)
@@ -389,7 +390,7 @@
       document.getElementById('info-produto-selecionado').textContent = '';
 
       try {
-        const response = await fetch(`http://localhost:3000/api/v1/empresas/${empresaAtiva.id}/produtos?ativo=true`);
+        const response = await fetch(`${API_BASE}/empresas/${empresaAtiva.id}/produtos?ativo=true`);
         const data = await response.json();
 
         if (!response.ok) throw new Error(data.error || 'Erro ao carregar produtos.');
@@ -476,7 +477,7 @@
       };
 
       try {
-        const response = await fetch(`http://localhost:3000/api/v1/empresas/${empresaAtiva.id}/movimentacoes`, {
+        const response = await fetch(`${API_BASE}/empresas/${empresaAtiva.id}/movimentacoes`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(payload)
@@ -495,63 +496,6 @@
         btnSalvar.textContent = 'Confirmar Movimentação';
       }
     });
-
-    // Ações do CRUD: Editar Produto
-    async function editarProduto(id) {
-      try {
-        const res = await fetch(`http://localhost:3000/api/v1/empresas/${empresaAtiva.id}/produtos`);
-        const data = await res.json();
-        const produto = data.produtos.find(p => p.id == id);
-
-        if (!produto) return alert('Produto não encontrado.');
-
-        const novoNome = prompt('Editar Nome do Produto:', produto.nome);
-        if (novoNome === null) return;
-
-        const novaCategoria = prompt('Editar Categoria:', produto.categoria || '');
-        if (novaCategoria === null) return;
-
-        const payload = {
-          nome: novoNome,
-          descricao: produto.descricao || '',
-          unidade: produto.unidade,
-          categoria: novaCategoria,
-          custo_unitario: produto.custo_unitario
-        };
-
-        const updateRes = await fetch(`http://localhost:3000/api/v1/empresas/${empresaAtiva.id}/produtos/${id}`, {
-          method: 'PUT',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(payload)
-        });
-
-        const updateData = await updateRes.json();
-        if (!updateRes.ok) throw new Error(updateData.error);
-
-        alert('Produto atualizado com sucesso!');
-        carregarEstoque();
-      } catch (err) {
-        alert(err.message);
-      }
-    }
-
-    // Ações do CRUD: Inativar Produto
-    async function inativarProduto(id) {
-      if (!confirm('Deseja realmente inativar/remover este produto?')) return;
-
-      try {
-        const res = await fetch(`http://localhost:3000/api/v1/empresas/${empresaAtiva.id}/produtos/${id}/inativar`, {
-          method: 'PATCH'
-        });
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.error);
-
-        alert(data.message);
-        carregarEstoque();
-      } catch (err) {
-        alert(err.message);
-      }
-    }
   </script>
 </body>
 </html>

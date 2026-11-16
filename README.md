@@ -47,6 +47,8 @@ psql -U postgres -d contabilidade -f database/migrations/001_livros_contabeis.sq
 psql -U postgres -d contabilidade -f database/migrations/002_saldos_iniciais.sql
 psql -U postgres -d contabilidade -f database/migrations/003_ativos.sql
 psql -U postgres -d contabilidade -f database/migrations/004_auth.sql
+psql -U postgres -d contabilidade -f database/migrations/005_estoque_colunas.sql
+psql -U postgres -d contabilidade -f database/migrations/006_ativos_aquisicao.sql
 ```
 
 ### 3. Configuração
@@ -74,6 +76,11 @@ O frontend é composto por arquivos estáticos e pode ser servido de duas formas
 
 - pelo proprio backend: abra `http://localhost:3000`;
 - separadamente: `npm run frontend` e acesse `http://localhost:5500`.
+
+As telas usam `Auth.apiBase()` (definido em `frontend/js/auth.js`) para montar a
+URL da API: em produção, a base é a mesma origem que serve o frontend; ao rodar
+o frontend separadamente em `localhost:5500`, a API é apontada para
+`http://localhost:3000/api/v1`.
 
 ## Acesso e autenticação
 
@@ -173,6 +180,9 @@ API: `GET|POST|PUT /api/v1/empresas/:id/lancamentos/saldos-iniciais`.
   `PATCH /api/v1/empresas/:id/ativos/:ativoId/toggle-ativo`,
   `GET /api/v1/empresas/:id/ativos/:ativoId/depreciacoes` e
   `POST /api/v1/empresas/:id/ativos/:ativoId/depreciar`.
+- O cadastro de um ativo gera automaticamente o lançamento `AQUISICAO_ATIVO`
+  (débito na conta do bem e crédito na conta de contrapartida informada:
+  Caixa/Bancos, Fornecedores ou Capital Social).
 - A depreciação contabilizada gera um lançamento `DEPRECIACAO` no Livro Diário
   (débito na despesa e crédito na depreciação acumulada), refletindo nos
   demonstrativos.
@@ -186,7 +196,7 @@ API: `GET|POST|PUT /api/v1/empresas/:id/lancamentos/saldos-iniciais`.
 - Cadastro de ativos com depreciação contabilizada
 - Saldos iniciais com conferência de equilíbrio e edição auditada
 - Lançamentos com partidas dobradas, numeração sequencial por empresa,
-  idempotência e estorno auditado
+  idempotência, edição, estorno auditado e exclusão lógica pela própria tela
 - Livro Diário (filtros por período, histórico e número)
 - Livro Razão (saldo anterior, movimentações e saldo final por conta)
 - Balancete de Verificação (com alerta de equilíbrio)

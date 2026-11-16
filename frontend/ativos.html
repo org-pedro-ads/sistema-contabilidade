@@ -197,6 +197,17 @@
           <p class="dica">Método linear: (valor de aquisição − valor residual) ÷ vida útil em meses.</p>
         </div>
 
+        <div>
+          <label for="ativo-conta-contrapartida" class="campo__rotulo">Conta de contrapartida da aquisição *</label>
+          <select id="ativo-conta-contrapartida" class="select">
+            <option value="">Selecione...</option>
+          </select>
+          <p class="dica" style="margin-top: 4px;">
+            Conta creditada no lançamento de aquisição: Caixa/Bancos (compra à vista), Fornecedores (a prazo) ou Capital Social (integralização).
+            O lançamento é gerado automaticamente ao cadastrar o ativo.
+          </p>
+        </div>
+
         <div class="grade-2">
           <div>
             <label for="ativo-conta-bem" class="campo__rotulo">Conta do bem (Ativo)</label>
@@ -280,7 +291,7 @@
   </div>
 
   <script>
-    const API_BASE = 'http://localhost:3000/api/v1';
+    const API_BASE = Auth.apiBase();
     const moeda = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
 
     let empresaAtiva = null;
@@ -495,20 +506,24 @@
     function preencherSelectsContas(ativoAtual = null) {
       const contasAtivo = contas.filter((c) => c.tipo === 'Ativo');
       const contasDespesa = contas.filter((c) => c.tipo === 'Despesa');
+      const contasContrapartida = contas.filter((c) => ['Ativo', 'Passivo', 'Patrimônio Líquido'].includes(c.tipo));
 
       const selectBem = document.getElementById('ativo-conta-bem');
       const selectDepreciacao = document.getElementById('ativo-conta-depreciacao');
       const selectDespesa = document.getElementById('ativo-conta-despesa');
+      const selectContrapartida = document.getElementById('ativo-conta-contrapartida');
 
       selectBem.innerHTML = '<option value="">Selecione...</option>' + opcoesContas(contasAtivo, ativoAtual ? ativoAtual.conta_ativo_id : '');
       selectDepreciacao.innerHTML = '<option value="">Selecione...</option>' + opcoesContas(contasAtivo, ativoAtual ? ativoAtual.conta_depreciacao_id : '');
       selectDespesa.innerHTML = '<option value="">Selecione...</option>' + opcoesContas(contasDespesa, ativoAtual ? ativoAtual.conta_despesa_id : '');
+      selectContrapartida.innerHTML = '<option value="">Selecione...</option>' + opcoesContas(contasContrapartida, ativoAtual ? ativoAtual.conta_contrapartida_id : '');
     }
 
     function sugerirContas() {
       const selectBem = document.getElementById('ativo-conta-bem');
       const selectDepreciacao = document.getElementById('ativo-conta-depreciacao');
       const selectDespesa = document.getElementById('ativo-conta-despesa');
+      const selectContrapartida = document.getElementById('ativo-conta-contrapartida');
 
       if (!selectBem.value) {
         const imobilizado = contas.find((c) => c.tipo === 'Ativo' && c.subtipo === 'Ativo Imobilizado' && c.natureza === 'D');
@@ -525,6 +540,13 @@
         const despesa = contas.find((c) => c.tipo === 'Despesa' && c.nome && c.nome.toLowerCase().includes('deprecia'))
           || contas.find((c) => c.tipo === 'Despesa');
         if (despesa) selectDespesa.value = despesa.id;
+      }
+
+      if (!selectContrapartida.value) {
+        const contrapartida = contas.find((c) => c.codigo === '1.0.1')
+          || contas.find((c) => c.codigo === '1.0.2')
+          || contas.find((c) => c.tipo === 'Passivo' && c.nome && c.nome.toLowerCase().includes('fornecedor'));
+        if (contrapartida) selectContrapartida.value = contrapartida.id;
       }
     }
 
@@ -612,7 +634,8 @@
         status: document.getElementById('ativo-status').value,
         conta_ativo_id: document.getElementById('ativo-conta-bem').value || null,
         conta_depreciacao_id: document.getElementById('ativo-conta-depreciacao').value || null,
-        conta_despesa_id: document.getElementById('ativo-conta-despesa').value || null
+        conta_despesa_id: document.getElementById('ativo-conta-despesa').value || null,
+        conta_contrapartida_id: document.getElementById('ativo-conta-contrapartida').value || null
       };
 
       const botao = document.getElementById('btn-salvar');

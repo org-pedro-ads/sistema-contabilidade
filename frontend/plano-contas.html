@@ -19,7 +19,7 @@
         <p class="pagina__subtitulo">Estrutura de contas contábeis da empresa</p>
       </div>
       <div class="pagina__acoes">
-        <button onclick="carregarPlanoPadrao()" class="btn btn--primario">Carregar plano padrão (39 contas)</button>
+        <button onclick="carregarPlanoPadrao()" class="btn btn--primario">Carregar plano padrão (40 contas)</button>
         <button onclick="abrirModalCriacao()" class="btn btn--secundario">+ Nova conta</button>
       </div>
     </div>
@@ -108,6 +108,7 @@
   </div>
 
   <script>
+    const API_BASE = Auth.apiBase();
     let empresaAtiva = null;
 
     // Subtipos permitidos por tipo contábil
@@ -173,7 +174,7 @@
       if (!carregarEmpresaAtiva()) return;
 
       try {
-        const response = await fetch(`http://localhost:3000/api/v1/empresas/${empresaAtiva.id}/contas`);
+        const response = await fetch(`${API_BASE}/empresas/${empresaAtiva.id}/contas`);
         const data = await response.json();
 
         if (!response.ok) throw new Error(data.error || 'Erro ao carregar contas.');
@@ -212,7 +213,7 @@
     async function carregarPlanoPadrao() {
       if (!empresaAtiva) return;
       try {
-        const response = await fetch(`http://localhost:3000/api/v1/empresas/${empresaAtiva.id}/contas/carregar-padrao`, {
+        const response = await fetch(`${API_BASE}/empresas/${empresaAtiva.id}/contas/carregar-padrao`, {
           method: 'POST'
         });
         const data = await response.json();
@@ -261,8 +262,8 @@
       };
 
       const url = contaId 
-        ? `http://localhost:3000/api/v1/empresas/${empresaAtiva.id}/contas/${contaId}`
-        : `http://localhost:3000/api/v1/empresas/${empresaAtiva.id}/contas`;
+        ? `${API_BASE}/empresas/${empresaAtiva.id}/contas/${contaId}`
+        : `${API_BASE}/empresas/${empresaAtiva.id}/contas`;
       const method = contaId ? 'PUT' : 'POST';
 
       try {
@@ -285,7 +286,7 @@
     async function desativarConta(contaId) {
       if (!confirm('Deseja realmente desativar esta conta? O histórico será preservado.')) return;
       try {
-        const response = await fetch(`http://localhost:3000/api/v1/empresas/${empresaAtiva.id}/contas/${contaId}/desativar`, {
+        const response = await fetch(`${API_BASE}/empresas/${empresaAtiva.id}/contas/${contaId}/desativar`, {
           method: 'PATCH'
         });
         const data = await response.json();
