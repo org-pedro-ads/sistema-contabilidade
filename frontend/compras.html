@@ -1,0 +1,1168 @@
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LL Finance — Gestão de Compras</title>
+
+    <link rel="stylesheet" href="./css/globals.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <style>
+        .compras-container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 24px;
+        }
+
+        .page-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 24px;
+        }
+
+        .filters-card {
+            background: #fff;
+            padding: 16px;
+            border: 1px solid #e5e7eb;
+            margin-bottom: 20px;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)) 120px;
+            gap: 12px;
+            align-items: end;
+        }
+
+        .table-container {
+            background: #fff;
+            border: 1px solid #e5e7eb;
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            text-align: left;
+            font-size: 14px;
+        }
+
+        th, td {
+            padding: 12px 16px;
+            border-bottom: 1px solid #e5e7eb;
+        }
+
+        th {
+            background: #f9fafb;
+            font-weight: 600;
+            color: #374151;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.5);
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            padding: 16px;
+        }
+
+        .modal.active {
+            display: flex;
+        }
+
+        .modal-content {
+            background: #fff;
+            width: 100%;
+            max-width: 800px;
+            max-height: 90vh;
+            overflow-y: auto;
+            padding: 24px;
+            border: 1px solid #e5e7eb;
+        }
+
+        .item-row {
+            display: grid;
+            grid-template-columns: 2fr 1fr 1fr 1fr 40px;
+            gap: 8px;
+            align-items: center;
+            margin-bottom: 8px;
+        }
+
+        .btn-danger {
+            background: #fee2e2;
+            color: #991b1b;
+            border: none;
+            padding: 8px;
+            cursor: pointer;
+            font-weight: 600;
+        }
+
+        .btn-danger:hover {
+            background: #fecaca;
+        }
+
+        .campo-select {
+            width: 100%;
+            padding: 8px;
+            border: 1px solid #d1d5db;
+            background: #fff;
+        }
+
+        .campo-label {
+            font-size: 12px;
+            font-weight: 500;
+            display: block;
+            margin-bottom: 4px;
+        }
+
+        .campo-ajuda {
+            color: #6b7280;
+            font-size: 11px;
+            margin-top: 4px;
+            display: block;
+        }
+
+        @media (max-width: 700px) {
+            .compras-container {
+                padding: 12px;
+            }
+
+            .page-header {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 12px;
+            }
+
+            .filters-card {
+                grid-template-columns: 1fr;
+            }
+
+            .item-row {
+                grid-template-columns: 1fr 1fr;
+            }
+
+            .item-produto {
+                grid-column: 1 / -1;
+            }
+
+            .modal-content {
+                padding: 16px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <div id="app-header"></div>
+
+    <main class="compras-container">
+
+        <div class="page-header">
+            <div>
+                <h1 style="font-size: 24px; font-weight: 700; color: #111827;">
+                    Módulo de Compras
+                </h1>
+
+                <p style="color: #6b7280; font-size: 14px;">
+                    Gerencie aquisições, entradas de estoque e escrituração contábil.
+                </p>
+            </div>
+
+            <button
+                type="button"
+                onclick="abrirModalCompra()"
+                class="btn-primary"
+                style="background: #991b1b; color: #fff; padding: 10px 16px; border: none; font-weight: 600; cursor: pointer;"
+            >
+                + Nova Compra
+            </button>
+        </div>
+
+        <!-- FILTROS -->
+
+        <div class="filters-card">
+
+            <div>
+                <label class="campo-label" for="filtroFornecedor">
+                    Fornecedor
+                </label>
+
+                <input
+                    type="text"
+                    id="filtroFornecedor"
+                    placeholder="Pesquisar fornecedor..."
+                    style="width: 100%; padding: 8px; border: 1px solid #d1d5db;"
+                >
+            </div>
+
+            <div>
+                <label class="campo-label" for="filtroNF">
+                    Nº Nota Fiscal
+                </label>
+
+                <input
+                    type="text"
+                    id="filtroNF"
+                    placeholder="Ex: 000123"
+                    style="width: 100%; padding: 8px; border: 1px solid #d1d5db;"
+                >
+            </div>
+
+            <div>
+                <label class="campo-label" for="filtroDataInicio">
+                    Data Início
+                </label>
+
+                <input
+                    type="date"
+                    id="filtroDataInicio"
+                    style="width: 100%; padding: 8px; border: 1px solid #d1d5db;"
+                >
+            </div>
+
+            <div>
+                <label class="campo-label" for="filtroDataFim">
+                    Data Fim
+                </label>
+
+                <input
+                    type="date"
+                    id="filtroDataFim"
+                    style="width: 100%; padding: 8px; border: 1px solid #d1d5db;"
+                >
+            </div>
+
+            <div>
+                <button
+                    type="button"
+                    onclick="carregarCompras()"
+                    style="width: 100%; background: #374151; color: #fff; padding: 9px; border: none; font-weight: 600; cursor: pointer;"
+                >
+                    Filtrar
+                </button>
+            </div>
+
+        </div>
+
+        <!-- TABELA -->
+
+        <div class="table-container">
+
+            <table>
+                <thead>
+                    <tr>
+                        <th>Data</th>
+                        <th>NF</th>
+                        <th>Fornecedor</th>
+                        <th>Condição</th>
+                        <th>Conta de Contrapartida</th>
+                        <th>Total (R$)</th>
+                        <th>Ações</th>
+                    </tr>
+                </thead>
+
+                <tbody id="tabelaComprasBody">
+                    <tr>
+                        <td colspan="7" style="text-align: center; color: #6b7280; padding: 24px;">
+                            Carregando compras...
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+
+        </div>
+
+    </main>
+
+    <!-- MODAL DE NOVA COMPRA -->
+
+    <div id="modalCompra" class="modal">
+
+        <div class="modal-content">
+
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+
+                <h2 style="font-size: 18px; font-weight: 700;">
+                    Registrar Nova Compra
+                </h2>
+
+                <button
+                    type="button"
+                    onclick="fecharModalCompra()"
+                    style="background: none; border: none; font-size: 18px; cursor: pointer;"
+                >
+                    ×
+                </button>
+
+            </div>
+
+            <form id="formCompra" onsubmit="salvarCompra(event)">
+
+                <!-- DADOS DA COMPRA -->
+
+                <div style="display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 12px; margin-bottom: 16px;">
+
+                    <div>
+                        <label class="campo-label" for="fornecedorId">
+                            Fornecedor *
+                        </label>
+
+                        <select
+                            id="fornecedorId"
+                            class="campo-select"
+                            required
+                        >
+                            <option value="">Carregando fornecedores...</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label class="campo-label" for="dataCompra">
+                            Data da Compra *
+                        </label>
+
+                        <input
+                            type="date"
+                            id="dataCompra"
+                            required
+                            style="width: 100%; padding: 8px; border: 1px solid #d1d5db;"
+                        >
+                    </div>
+
+                    <div>
+                        <label class="campo-label" for="numeroNF">
+                            Nota Fiscal *
+                        </label>
+
+                        <input
+                            type="text"
+                            id="numeroNF"
+                            required
+                            placeholder="Nº da NF"
+                            style="width: 100%; padding: 8px; border: 1px solid #d1d5db;"
+                        >
+                    </div>
+
+                </div>
+
+                <!-- CONDIÇÃO E CONTA -->
+
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 20px;">
+
+                    <div>
+                        <label class="campo-label" for="condicaoPagamento">
+                            Condição de Pagamento *
+                        </label>
+
+                        <select
+                            id="condicaoPagamento"
+                            class="campo-select"
+                            required
+                            onchange="alternarContaFinanceira()"
+                        >
+                            <option value="AVISTA">À Vista</option>
+                            <option value="APRAZO">A Prazo</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label class="campo-label" for="contaFinanceira">
+                            Conta de Contrapartida *
+                        </label>
+
+                        <select
+                            id="contaFinanceira"
+                            class="campo-select"
+                            required
+                        >
+                            <option value="">Carregando contas...</option>
+                        </select>
+
+                        <small id="ajudaConta" class="campo-ajuda">
+                            Escolha a conta que receberá a contrapartida contábil desta compra.
+                        </small>
+                    </div>
+
+                </div>
+
+                <hr style="border: none; border-top: 1px solid #e5e7eb; margin-bottom: 16px;">
+
+                <!-- ITENS -->
+
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+
+                    <h3 style="font-size: 14px; font-weight: 600;">
+                        Itens da Compra
+                    </h3>
+
+                    <button
+                        type="button"
+                        onclick="adicionarItemLinha()"
+                        style="background: #111827; color: #fff; padding: 6px 12px; border: none; font-size: 12px; cursor: pointer;"
+                    >
+                        + Adicionar Produto
+                    </button>
+
+                </div>
+
+                <div id="listaItensContainer" style="margin-bottom: 16px; max-height: 200px; overflow-y: auto;">
+                </div>
+
+                <!-- TOTAL -->
+
+                <div style="display: flex; justify-content: flex-end; align-items: center; gap: 16px; margin-bottom: 20px; font-size: 16px; font-weight: 700;">
+
+                    <span>
+                        Total da Compra: R$ <span id="spanTotalGeral">0,00</span>
+                    </span>
+
+                </div>
+
+                <!-- AÇÕES -->
+
+                <div style="display: flex; justify-content: flex-end; gap: 8px;">
+
+                    <button
+                        type="button"
+                        onclick="fecharModalCompra()"
+                        style="background: #e5e7eb; border: none; padding: 10px 16px; cursor: pointer; font-weight: 500;"
+                    >
+                        Cancelar
+                    </button>
+
+                    <button
+                        type="submit"
+                        id="btnSalvarCompra"
+                        style="background: #991b1b; color: #fff; border: none; padding: 10px 16px; cursor: pointer; font-weight: 600;"
+                    >
+                        Confirmar e Registrar
+                    </button>
+
+                </div>
+
+            </form>
+
+        </div>
+
+    </div>
+
+    <!-- SCRIPTS -->
+
+    <script src="./js/auth.js"></script>
+    <script src="./js/app-shell.js"></script>
+
+    <script>
+
+        const Auth = window.Auth;
+
+        let produtosDisponiveis = [];
+        let fornecedoresDisponiveis = [];
+        let contasDisponiveis = [];
+
+        // ==========================================
+        // FUNÇÕES AUXILIARES
+        // ==========================================
+
+        function escaparHTML(valor) {
+            return String(valor ?? '').replace(/[&<>"']/g, caractere => {
+                const entidades = {
+                    '&': '&amp;',
+                    '<': '&lt;',
+                    '>': '&gt;',
+                    '"': '&quot;',
+                    "'": '&#039;'
+                };
+
+                return entidades[caractere];
+            });
+        }
+
+        function formatarData(data) {
+            if (!data) return '-';
+
+            const parteData = String(data).slice(0, 10);
+            const partes = parteData.split('-');
+
+            if (partes.length !== 3) return '-';
+
+            return `${partes[2]}/${partes[1]}/${partes[0]}`;
+        }
+
+        function formatarMoeda(valor) {
+            return Number(valor || 0).toLocaleString('pt-BR', {
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2
+            });
+        }
+
+        // ==========================================
+        // AUTENTICAÇÃO E REQUISIÇÕES
+        // ==========================================
+
+        async function obterEmpresaId() {
+
+            if (!Auth) {
+                throw new Error('Sistema de autenticação não foi carregado.');
+            }
+
+            let ativa = Auth.empresaAtiva();
+
+            if (!ativa) {
+                ativa = Auth.garantirEmpresaAtiva();
+            }
+
+            if (!ativa) {
+                throw new Error('Nenhuma empresa ativa encontrada.');
+            }
+
+            return Number(ativa.id);
+        }
+
+        async function fetchAPI(endpoint, options = {}) {
+
+            if (!Auth || typeof Auth.apiFetch !== 'function') {
+                throw new Error('Sistema de autenticação não foi carregado.');
+            }
+
+            // Auth.apiFetch já acrescenta /api/v1.
+            return Auth.apiFetch(`/${endpoint}`, options);
+        }
+
+        // ==========================================
+        // INICIALIZAÇÃO
+        // ==========================================
+
+        document.addEventListener('DOMContentLoaded', async () => {
+
+            try {
+
+                if (Auth && typeof Auth.garantirEmpresaAtiva === 'function') {
+                    Auth.garantirEmpresaAtiva();
+                }
+
+                document.getElementById('dataCompra').valueAsDate = new Date();
+
+                await Promise.all([
+                    carregarProdutosAtivos(),
+                    carregarFornecedores(),
+                    carregarContasAtivas()
+                ]);
+
+                await carregarCompras();
+
+            } catch (err) {
+
+                console.error('Erro na inicialização da página:', err);
+
+                document.getElementById('tabelaComprasBody').innerHTML = `
+                    <tr>
+                        <td colspan="7" style="text-align: center; color: #991b1b; padding: 24px;">
+                            Erro ao inicializar a página: ${escaparHTML(err.message)}
+                        </td>
+                    </tr>
+                `;
+            }
+        });
+
+        // ==========================================
+        // CARREGAR PRODUTOS
+        // ==========================================
+
+        async function carregarProdutosAtivos() {
+
+            const empresaId = await obterEmpresaId();
+
+            const data = await fetchAPI(
+                `empresas/${empresaId}/produtos?ativo=true`
+            );
+
+            if (Array.isArray(data.produtos)) {
+                produtosDisponiveis = data.produtos;
+            } else if (Array.isArray(data)) {
+                produtosDisponiveis = data;
+            } else {
+                throw new Error('Formato inesperado na resposta de produtos.');
+            }
+
+            console.log('Produtos ativos carregados:', produtosDisponiveis);
+        }
+
+        // ==========================================
+        // CARREGAR FORNECEDORES
+        // ==========================================
+
+        async function carregarFornecedores() {
+
+            const empresaId = await obterEmpresaId();
+
+            const data = await fetchAPI(
+                `empresas/${empresaId}/compras/fornecedores`
+            );
+
+            fornecedoresDisponiveis = Array.isArray(data.fornecedores)
+                ? data.fornecedores
+                : [];
+
+            const select = document.getElementById('fornecedorId');
+
+            select.innerHTML = '<option value="">Selecione um fornecedor...</option>';
+
+            fornecedoresDisponiveis.forEach(fornecedor => {
+
+                const option = document.createElement('option');
+
+                option.value = fornecedor.id;
+                option.textContent = fornecedor.nome;
+
+                if (fornecedor.cpf_cnpj) {
+                    option.textContent += ` — ${fornecedor.cpf_cnpj}`;
+                }
+
+                select.appendChild(option);
+            });
+
+            if (fornecedoresDisponiveis.length === 0) {
+                select.innerHTML = '<option value="">Nenhum fornecedor cadastrado</option>';
+            }
+
+            console.log('Fornecedores carregados:', fornecedoresDisponiveis);
+        }
+
+        // ==========================================
+        // CARREGAR CONTAS DO PLANO DE CONTAS
+        // ==========================================
+
+        async function carregarContasAtivas() {
+
+            const empresaId = await obterEmpresaId();
+
+            const data = await fetchAPI(
+                `empresas/${empresaId}/plano-contas`
+            );
+
+            const contas = Array.isArray(data.contas)
+                ? data.contas
+                : [];
+
+            // Apenas contas ativas e não excluídas.
+            // Estoques (1.0.4) não pode ser a contrapartida
+            // da própria compra.
+
+            contasDisponiveis = contas.filter(conta =>
+                conta.ativo === true &&
+                conta.deleted_at === null &&
+                conta.codigo !== '1.0.4'
+            );
+
+            const select = document.getElementById('contaFinanceira');
+
+            select.innerHTML = '<option value="">Selecione uma conta...</option>';
+
+            contasDisponiveis.forEach(conta => {
+
+                const option = document.createElement('option');
+
+                option.value = conta.id;
+                option.textContent = `${conta.codigo} - ${conta.nome}`;
+
+                select.appendChild(option);
+            });
+
+            if (contasDisponiveis.length === 0) {
+                select.innerHTML = '<option value="">Nenhuma conta ativa disponível</option>';
+            }
+
+            console.log('Contas disponíveis:', contasDisponiveis);
+        }
+
+        // ==========================================
+        // CARREGAR COMPRAS
+        // ==========================================
+
+        async function carregarCompras() {
+
+            const tbody = document.getElementById('tabelaComprasBody');
+
+            try {
+
+                const empresaId = await obterEmpresaId();
+
+                const fornecedor = document.getElementById('filtroFornecedor').value.trim();
+                const nf = document.getElementById('filtroNF').value.trim();
+                const inicio = document.getElementById('filtroDataInicio').value;
+                const fim = document.getElementById('filtroDataFim').value;
+
+                const params = new URLSearchParams();
+
+                if (fornecedor) params.append('fornecedor', fornecedor);
+                if (nf) params.append('numero_nota_fiscal', nf);
+                if (inicio) params.append('data_inicio', inicio);
+                if (fim) params.append('data_fim', fim);
+
+                const queryString = params.toString()
+                    ? `?${params.toString()}`
+                    : '';
+
+                const endpoint = `empresas/${empresaId}/compras${queryString}`;
+
+                const data = await fetchAPI(endpoint);
+
+                renderizarTabelaCompras(
+                    data.compras || data.data || []
+                );
+
+            } catch (err) {
+
+                console.error('Erro ao carregar compras:', err);
+
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="7" style="text-align: center; color: #991b1b; padding: 24px;">
+                            Erro ao carregar compras: ${escaparHTML(err.message)}
+                        </td>
+                    </tr>
+                `;
+            }
+        }
+
+        function renderizarTabelaCompras(compras) {
+
+            const tbody = document.getElementById('tabelaComprasBody');
+
+            if (!compras || compras.length === 0) {
+
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="7" style="text-align: center; color: #6b7280; padding: 24px;">
+                            Nenhuma compra registrada.
+                        </td>
+                    </tr>
+                `;
+
+                return;
+            }
+
+            tbody.innerHTML = compras.map(c => `
+
+                <tr>
+                    <td>${formatarData(c.data_compra)}</td>
+
+                    <td>
+                        <b>${escaparHTML(c.numero_nota_fiscal || '-')}</b>
+                    </td>
+
+                    <td>${escaparHTML(c.fornecedor_nome || '-')}</td>
+
+                    <td>
+                        ${c.condicao_pagamento === 'AVISTA' ? 'À Vista' : 'A Prazo'}
+                    </td>
+
+                    <td>${escaparHTML(c.conta_financeira || '-')}</td>
+
+                    <td>R$ ${formatarMoeda(c.valor_total)}</td>
+
+                    <td>
+                        <button
+                            type="button"
+                            onclick="verDetalhes(${Number(c.id)})"
+                            style="background: #f3f4f6; border: 1px solid #d1d5db; padding: 4px 8px; cursor: pointer; font-size: 12px;"
+                        >
+                            Detalhes
+                        </button>
+                    </td>
+                </tr>
+
+            `).join('');
+        }
+
+        // ==========================================
+        // MODAL
+        // ==========================================
+
+        async function abrirModalCompra() {
+
+            try {
+
+                // Atualiza os dados antes de abrir o formulário.
+                await Promise.all([
+                    carregarProdutosAtivos(),
+                    carregarFornecedores(),
+                    carregarContasAtivas()
+                ]);
+
+                if (produtosDisponiveis.length === 0) {
+                    throw new Error(
+                        'Cadastre pelo menos um produto ativo no estoque antes de registrar uma compra.'
+                    );
+                }
+
+                if (fornecedoresDisponiveis.length === 0) {
+                    throw new Error(
+                        'Cadastre pelo menos um fornecedor antes de registrar uma compra.'
+                    );
+                }
+
+                if (contasDisponiveis.length === 0) {
+                    throw new Error(
+                        'Não existem contas ativas disponíveis no plano de contas.'
+                    );
+                }
+
+                document.getElementById('formCompra').reset();
+
+                document.getElementById('dataCompra').valueAsDate = new Date();
+
+                document.getElementById('listaItensContainer').innerHTML = '';
+
+                document.getElementById('spanTotalGeral').innerText = '0,00';
+
+                alternarContaFinanceira();
+
+                adicionarItemLinha();
+
+                document.getElementById('modalCompra').classList.add('active');
+
+            } catch (err) {
+
+                console.error('Erro ao abrir formulário de compra:', err);
+
+                alert('Não foi possível abrir o formulário: ' + err.message);
+            }
+        }
+
+        function fecharModalCompra() {
+            document.getElementById('modalCompra').classList.remove('active');
+        }
+
+        function alternarContaFinanceira() {
+
+            const condicao = document.getElementById('condicaoPagamento').value;
+            const ajuda = document.getElementById('ajudaConta');
+
+            // A conta continua obrigatória nas duas condições.
+            // Apenas a orientação textual muda.
+
+            if (condicao === 'AVISTA') {
+                ajuda.textContent =
+                    'Selecione manualmente a conta que será creditada no pagamento à vista.';
+            } else {
+                ajuda.textContent =
+                    'Selecione manualmente a conta que será creditada para registrar a obrigação da compra a prazo.';
+            }
+        }
+
+        // ==========================================
+        // ITENS DA COMPRA
+        // ==========================================
+
+        function adicionarItemLinha() {
+
+            const container = document.getElementById('listaItensContainer');
+
+            const rowId = 'item_row_' +
+                Date.now() +
+                '_' +
+                Math.floor(Math.random() * 1000);
+
+            let optionsProdutos = `
+                <option value="">Selecione o produto...</option>
+            `;
+
+            if (produtosDisponiveis.length > 0) {
+
+                optionsProdutos += produtosDisponiveis.map(p => `
+
+                    <option value="${Number(p.id)}">
+                        ${escaparHTML(p.codigo ? p.codigo + ' - ' : '')}
+                        ${escaparHTML(p.nome)}
+                        (Disp.: ${escaparHTML(p.quantidade_disponivel || 0)})
+                    </option>
+
+                `).join('');
+
+            } else {
+
+                optionsProdutos += `
+                    <option value="" disabled>
+                        Nenhum produto ativo encontrado no estoque
+                    </option>
+                `;
+            }
+
+            const div = document.createElement('div');
+
+            div.className = 'item-row';
+            div.id = rowId;
+
+            div.innerHTML = `
+
+                <select
+                    class="item-produto"
+                    required
+                    style="padding: 8px; border: 1px solid #d1d5db;"
+                >
+                    ${optionsProdutos}
+                </select>
+
+                <input
+                    type="number"
+                    class="item-qtd"
+                    placeholder="Qtd"
+                    step="0.0001"
+                    min="0.0001"
+                    required
+                    oninput="calcularTotalGeral()"
+                    style="padding: 8px; border: 1px solid #d1d5db;"
+                >
+
+                <input
+                    type="number"
+                    class="item-custo"
+                    placeholder="Custo Unit. R$"
+                    step="0.0001"
+                    min="0"
+                    required
+                    oninput="calcularTotalGeral()"
+                    style="padding: 8px; border: 1px solid #d1d5db;"
+                >
+
+                <span
+                    class="item-subtotal"
+                    style="font-weight: 600; font-size: 13px; text-align: right;"
+                >
+                    R$ 0,00
+                </span>
+
+                <button
+                    type="button"
+                    class="btn-danger"
+                    onclick="removerItemLinha('${rowId}')"
+                >
+                    ×
+                </button>
+
+            `;
+
+            container.appendChild(div);
+        }
+
+        function removerItemLinha(rowId) {
+
+            const row = document.getElementById(rowId);
+
+            if (row) {
+                row.remove();
+            }
+
+            calcularTotalGeral();
+        }
+
+        function calcularTotalGeral() {
+
+            const rows = document.querySelectorAll('.item-row');
+
+            let totalGeral = 0;
+
+            rows.forEach(row => {
+
+                const qtd = parseFloat(
+                    row.querySelector('.item-qtd').value
+                ) || 0;
+
+                const custo = parseFloat(
+                    row.querySelector('.item-custo').value
+                ) || 0;
+
+                const subtotal = qtd * custo;
+
+                row.querySelector('.item-subtotal').innerText =
+                    `R$ ${formatarMoeda(subtotal)}`;
+
+                totalGeral += subtotal;
+            });
+
+            document.getElementById('spanTotalGeral').innerText =
+                formatarMoeda(totalGeral);
+        }
+
+        // ==========================================
+        // SALVAR COMPRA
+        // ==========================================
+
+        async function salvarCompra(event) {
+
+            event.preventDefault();
+
+            const btnSalvar = document.getElementById('btnSalvarCompra');
+
+            if (btnSalvar.disabled) {
+                return;
+            }
+
+            try {
+
+                const empresaId = await obterEmpresaId();
+
+                const fornecedorId = Number(
+                    document.getElementById('fornecedorId').value
+                );
+
+                const contaFinanceiraId = Number(
+                    document.getElementById('contaFinanceira').value
+                );
+
+                const rows = document.querySelectorAll('.item-row');
+
+                if (!fornecedorId || !Number.isInteger(fornecedorId)) {
+                    throw new Error('Selecione um fornecedor válido.');
+                }
+
+                if (!contaFinanceiraId || !Number.isInteger(contaFinanceiraId)) {
+                    throw new Error('Selecione uma conta de contrapartida.');
+                }
+
+                if (rows.length === 0) {
+                    throw new Error('Adicione pelo menos um item à compra.');
+                }
+
+                const itens = [];
+
+                for (const row of rows) {
+
+                    const produtoId = row.querySelector('.item-produto').value;
+                    const quantidade = Number(row.querySelector('.item-qtd').value);
+                    const custoUnitario = Number(row.querySelector('.item-custo').value);
+
+                    if (!produtoId) {
+                        throw new Error('Selecione um produto em todos os itens.');
+                    }
+
+                    if (!Number.isFinite(quantidade) || quantidade <= 0) {
+                        throw new Error('Informe quantidades válidas.');
+                    }
+
+                    if (!Number.isFinite(custoUnitario) || custoUnitario < 0) {
+                        throw new Error('Informe custos unitários válidos.');
+                    }
+
+                    itens.push({
+                        produto_id: Number(produtoId),
+                        quantidade,
+                        custo_unitario: custoUnitario
+                    });
+                }
+
+                const condicao = document.getElementById('condicaoPagamento').value;
+
+                const payload = {
+
+                    fornecedor_id: fornecedorId,
+
+                    data_compra: document.getElementById('dataCompra').value,
+
+                    numero_nota_fiscal: document.getElementById('numeroNF').value.trim(),
+
+                    condicao_pagamento: condicao,
+
+                    // Conta escolhida manualmente pelo usuário,
+                    // independentemente da condição de pagamento.
+                    conta_financeira_id: contaFinanceiraId,
+
+                    itens
+                };
+
+                if (
+                    !payload.data_compra ||
+                    !payload.numero_nota_fiscal
+                ) {
+                    throw new Error('Preencha todos os campos obrigatórios.');
+                }
+
+                btnSalvar.disabled = true;
+                btnSalvar.innerText = 'Registrando...';
+
+                await fetchAPI(
+                    `empresas/${empresaId}/compras`,
+                    {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify(payload)
+                    }
+                );
+
+                alert('Compra registrada com sucesso!');
+
+                fecharModalCompra();
+
+                await carregarCompras();
+
+            } catch (err) {
+
+                console.error('Erro ao salvar compra:', err);
+
+                alert('Erro: ' + err.message);
+
+            } finally {
+
+                btnSalvar.disabled = false;
+                btnSalvar.innerText = 'Confirmar e Registrar';
+            }
+        }
+
+        // ==========================================
+        // DETALHES DA COMPRA
+        // ==========================================
+
+        async function verDetalhes(compraId) {
+
+            try {
+
+                const empresaId = await obterEmpresaId();
+
+                const data = await fetchAPI(
+                    `empresas/${empresaId}/compras/${compraId}`
+                );
+
+                const c = data.compra;
+
+                if (!c) {
+                    throw new Error('Compra não encontrada na resposta da API.');
+                }
+
+                const itens = data.itens || c.itens || [];
+
+                const listaItensStr = itens.map(i => {
+
+                    return `- ${i.quantidade}x ${i.produto_nome} (Cód: ${i.produto_codigo}) a R$ ${formatarMoeda(i.custo_unitario)} = R$ ${formatarMoeda(i.valor_total)}`;
+
+                }).join('\n');
+
+                alert(
+                    `Detalhes da Compra:\n\n` +
+                    `NF: ${c.numero_nota_fiscal || '-'}\n` +
+                    `Fornecedor: ${c.fornecedor_nome || '-'}\n` +
+                    `Data: ${formatarData(c.data_compra)}\n` +
+                    `Condição: ${c.condicao_pagamento === 'AVISTA' ? 'À Vista' : 'A Prazo'}\n` +
+                    `Conta de contrapartida: ${c.conta_financeira || '-'}\n` +
+                    `Total: R$ ${formatarMoeda(c.valor_total)}\n\n` +
+                    `Itens:\n${listaItensStr}`
+                );
+
+            } catch (err) {
+
+                console.error('Erro ao carregar detalhes:', err);
+
+                alert('Erro ao carregar detalhes: ' + err.message);
+            }
+        }
+
+    </script>
+
+</body>
+</html>

@@ -1,3 +1,4 @@
+
 const db = require('../config/db');
 const { dataHoje, dataValida } = require('../utils/datas');
 const { normalizarLinhas, centavosParaSql } = require('../services/lancamentos/validacao');
@@ -14,15 +15,13 @@ const CAMPOS_LANCAMENTO = `
   l.created_at
 `;
 
-// Tipos de conta aceitos em uma carga de saldos iniciais. Receitas e despesas
-// são resultado do exercício e não compõem a posição patrimonial de abertura.
 const TIPOS_PATRIMONIAIS = ['Ativo', 'Passivo', 'Patrimônio Líquido'];
 
-// Monta o lançamento completo a partir do cabeçalho e das linhas.
 function montarLancamento(cabecalho, linhas) {
   const linhasFormatadas = linhas
     .map((linha) => {
       const centavos = paraCentavos(linha.valor);
+
       return {
         id: linha.id,
         conta_id: linha.conta_id,
@@ -59,6 +58,7 @@ const verificarEmpresa = async (clientOrDb, empresaId) => {
     'SELECT id FROM empresas WHERE id = $1 AND deleted_at IS NULL',
     [empresaId]
   );
+
   return result.rows.length > 0;
 };
 
@@ -76,15 +76,15 @@ async function buscarLancamentoCompleto(clientOrDb, empresaId, lancamentoId) {
       FROM lancamentos l
       JOIN lancamento_linhas ll ON ll.lancamento_id = l.id
       JOIN plano_contas pc ON pc.id = ll.conta_id
-      WHERE l.id = $1 AND l.empresa_id = $2 AND l.deleted_at IS NULL
+      WHERE l.id = $1
+        AND l.empresa_id = $2
+        AND l.deleted_at IS NULL
       ORDER BY ll.id
     `,
     [lancamentoId, empresaId]
   );
 
   if (result.rows.length === 0) return null;
-
-  const { linha_id, conta_id, conta_codigo, conta_nome, conta_natureza, tipo, valor, ...cabecalho } = result.rows[0];
 
   const linhas = result.rows.map((row) => ({
     id: row.linha_id,
@@ -96,10 +96,29 @@ async function buscarLancamentoCompleto(clientOrDb, empresaId, lancamentoId) {
     valor: row.valor
   }));
 
+  const {
+    linha_id,
+    conta_id,
+    conta_codigo,
+    conta_nome,
+    conta_natureza,
+    tipo,
+    valor,
+    ...cabecalho
+  } = result.rows[0];
+
   return montarLancamento(cabecalho, linhas);
 }
 
-async function registrarAuditoria(client, empresaId, tabela, registroId, operacao, anteriores, novos) {
+async function registrarAuditoria(
+  client,
+  empresaId,
+  tabela,
+  registroId,
+  operacao,
+  anteriores,
+  novos
+) {
   await client.query(
     `INSERT INTO auditoria_logs
        (empresa_id, tabela, registro_id, operacao, dados_anteriores, dados_novos)
@@ -115,13 +134,18 @@ async function registrarAuditoria(client, empresaId, tabela, registroId, operaca
   );
 }
 
-// Listar lançamentos ativos da empresa
+// ============================================================
+// LISTAR LANÇAMENTOS
+// ============================================================
+
 const listarLancamentos = async (req, res) => {
   const { id: empresaId } = req.params;
 
   try {
     if (!await verificarEmpresa(db, empresaId)) {
-      return res.status(404).json({ error: 'Empresa não encontrada.' });
+      return res.status(404).json({
+        error: 'Empresa não encontrada.'
+      });
     }
 
     const result = await db.query(
@@ -141,14 +165,17 @@ const listarLancamentos = async (req, res) => {
         FROM lancamentos l
         JOIN lancamento_linhas ll ON l.id = ll.lancamento_id
         JOIN plano_contas pc ON ll.conta_id = pc.id
-        WHERE l.empresa_id = $1 AND l.deleted_at IS NULL
+        WHERE l.empresa_id = $1
+          AND l.deleted_at IS NULL
         GROUP BY l.id
         ORDER BY l.data DESC, l.numero DESC
       `,
       [empresaId]
     );
 
-    const lancamentos = result.rows.map((row) => montarLancamento(row, row.linhas));
+    const lancamentos = result.rows.map((row) =>
+      montarLancamento(row, row.linhas)
+    );
 
     res.status(200).json({
       empresa_id: Number(empresaId),
@@ -157,33 +184,53 @@ const listarLancamentos = async (req, res) => {
     });
   } catch (error) {
     console.error('Erro ao listar lançamentos:', error);
-    res.status(500).json({ error: 'Erro interno ao listar lançamentos.' });
+
+    res.status(500).json({
+      error: 'Erro interno ao listar lançamentos.'
+    });
   }
 };
 
-// Consultar um lançamento específico
+// ============================================================
+// BUSCAR LANÇAMENTO POR ID
+// ============================================================
+
 const buscarLancamentoPorId = async (req, res) => {
   const { id: empresaId, lancamentoId } = req.params;
 
   try {
     if (!await verificarEmpresa(db, empresaId)) {
-      return res.status(404).json({ error: 'Empresa não encontrada.' });
+      return res.status(404).json({
+        error: 'Empresa não encontrada.'
+      });
     }
 
-    const lancamento = await buscarLancamentoCompleto(db, empresaId, lancamentoId);
+    const lancamento = await buscarLancamentoCompleto(
+      db,
+      empresaId,
+      lancamentoId
+    );
 
     if (!lancamento) {
-      return res.status(404).json({ error: 'Lançamento não encontrado para esta empresa.' });
+      return res.status(404).json({
+        error: 'Lançamento não encontrado para esta empresa.'
+      });
     }
 
     res.status(200).json(lancamento);
   } catch (error) {
     console.error('Erro ao buscar lançamento:', error);
-    res.status(500).json({ error: 'Erro interno ao buscar lançamento.' });
+
+    res.status(500).json({
+      error: 'Erro interno ao buscar lançamento.'
+    });
   }
 };
 
-// Função central de validação e salvamento de lançamento (criar, editar e estornar)
+// ============================================================
+// PROCESSAR LANÇAMENTO
+// ============================================================
+
 const processarLancamento = async ({
   empresaId,
   data,
@@ -193,67 +240,125 @@ const processarLancamento = async ({
   lancamentoId = null,
   chaveIdempotencia = null,
   lancamentoOrigemId = null,
-  tiposPermitidos = null
+  tiposPermitidos = null,
+  clientExterno = null
 }) => {
   if (!dataValida(data)) {
-    throw { status: 400, message: 'Data inválida. Use o formato YYYY-MM-DD.' };
+    throw {
+      status: 400,
+      message: 'Data inválida. Use o formato YYYY-MM-DD.'
+    };
   }
 
-  if (!historico || typeof historico !== 'string' || historico.trim() === '') {
-    throw { status: 400, message: 'O histórico é obrigatório.' };
+  if (
+    !historico ||
+    typeof historico !== 'string' ||
+    historico.trim() === ''
+  ) {
+    throw {
+      status: 400,
+      message: 'O histórico é obrigatório.'
+    };
   }
 
   const { linhas: linhasNormalizadas } = normalizarLinhas(linhas);
 
-  const client = await db.pool.connect();
-  try {
-    await client.query('BEGIN');
+  // Se houver conexão externa, a transação pertence ao chamador.
+  // Caso contrário, o próprio controller gerencia a transação.
+  const controlaTransacao = !clientExterno;
 
-    // Trava a empresa para serializar a numeração sequencial por empresa.
+  const client = clientExterno || await db.pool.connect();
+
+  try {
+    if (controlaTransacao) {
+      await client.query('BEGIN');
+    }
+
+    // Trava a empresa para serializar a numeração sequencial.
     const empresa = await client.query(
-      'SELECT id FROM empresas WHERE id = $1 AND deleted_at IS NULL FOR UPDATE',
+      `
+        SELECT id
+        FROM empresas
+        WHERE id = $1
+          AND deleted_at IS NULL
+        FOR UPDATE
+      `,
       [empresaId]
     );
 
     if (empresa.rows.length === 0) {
-      throw { status: 404, message: 'Empresa não encontrada.' };
+      throw {
+        status: 404,
+        message: 'Empresa não encontrada.'
+      };
     }
 
+    // Verificação de idempotência.
     if (!lancamentoId && chaveIdempotencia) {
       const existente = await client.query(
-        `SELECT id FROM lancamentos
-          WHERE empresa_id = $1 AND chave_idempotencia = $2 AND deleted_at IS NULL`,
+        `
+          SELECT id
+          FROM lancamentos
+          WHERE empresa_id = $1
+            AND chave_idempotencia = $2
+            AND deleted_at IS NULL
+        `,
         [empresaId, chaveIdempotencia]
       );
 
       if (existente.rows.length > 0) {
-        await client.query('COMMIT');
-        const lancamentoExistente = await buscarLancamentoCompleto(db, empresaId, existente.rows[0].id);
-        return { ...lancamentoExistente, idempotente: true };
+        if (controlaTransacao) {
+          await client.query('COMMIT');
+        }
+
+        const lancamentoExistente = await buscarLancamentoCompleto(
+          client,
+          empresaId,
+          existente.rows[0].id
+        );
+
+        return {
+          ...lancamentoExistente,
+          idempotente: true
+        };
       }
     }
 
+    // Validar contas utilizadas no lançamento.
     for (const linha of linhasNormalizadas) {
       const contaCheck = await client.query(
-        'SELECT id, ativo, tipo, codigo, nome FROM plano_contas WHERE id = $1 AND empresa_id = $2 AND deleted_at IS NULL',
+        `
+          SELECT id, ativo, tipo, codigo, nome
+          FROM plano_contas
+          WHERE id = $1
+            AND empresa_id = $2
+            AND deleted_at IS NULL
+        `,
         [linha.conta_id, empresaId]
       );
 
       if (contaCheck.rows.length === 0) {
-        throw { status: 403, message: `A conta ID ${linha.conta_id} não pertence a esta empresa ou não existe.` };
+        throw {
+          status: 403,
+          message: `A conta ID ${linha.conta_id} não pertence a esta empresa ou não existe.`
+        };
       }
 
       const conta = contaCheck.rows[0];
 
       if (!conta.ativo) {
-        throw { status: 400, message: `A conta ID ${linha.conta_id} está inativa e não pode ser utilizada em lançamentos.` };
+        throw {
+          status: 400,
+          message: `A conta ID ${linha.conta_id} está inativa e não pode ser utilizada em lançamentos.`
+        };
       }
 
       if (tiposPermitidos && !tiposPermitidos.includes(conta.tipo)) {
         throw {
           status: 400,
-          message: `A conta ${conta.codigo} - ${conta.nome} (${conta.tipo}) não pode ser usada nos saldos iniciais. ` +
-            'Informe apenas contas de Ativo, Passivo ou Patrimônio Líquido.'
+          message:
+            `A conta ${conta.codigo} - ${conta.nome} (${conta.tipo}) ` +
+            'não pode ser usada nos saldos iniciais. Informe apenas contas de Ativo, Passivo ou Patrimônio Líquido.'
         };
       }
     }
@@ -262,48 +367,87 @@ const processarLancamento = async ({
     let numeroFinal = null;
 
     if (lancamentoId) {
-      const anteriores = await buscarLancamentoCompleto(client, empresaId, lancamentoId);
+      const anteriores = await buscarLancamentoCompleto(
+        client,
+        empresaId,
+        lancamentoId
+      );
 
       if (!anteriores) {
-        throw { status: 404, message: 'Lançamento não encontrado para esta empresa.' };
+        throw {
+          status: 404,
+          message: 'Lançamento não encontrado para esta empresa.'
+        };
       }
 
       numeroFinal = anteriores.numero;
 
       if (anteriores.tipo_origem === 'ESTORNO') {
-        throw { status: 409, message: 'Lançamentos de estorno não podem ser editados. Registre um novo lançamento.' };
+        throw {
+          status: 409,
+          message: 'Lançamentos de estorno não podem ser editados. Registre um novo lançamento.'
+        };
       }
 
       const estornoAtivo = await client.query(
-        `SELECT id FROM lancamentos
-          WHERE empresa_id = $1 AND lancamento_origem_id = $2
-            AND tipo_origem = 'ESTORNO' AND deleted_at IS NULL`,
+        `
+          SELECT id
+          FROM lancamentos
+          WHERE empresa_id = $1
+            AND lancamento_origem_id = $2
+            AND tipo_origem = 'ESTORNO'
+            AND deleted_at IS NULL
+        `,
         [empresaId, lancamentoId]
       );
 
       if (estornoAtivo.rows.length > 0) {
-        throw { status: 409, message: 'Lançamento possui estorno ativo e não pode ser editado. Estorne o próprio estorno ou registre um novo lançamento.' };
+        throw {
+          status: 409,
+          message: 'Lançamento possui estorno ativo e não pode ser editado. Estorne o próprio estorno ou registre um novo lançamento.'
+        };
       }
 
       await client.query(
-        'UPDATE lancamentos SET data = $1, historico = $2 WHERE id = $3 AND empresa_id = $4',
+        `
+          UPDATE lancamentos
+          SET data = $1,
+              historico = $2
+          WHERE id = $3
+            AND empresa_id = $4
+        `,
         [data, historico.trim(), lancamentoId, empresaId]
       );
 
-      await client.query('DELETE FROM lancamento_linhas WHERE lancamento_id = $1', [lancamentoId]);
+      await client.query(
+        'DELETE FROM lancamento_linhas WHERE lancamento_id = $1',
+        [lancamentoId]
+      );
 
-      await registrarAuditoria(client, empresaId, 'lancamentos', lancamentoId, 'UPDATE', anteriores, {
-        data,
-        historico: historico.trim(),
-        linhas: linhasNormalizadas.map((linha) => ({
-          conta_id: linha.conta_id,
-          tipo: linha.tipo,
-          valor: centavosParaSql(linha.valor_centavos)
-        }))
-      });
+      await registrarAuditoria(
+        client,
+        empresaId,
+        'lancamentos',
+        lancamentoId,
+        'UPDATE',
+        anteriores,
+        {
+          data,
+          historico: historico.trim(),
+          linhas: linhasNormalizadas.map((linha) => ({
+            conta_id: linha.conta_id,
+            tipo: linha.tipo,
+            valor: centavosParaSql(linha.valor_centavos)
+          }))
+        }
+      );
     } else {
       const proximo = await client.query(
-        'SELECT COALESCE(MAX(numero), 0) + 1 AS proximo FROM lancamentos WHERE empresa_id = $1',
+        `
+          SELECT COALESCE(MAX(numero), 0) + 1 AS proximo
+          FROM lancamentos
+          WHERE empresa_id = $1
+        `,
         [empresaId]
       );
 
@@ -311,37 +455,75 @@ const processarLancamento = async ({
       numeroFinal = numero;
 
       const lancRes = await client.query(
-        `INSERT INTO lancamentos
-           (empresa_id, numero, data, historico, tipo_origem, lancamento_origem_id, chave_idempotencia)
-         VALUES ($1, $2, $3, $4, $5, $6, $7)
-         RETURNING id`,
-        [empresaId, numero, data, historico.trim(), tipoOrigem, lancamentoOrigemId, chaveIdempotencia]
+        `
+          INSERT INTO lancamentos
+            (
+              empresa_id,
+              numero,
+              data,
+              historico,
+              tipo_origem,
+              lancamento_origem_id,
+              chave_idempotencia
+            )
+          VALUES ($1, $2, $3, $4, $5, $6, $7)
+          RETURNING id
+        `,
+        [
+          empresaId,
+          numero,
+          data,
+          historico.trim(),
+          tipoOrigem,
+          lancamentoOrigemId,
+          chaveIdempotencia
+        ]
       );
 
       lancamentoIdFinal = lancRes.rows[0].id;
     }
 
+    // Inserir linhas do lançamento.
     for (const linha of linhasNormalizadas) {
       await client.query(
-        'INSERT INTO lancamento_linhas (lancamento_id, conta_id, tipo, valor) VALUES ($1, $2, $3, $4)',
-        [lancamentoIdFinal, linha.conta_id, linha.tipo, centavosParaSql(linha.valor_centavos)]
+        `
+          INSERT INTO lancamento_linhas
+            (lancamento_id, conta_id, tipo, valor)
+          VALUES ($1, $2, $3, $4)
+        `,
+        [
+          lancamentoIdFinal,
+          linha.conta_id,
+          linha.tipo,
+          centavosParaSql(linha.valor_centavos)
+        ]
       );
     }
 
+    // Auditoria de criação.
     if (!lancamentoId) {
-      await registrarAuditoria(client, empresaId, 'lancamentos', lancamentoIdFinal, 'INSERT', null, {
-        numero: numeroFinal,
-        data,
-        historico: historico.trim(),
-        tipo_origem: tipoOrigem,
-        linhas: linhasNormalizadas.map((linha) => ({
-          conta_id: linha.conta_id,
-          tipo: linha.tipo,
-          valor: centavosParaSql(linha.valor_centavos)
-        }))
-      });
+      await registrarAuditoria(
+        client,
+        empresaId,
+        'lancamentos',
+        lancamentoIdFinal,
+        'INSERT',
+        null,
+        {
+          numero: numeroFinal,
+          data,
+          historico: historico.trim(),
+          tipo_origem: tipoOrigem,
+          linhas: linhasNormalizadas.map((linha) => ({
+            conta_id: linha.conta_id,
+            tipo: linha.tipo,
+            valor: centavosParaSql(linha.valor_centavos)
+          }))
+        }
+      );
     }
 
+    // Auditoria específica de estorno.
     if (tipoOrigem === 'ESTORNO' && lancamentoOrigemId) {
       await registrarAuditoria(
         client,
@@ -349,28 +531,62 @@ const processarLancamento = async ({
         'lancamentos',
         lancamentoIdFinal,
         'ESTORNO',
-        { lancamento_origem_id: lancamentoOrigemId },
-        { tipo_origem: 'ESTORNO', lancamento_origem_id: lancamentoOrigemId }
+        {
+          lancamento_origem_id: lancamentoOrigemId
+        },
+        {
+          tipo_origem: 'ESTORNO',
+          lancamento_origem_id: lancamentoOrigemId
+        }
       );
     }
 
-    await client.query('COMMIT');
+    // Só confirma a transação quando ela pertence a esta função.
+    if (controlaTransacao) {
+      await client.query('COMMIT');
+    }
 
-    return await buscarLancamentoCompleto(db, empresaId, lancamentoIdFinal);
+    // Usa a mesma conexão para conseguir ler dados ainda não confirmados.
+    return await buscarLancamentoCompleto(
+      client,
+      empresaId,
+      lancamentoIdFinal
+    );
   } catch (error) {
-    await client.query('ROLLBACK');
+    // Nunca desfaz uma transação que pertence a outro módulo.
+    if (controlaTransacao) {
+      await client.query('ROLLBACK');
+    }
 
-    // Corrida de idempotência: outra requisição criou o mesmo lançamento.
-    if (error.code === '23505' && error.constraint === 'uq_lancamentos_idempotencia' && chaveIdempotencia) {
+    // Corrida de idempotência.
+    if (
+      controlaTransacao &&
+      error.code === '23505' &&
+      error.constraint === 'uq_lancamentos_idempotencia' &&
+      chaveIdempotencia
+    ) {
       const existente = await db.query(
-        `SELECT id FROM lancamentos
-          WHERE empresa_id = $1 AND chave_idempotencia = $2 AND deleted_at IS NULL`,
+        `
+          SELECT id
+          FROM lancamentos
+          WHERE empresa_id = $1
+            AND chave_idempotencia = $2
+            AND deleted_at IS NULL
+        `,
         [empresaId, chaveIdempotencia]
       );
 
       if (existente.rows.length > 0) {
-        const lancamentoExistente = await buscarLancamentoCompleto(db, empresaId, existente.rows[0].id);
-        return { ...lancamentoExistente, idempotente: true };
+        const lancamentoExistente = await buscarLancamentoCompleto(
+          db,
+          empresaId,
+          existente.rows[0].id
+        );
+
+        return {
+          ...lancamentoExistente,
+          idempotente: true
+        };
       }
 
       throw {
@@ -379,7 +595,10 @@ const processarLancamento = async ({
       };
     }
 
-    if (error.code === '23505' && error.constraint === 'uq_saldo_inicial_ativo') {
+    if (
+      error.code === '23505' &&
+      error.constraint === 'uq_saldo_inicial_ativo'
+    ) {
       throw {
         status: 409,
         message: 'Já existe uma carga de saldos iniciais ativa para esta empresa. Atualize a carga existente.'
@@ -388,11 +607,16 @@ const processarLancamento = async ({
 
     throw error;
   } finally {
-    client.release();
+    if (controlaTransacao) {
+      client.release();
+    }
   }
 };
 
-// Criar lançamento
+// ============================================================
+// CRIAR LANÇAMENTO
+// ============================================================
+
 const criarLancamento = async (req, res) => {
   const { id: empresaId } = req.params;
   const { data, historico, linhas, chave_idempotencia } = req.body;
@@ -404,16 +628,25 @@ const criarLancamento = async (req, res) => {
       historico,
       linhas,
       tipoOrigem: 'MANUAL',
-      chaveIdempotencia: chave_idempotencia ? String(chave_idempotencia).slice(0, 100) : null
+      chaveIdempotencia: chave_idempotencia
+        ? String(chave_idempotencia).slice(0, 100)
+        : null
     });
 
-    res.status(novoLancamento.idempotente ? 200 : 201).json(novoLancamento);
+    res.status(novoLancamento.idempotente ? 200 : 201).json(
+      novoLancamento
+    );
   } catch (error) {
-    res.status(error.status || 500).json({ error: error.message || 'Erro interno ao criar lançamento.' });
+    res.status(error.status || 500).json({
+      error: error.message || 'Erro interno ao criar lançamento.'
+    });
   }
 };
 
-// Editar lançamento
+// ============================================================
+// EDITAR LANÇAMENTO
+// ============================================================
+
 const editarLancamento = async (req, res) => {
   const { id: empresaId, lancamentoId } = req.params;
   const { data, historico, linhas } = req.body;
@@ -429,80 +662,136 @@ const editarLancamento = async (req, res) => {
 
     res.status(200).json(lancamentoAtualizado);
   } catch (error) {
-    res.status(error.status || 500).json({ error: error.message || 'Erro interno ao editar lançamento.' });
+    res.status(error.status || 500).json({
+      error: error.message || 'Erro interno ao editar lançamento.'
+    });
   }
 };
 
-// Exclusão lógica (Soft Delete)
+// ============================================================
+// EXCLUIR LANÇAMENTO
+// ============================================================
+
 const excluirLancamento = async (req, res) => {
   const { id: empresaId, lancamentoId } = req.params;
 
   const client = await db.pool.connect();
+
   try {
     await client.query('BEGIN');
 
-    const anteriores = await buscarLancamentoCompleto(client, empresaId, lancamentoId);
+    const anteriores = await buscarLancamentoCompleto(
+      client,
+      empresaId,
+      lancamentoId
+    );
 
     if (!anteriores) {
-      throw { status: 404, message: 'Lançamento não encontrado para esta empresa.' };
+      throw {
+        status: 404,
+        message: 'Lançamento não encontrado para esta empresa.'
+      };
     }
 
     await client.query(
-      'UPDATE lancamentos SET deleted_at = CURRENT_TIMESTAMP WHERE id = $1 AND empresa_id = $2',
+      `
+        UPDATE lancamentos
+        SET deleted_at = CURRENT_TIMESTAMP
+        WHERE id = $1
+          AND empresa_id = $2
+      `,
       [lancamentoId, empresaId]
     );
 
-    await registrarAuditoria(client, empresaId, 'lancamentos', lancamentoId, 'DELETE', anteriores, null);
+    await registrarAuditoria(
+      client,
+      empresaId,
+      'lancamentos',
+      lancamentoId,
+      'DELETE',
+      anteriores,
+      null
+    );
 
     await client.query('COMMIT');
 
-    res.status(200).json({ message: 'Lançamento excluído logicamente com sucesso.' });
+    res.status(200).json({
+      message: 'Lançamento excluído logicamente com sucesso.'
+    });
   } catch (error) {
     await client.query('ROLLBACK');
+
     console.error('Erro ao excluir lançamento:', error);
-    res.status(error.status || 500).json({ error: error.message || 'Erro interno ao excluir lançamento.' });
+
+    res.status(error.status || 500).json({
+      error: error.message || 'Erro interno ao excluir lançamento.'
+    });
   } finally {
     client.release();
   }
 };
 
-// Estorno: cria um lançamento contrário, preservando o original no Diário.
+// ============================================================
+// ESTORNAR LANÇAMENTO
+// ============================================================
+
 const estornarLancamento = async (req, res) => {
   const { id: empresaId, lancamentoId } = req.params;
   const dataEstorno = (req.body && req.body.data) || dataHoje();
 
   try {
     if (!dataValida(dataEstorno)) {
-      return res.status(400).json({ error: 'Data do estorno inválida. Use o formato YYYY-MM-DD.' });
+      return res.status(400).json({
+        error: 'Data do estorno inválida. Use o formato YYYY-MM-DD.'
+      });
     }
 
     if (!await verificarEmpresa(db, empresaId)) {
-      return res.status(404).json({ error: 'Empresa não encontrada.' });
+      return res.status(404).json({
+        error: 'Empresa não encontrada.'
+      });
     }
 
-    const original = await buscarLancamentoCompleto(db, empresaId, lancamentoId);
+    const original = await buscarLancamentoCompleto(
+      db,
+      empresaId,
+      lancamentoId
+    );
 
     if (!original) {
-      return res.status(404).json({ error: 'Lançamento não encontrado para esta empresa.' });
+      return res.status(404).json({
+        error: 'Lançamento não encontrado para esta empresa.'
+      });
     }
 
     if (original.tipo_origem === 'ESTORNO') {
-      return res.status(400).json({ error: 'Não é permitido estornar um lançamento de estorno.' });
+      return res.status(400).json({
+        error: 'Não é permitido estornar um lançamento de estorno.'
+      });
     }
 
     if (original.tipo_origem === 'SALDO_INICIAL') {
-      return res.status(409).json({ error: 'Saldos iniciais não são estornados. Corrija a carga na tela de Saldos Iniciais.' });
+      return res.status(409).json({
+        error: 'Saldos iniciais não são estornados. Corrija a carga na tela de Saldos Iniciais.'
+      });
     }
 
     const jaEstornado = await db.query(
-      `SELECT id FROM lancamentos
-        WHERE empresa_id = $1 AND lancamento_origem_id = $2
-          AND tipo_origem = 'ESTORNO' AND deleted_at IS NULL`,
+      `
+        SELECT id
+        FROM lancamentos
+        WHERE empresa_id = $1
+          AND lancamento_origem_id = $2
+          AND tipo_origem = 'ESTORNO'
+          AND deleted_at IS NULL
+      `,
       [empresaId, lancamentoId]
     );
 
     if (jaEstornado.rows.length > 0) {
-      return res.status(409).json({ error: 'Este lançamento já possui estorno ativo.' });
+      return res.status(409).json({
+        error: 'Este lançamento já possui estorno ativo.'
+      });
     }
 
     const linhasEstorno = original.linhas.map((linha) => ({
@@ -525,83 +814,122 @@ const estornarLancamento = async (req, res) => {
       lancamento: estorno
     });
   } catch (error) {
-    res.status(error.status || 500).json({ error: error.message || 'Erro interno ao estornar lançamento.' });
+    res.status(error.status || 500).json({
+      error: error.message || 'Erro interno ao estornar lançamento.'
+    });
   }
 };
 
-// ------------------------------------------------------------ Saldos iniciais
+// ============================================================
+// SALDOS INICIAIS
+// ============================================================
 
 function formatarDataBr(iso) {
   if (!iso) return '-';
+
   const [ano, mes, dia] = String(iso).split('-');
+
   return `${dia}/${mes}/${ano}`;
 }
 
 function diaAnterior(iso) {
   const data = new Date(`${iso}T00:00:00Z`);
+
   data.setUTCDate(data.getUTCDate() - 1);
+
   return data.toISOString().slice(0, 10);
 }
 
 function dataBasePadraoSugerida(primeiraMovimentacao) {
-  if (primeiraMovimentacao) return diaAnterior(primeiraMovimentacao);
+  if (primeiraMovimentacao) {
+    return diaAnterior(primeiraMovimentacao);
+  }
+
   return `${new Date().getUTCFullYear()}-01-01`;
 }
 
 async function buscarCargaSaldosIniciais(empresaId) {
   const result = await db.query(
-    `SELECT id
-       FROM lancamentos
+    `
+      SELECT id
+      FROM lancamentos
       WHERE empresa_id = $1
         AND tipo_origem = 'SALDO_INICIAL'
         AND deleted_at IS NULL
       ORDER BY id ASC
-      LIMIT 1`,
+      LIMIT 1
+    `,
     [empresaId]
   );
 
   if (result.rows.length === 0) return null;
 
-  return buscarLancamentoCompleto(db, empresaId, result.rows[0].id);
+  return buscarLancamentoCompleto(
+    db,
+    empresaId,
+    result.rows[0].id
+  );
 }
 
-async function primeiraMovimentacao(empresaId, ignorarLancamentoId = null) {
+async function primeiraMovimentacao(
+  empresaId,
+  ignorarLancamentoId = null
+) {
   const result = await db.query(
-    `SELECT to_char(MIN(data), 'YYYY-MM-DD') AS primeira_data
-       FROM lancamentos
+    `
+      SELECT to_char(MIN(data), 'YYYY-MM-DD') AS primeira_data
+      FROM lancamentos
       WHERE empresa_id = $1
         AND deleted_at IS NULL
         AND tipo_origem <> 'SALDO_INICIAL'
-        AND ($2::int IS NULL OR id <> $2::int)`,
+        AND ($2::int IS NULL OR id <> $2::int)
+    `,
     [empresaId, ignorarLancamentoId]
   );
 
   return result.rows[0].primeira_data || null;
 }
 
-// A abertura deve representar a posição anterior ao primeiro movimento.
-async function validarDataBaseSaldosIniciais(empresaId, data, ignorarLancamentoId = null) {
-  const primeira = await primeiraMovimentacao(empresaId, ignorarLancamentoId);
+async function validarDataBaseSaldosIniciais(
+  empresaId,
+  data,
+  ignorarLancamentoId = null
+) {
+  const primeira = await primeiraMovimentacao(
+    empresaId,
+    ignorarLancamentoId
+  );
 
   if (primeira && data >= primeira) {
     throw {
       status: 409,
-      message: `A data-base (${formatarDataBr(data)}) deve ser anterior ao primeiro lançamento da empresa (${formatarDataBr(primeira)}).`
+      message:
+        `A data-base (${formatarDataBr(data)}) deve ser anterior ` +
+        `ao primeiro lançamento da empresa (${formatarDataBr(primeira)}).`
     };
   }
 }
 
-// Consulta a carga ativa de saldos iniciais e o contexto para edição.
+// ============================================================
+// OBTER SALDOS INICIAIS
+// ============================================================
+
 const obterSaldosIniciais = async (req, res) => {
   const { id: empresaId } = req.params;
 
   try {
     if (!await verificarEmpresa(db, empresaId)) {
-      return res.status(404).json({ error: 'Empresa não encontrada.' });
+      return res.status(404).json({
+        error: 'Empresa não encontrada.'
+      });
     }
 
     const carga = await buscarCargaSaldosIniciais(empresaId);
-    const primeira = await primeiraMovimentacao(empresaId, carga ? carga.id : null);
+
+    const primeira = await primeiraMovimentacao(
+      empresaId,
+      carga ? carga.id : null
+    );
 
     if (!carga) {
       const alertas = [];
@@ -609,7 +937,9 @@ const obterSaldosIniciais = async (req, res) => {
       if (primeira) {
         alertas.push({
           tipo: 'info',
-          mensagem: `A empresa já possui lançamentos a partir de ${formatarDataBr(primeira)}. A data-base deve ser anterior a essa data.`
+          mensagem:
+            `A empresa já possui lançamentos a partir de ${formatarDataBr(primeira)}. ` +
+            'A data-base deve ser anterior a essa data.'
         });
       }
 
@@ -623,12 +953,14 @@ const obterSaldosIniciais = async (req, res) => {
     }
 
     const posteriores = await db.query(
-      `SELECT COUNT(*)::int AS total
-         FROM lancamentos
+      `
+        SELECT COUNT(*)::int AS total
+        FROM lancamentos
         WHERE empresa_id = $1
           AND deleted_at IS NULL
           AND tipo_origem <> 'SALDO_INICIAL'
-          AND data > $2::date`,
+          AND data > $2::date
+      `,
       [empresaId, carga.data]
     );
 
@@ -637,21 +969,26 @@ const obterSaldosIniciais = async (req, res) => {
     if (carga.totais && carga.totais.equilibrado === false) {
       alertas.push({
         tipo: 'inconsistencia',
-        mensagem: 'A carga de saldos iniciais está desequilibrada. Edite os valores para corrigir.'
+        mensagem:
+          'A carga de saldos iniciais está desequilibrada. Edite os valores para corrigir.'
       });
     }
 
     if (primeira && carga.data >= primeira) {
       alertas.push({
         tipo: 'inconsistencia',
-        mensagem: `A data-base está igual ou posterior ao primeiro lançamento (${formatarDataBr(primeira)}). Ajuste a data na edição.`
+        mensagem:
+          `A data-base está igual ou posterior ao primeiro lançamento ` +
+          `(${formatarDataBr(primeira)}). Ajuste a data na edição.`
       });
     }
 
     if (posteriores.rows[0].total > 0) {
       alertas.push({
         tipo: 'aviso',
-        mensagem: `Existem ${posteriores.rows[0].total} lançamento(s) posterior(es) à data-base. Alterar os saldos iniciais recalcula o Balanço, o Balancete e a DFC.`
+        mensagem:
+          `Existem ${posteriores.rows[0].total} lançamento(s) posterior(es) à data-base. ` +
+          'Alterar os saldos iniciais recalcula o Balanço, o Balancete e a DFC.'
       });
     }
 
@@ -665,29 +1002,44 @@ const obterSaldosIniciais = async (req, res) => {
     });
   } catch (error) {
     console.error('Erro ao consultar saldos iniciais:', error);
-    res.status(500).json({ error: 'Erro interno ao consultar saldos iniciais.' });
+
+    res.status(500).json({
+      error: 'Erro interno ao consultar saldos iniciais.'
+    });
   }
 };
 
-// Cria ou atualiza a carga única de saldos iniciais da empresa.
+// ============================================================
+// SALVAR SALDOS INICIAIS
+// ============================================================
+
 const salvarSaldosIniciais = async (req, res) => {
   const { id: empresaId } = req.params;
   const { data, linhas } = req.body || {};
 
   try {
     if (!dataValida(data)) {
-      return res.status(400).json({ error: 'Data inválida. Use o formato YYYY-MM-DD.' });
+      return res.status(400).json({
+        error: 'Data inválida. Use o formato YYYY-MM-DD.'
+      });
     }
 
     if (!await verificarEmpresa(db, empresaId)) {
-      return res.status(404).json({ error: 'Empresa não encontrada.' });
+      return res.status(404).json({
+        error: 'Empresa não encontrada.'
+      });
     }
 
     const existente = await buscarCargaSaldosIniciais(empresaId);
 
-    await validarDataBaseSaldosIniciais(empresaId, data, existente ? existente.id : null);
+    await validarDataBaseSaldosIniciais(
+      empresaId,
+      data,
+      existente ? existente.id : null
+    );
 
     const historico = `Carga de Saldos Iniciais em ${data}`;
+
     const lancamento = await processarLancamento({
       empresaId,
       data,
@@ -705,36 +1057,55 @@ const salvarSaldosIniciais = async (req, res) => {
       lancamento
     });
   } catch (error) {
-    res.status(error.status || 500).json({ error: error.message || 'Erro interno ao salvar saldos iniciais.' });
+    res.status(error.status || 500).json({
+      error: error.message || 'Erro interno ao salvar saldos iniciais.'
+    });
   }
 };
 
-// Registrar Saldos Iniciais
+// ============================================================
+// REGISTRAR SALDOS INICIAIS
+// ============================================================
+
 const registrarSaldosIniciais = async (req, res) => {
   const { id: empresaId } = req.params;
   const { data, linhas } = req.body || {};
 
   try {
     if (!dataValida(data)) {
-      return res.status(400).json({ error: 'Data inválida. Use o formato YYYY-MM-DD.' });
+      return res.status(400).json({
+        error: 'Data inválida. Use o formato YYYY-MM-DD.'
+      });
     }
 
     if (!await verificarEmpresa(db, empresaId)) {
-      return res.status(404).json({ error: 'Empresa não encontrada.' });
+      return res.status(404).json({
+        error: 'Empresa não encontrada.'
+      });
     }
 
     const existingCheck = await db.query(
-      "SELECT id FROM lancamentos WHERE empresa_id = $1 AND tipo_origem = 'SALDO_INICIAL' AND deleted_at IS NULL",
+      `
+        SELECT id
+        FROM lancamentos
+        WHERE empresa_id = $1
+          AND tipo_origem = 'SALDO_INICIAL'
+          AND deleted_at IS NULL
+      `,
       [empresaId]
     );
 
     if (existingCheck.rows.length > 0) {
-      return res.status(409).json({ error: 'Saldos iniciais já cadastrados para esta empresa. Utilize a edição da carga existente.' });
+      return res.status(409).json({
+        error:
+          'Saldos iniciais já cadastrados para esta empresa. Utilize a edição da carga existente.'
+      });
     }
 
     await validarDataBaseSaldosIniciais(empresaId, data);
 
     const historico = `Carga de Saldos Iniciais em ${data}`;
+
     const novoLancamento = await processarLancamento({
       empresaId,
       data,
@@ -744,11 +1115,20 @@ const registrarSaldosIniciais = async (req, res) => {
       tiposPermitidos: TIPOS_PATRIMONIAIS
     });
 
-    res.status(201).json({ message: 'Saldos iniciais registrados com sucesso.', lancamento: novoLancamento });
+    res.status(201).json({
+      message: 'Saldos iniciais registrados com sucesso.',
+      lancamento: novoLancamento
+    });
   } catch (error) {
-    res.status(error.status || 500).json({ error: error.message || 'Erro interno ao registrar saldos iniciais.' });
+    res.status(error.status || 500).json({
+      error: error.message || 'Erro interno ao registrar saldos iniciais.'
+    });
   }
 };
+
+// ============================================================
+// EXPORTAÇÕES
+// ============================================================
 
 module.exports = {
   listarLancamentos,
