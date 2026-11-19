@@ -200,6 +200,45 @@ CREATE TABLE IF NOT EXISTS depreciacoes_ativos (
     CONSTRAINT uk_depreciacao_ativo_competencia UNIQUE (ativo_id, competencia)
 );
 
+--Tabelas de Vendas
+CREATE TABLE IF NOT EXISTS vendas (
+    id SERIAL PRIMARY KEY,
+    empresa_id INTEGER NOT NULL REFERENCES empresas(id),
+    cliente_id INTEGER NOT NULL REFERENCES clientes(id),
+    data_venda DATE NOT NULL DEFAULT CURRENT_DATE,
+    numero_nf VARCHAR(100),
+    condicao_pagamento VARCHAR(20) NOT NULL,
+    conta_financeira_id INTEGER REFERENCES plano_contas(id),
+    valor_total NUMERIC(15, 4) NOT NULL DEFAULT 0,
+    valor_cmv NUMERIC(15, 4) NOT NULL DEFAULT 0,
+    observacoes TEXT,
+    lancamento_id INTEGER REFERENCES lancamentos(id),
+    criado_at TIMESTAMP WITHOUT TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT chk_vendas_condicao
+        CHECK (condicao_pagamento IN ('AVISTA', 'APRAZO'))
+);
+
+CREATE TABLE IF NOT EXISTS itens_venda (
+    id SERIAL PRIMARY KEY,
+    venda_id INTEGER NOT NULL REFERENCES vendas(id) ON DELETE CASCADE,
+    produto_id INTEGER NOT NULL REFERENCES produtos(id),
+    quantidade NUMERIC(15, 4) NOT NULL,
+    preco_unitario NUMERIC(15, 4) NOT NULL,
+    custo_unitario NUMERIC(15, 4) NOT NULL,
+    valor_total NUMERIC(15, 4) NOT NULL,
+    custo_total NUMERIC(15, 4) NOT NULL,
+
+    CONSTRAINT chk_itens_venda_quantidade
+        CHECK (quantidade > 0),
+
+    CONSTRAINT chk_itens_venda_preco
+        CHECK (preco_unitario >= 0),
+
+    CONSTRAINT chk_itens_venda_custo
+        CHECK (custo_unitario >= 0)
+);
+
 -- Índices de performance e segurança
 CREATE INDEX IF NOT EXISTS idx_produtos_empresa ON produtos(empresa_id);
 CREATE INDEX IF NOT EXISTS idx_mov_estoque_empresa_produto ON movimentacoes_estoque(empresa_id, produto_id);
@@ -210,6 +249,16 @@ CREATE INDEX IF NOT EXISTS idx_lancamentos_empresa_data_numero ON lancamentos (e
 CREATE INDEX IF NOT EXISTS idx_lancamento_linhas_conta ON lancamento_linhas (conta_id);
 CREATE INDEX IF NOT EXISTS idx_lancamento_linhas_lancamento ON lancamento_linhas (lancamento_id);
 CREATE UNIQUE INDEX IF NOT EXISTS uq_lancamentos_idempotencia ON lancamentos (empresa_id, chave_idempotencia) WHERE chave_idempotencia IS NOT NULL;
+
+--Index Vendas
+CREATE INDEX IF NOT EXISTS idx_vendas_empresa_data
+    ON vendas (empresa_id, data_venda DESC);
+
+CREATE INDEX IF NOT EXISTS idx_vendas_cliente
+    ON vendas (cliente_id);
+
+CREATE INDEX IF NOT EXISTS idx_itens_venda_venda
+    ON itens_venda (venda_id);
 
 -- Uma única carga de saldos iniciais ativa por empresa.
 CREATE UNIQUE INDEX IF NOT EXISTS uq_saldo_inicial_ativo ON lancamentos (empresa_id) WHERE tipo_origem = 'SALDO_INICIAL' AND deleted_at IS NULL;

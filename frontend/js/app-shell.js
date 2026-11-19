@@ -24,7 +24,8 @@
         { href: 'saldos-iniciais.html', rotulo: 'Saldos Iniciais' },
         { href: 'lancamentos.html', rotulo: 'Lançamentos' },
         { href: 'estoque.html', rotulo: 'Estoque' },
-        { href: 'compras.html', rotulo: 'Compras' }
+        { href: 'compras.html', rotulo: 'Compras' },
+        { href: 'vendas.html', rotulo: 'Vendas' }
       ]
     },
     {
