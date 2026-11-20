@@ -272,7 +272,9 @@
           <div>
             <label for="dep-competencia" class="campo__rotulo">Competência *</label>
             <input type="month" id="dep-competencia" required class="input">
-            <p class="dica" style="margin-top: 4px;">O lançamento será registrado no último dia do mês informado.</p>
+            <p id="dep-orientacao" class="dica" style="margin-top: 4px;">
+              A depreciação começa no mês seguinte à aquisição. As competências devem ser contabilizadas em sequência.
+            </p>
           </div>
 
           <button type="submit" id="btn-depreciar" class="btn btn--primario btn--bloco">
@@ -749,7 +751,22 @@
       document.getElementById('dep-aquisicao').textContent = formatarMoeda(ativo.valor_aquisicao);
       document.getElementById('dep-acumulada').textContent = formatarMoeda(ativo.depreciacao_acumulada);
       document.getElementById('dep-mensal').textContent = formatarMoeda(ativo.depreciacao_mensal);
-      document.getElementById('dep-competencia').value = competenciaAtual();
+      const competencia = ativo.proxima_competencia || '';
+const campoCompetencia = document.getElementById('dep-competencia');
+const botaoDepreciar = document.getElementById('btn-depreciar');
+const orientacao = document.getElementById('dep-orientacao');
+
+campoCompetencia.value = competencia;
+campoCompetencia.min = competencia;
+campoCompetencia.max = competenciaAtual();
+
+const competenciaDisponivel = competencia && competencia <= competenciaAtual();
+
+botaoDepreciar.disabled = !competenciaDisponivel;
+
+    orientacao.textContent = competenciaDisponivel
+      ? `Próxima competência obrigatória: ${competencia}. O lançamento será registrado no último dia do mês.`
+      : `A próxima competência será ${competencia || 'indisponível'}. Não há competência disponível para contabilização neste momento.`;
       limparErroDepreciacao();
       document.getElementById('modal-depreciacao').hidden = false;
       carregarDepreciacoes(ativo.id);
@@ -793,7 +810,13 @@
       } catch (erro) {
         mostrarErroDepreciacao(erro.message);
       } finally {
-        botao.disabled = false;
+        const ativoAtual = ativos.find(
+        (a) => Number(a.id) === Number(ativoDepreciacaoId)
+        );
+
+        const proxima = ativoAtual?.proxima_competencia || '';
+
+        botao.disabled = !proxima || proxima > competenciaAtual();
         botao.textContent = 'Contabilizar depreciação';
       }
     }
