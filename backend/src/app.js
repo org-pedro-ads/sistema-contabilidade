@@ -14,6 +14,8 @@ const estoqueRoutes = require('./routes/estoque');
 const ativosRoutes = require('./routes/ativos');
 const comprasRoutes = require('./routes/compras');
 const vendasRoutes = require('./routes/vendas');
+const fornecedoresRoutes = require('./routes/fornecedores');
+const clientesRoutes = require('./routes/clientes');
 
 const { autenticar, exigirEmpresa } = require('./middlewares/auth');
 
@@ -77,5 +79,11 @@ app.use('/api/v1/empresas/:empresa_id/compras', comprasRoutes);
 
 // Módulo de vendas
 app.use('/api/v1/empresas/:empresa_id/vendas', vendasRoutes);
+
+// Módulo de fornecedores
+app.use('/api/v1/empresas/:empresa_id/fornecedores', fornecedoresRoutes);
+
+// Módulo de clientes
+app.use('/api/v1/empresas/:empresa_id/clientes', clientesRoutes);
 
 module.exports = app;

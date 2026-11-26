@@ -1,0 +1,778 @@
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LL Finance — Gestão de Fornecedores</title>
+
+    <link rel="stylesheet" href="./css/globals.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <style>
+        .fornecedores-container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 24px;
+        }
+
+        .page-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 24px;
+        }
+
+        .filters-card {
+            background: #fff;
+            padding: 16px;
+            border: 1px solid #e5e7eb;
+            margin-bottom: 20px;
+            display: grid;
+            grid-template-columns: 1fr 180px;
+            gap: 12px;
+            align-items: end;
+        }
+
+        .table-container {
+            background: #fff;
+            border: 1px solid #e5e7eb;
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            text-align: left;
+            font-size: 14px;
+        }
+
+        th, td {
+            padding: 12px 16px;
+            border-bottom: 1px solid #e5e7eb;
+        }
+
+        th {
+            background: #f9fafb;
+            font-weight: 600;
+            color: #374151;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.5);
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            padding: 16px;
+        }
+
+        .modal.active {
+            display: flex;
+        }
+
+        .modal-content {
+            background: #fff;
+            width: 100%;
+            max-width: 550px;
+            max-height: 90vh;
+            overflow-y: auto;
+            padding: 24px;
+            border: 1px solid #e5e7eb;
+        }
+
+        .campo-label {
+            font-size: 12px;
+            font-weight: 500;
+            display: block;
+            margin-bottom: 4px;
+        }
+
+        .campo-input {
+            width: 100%;
+            padding: 9px;
+            border: 1px solid #d1d5db;
+            background: #fff;
+            font-family: inherit;
+            font-size: 14px;
+        }
+
+        .campo-ajuda {
+            color: #6b7280;
+            font-size: 11px;
+            margin-top: 4px;
+            display: block;
+        }
+
+        .btn-editar {
+            background: #f3f4f6;
+            border: 1px solid #d1d5db;
+            padding: 6px 10px;
+            cursor: pointer;
+            font-size: 12px;
+            font-weight: 500;
+        }
+
+        .btn-editar:hover {
+            background: #e5e7eb;
+        }
+
+        .btn-primary-custom {
+            background: #991b1b;
+            color: #fff;
+            padding: 10px 16px;
+            border: none;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .btn-primary-custom:hover {
+            background: #7f1d1d;
+        }
+
+        .btn-primary-custom:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .estado-vazio {
+            text-align: center;
+            color: #6b7280;
+            padding: 24px;
+        }
+
+        @media (max-width: 700px) {
+            .fornecedores-container {
+                padding: 12px;
+            }
+
+            .page-header {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 12px;
+            }
+
+            .filters-card {
+                grid-template-columns: 1fr;
+            }
+
+            .modal-content {
+                padding: 16px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <div id="app-header"></div>
+
+    <main class="fornecedores-container">
+
+        <!-- CABEÇALHO -->
+
+        <div class="page-header">
+            <div>
+                <h1 style="font-size: 24px; font-weight: 700; color: #111827;">
+                    Cadastro de Fornecedores
+                </h1>
+
+                <p style="color: #6b7280; font-size: 14px;">
+                    Gerencie os fornecedores da sua empresa.
+                </p>
+            </div>
+
+            <button
+                type="button"
+                onclick="abrirModalFornecedor()"
+                class="btn-primary-custom"
+            >
+                + Novo Fornecedor
+            </button>
+        </div>
+
+        <!-- FILTROS -->
+
+        <div class="filters-card">
+
+            <div>
+                <label class="campo-label" for="filtroFornecedor">
+                    Pesquisar fornecedor
+                </label>
+
+                <input
+                    type="text"
+                    id="filtroFornecedor"
+                    class="campo-input"
+                    placeholder="Pesquisar por nome ou CPF/CNPJ..."
+                    oninput="filtrarFornecedores()"
+                >
+            </div>
+
+            <div>
+                <button
+                    type="button"
+                    onclick="carregarFornecedores()"
+                    style="width: 100%; background: #374151; color: #fff; padding: 10px; border: none; font-weight: 600; cursor: pointer;"
+                >
+                    Atualizar
+                </button>
+            </div>
+
+        </div>
+
+        <!-- TABELA -->
+
+        <div class="table-container">
+
+            <table>
+                <thead>
+                    <tr>
+                        <th>Nome</th>
+                        <th>CPF/CNPJ</th>
+                        <th>Data de Cadastro</th>
+                        <th>Ações</th>
+                    </tr>
+                </thead>
+
+                <tbody id="tabelaFornecedoresBody">
+                    <tr>
+                        <td colspan="4" class="estado-vazio">
+                            Carregando fornecedores...
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+
+        </div>
+
+        <p id="contadorFornecedores"
+           style="color: #6b7280; font-size: 12px; margin-top: 12px;">
+        </p>
+
+    </main>
+
+    <!-- MODAL DE CADASTRO / EDIÇÃO -->
+
+    <div id="modalFornecedor" class="modal">
+
+        <div class="modal-content">
+
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+
+                <h2 id="tituloModal"
+                    style="font-size: 18px; font-weight: 700;">
+                    Novo Fornecedor
+                </h2>
+
+                <button
+                    type="button"
+                    onclick="fecharModalFornecedor()"
+                    style="background: none; border: none; font-size: 22px; cursor: pointer;"
+                >
+                    ×
+                </button>
+
+            </div>
+
+            <form id="formFornecedor" onsubmit="salvarFornecedor(event)">
+
+                <input type="hidden" id="fornecedorId">
+
+                <div style="margin-bottom: 16px;">
+
+                    <label class="campo-label" for="nomeFornecedor">
+                        Nome / Razão Social *
+                    </label>
+
+                    <input
+                        type="text"
+                        id="nomeFornecedor"
+                        class="campo-input"
+                        maxlength="255"
+                        required
+                        placeholder="Digite o nome do fornecedor"
+                    >
+
+                </div>
+
+                <div style="margin-bottom: 24px;">
+
+                    <label class="campo-label" for="cpfCnpjFornecedor">
+                        CPF/CNPJ
+                    </label>
+
+                    <input
+                        type="text"
+                        id="cpfCnpjFornecedor"
+                        class="campo-input"
+                        maxlength="18"
+                        placeholder="Digite o CPF ou CNPJ"
+                    >
+
+                    <small class="campo-ajuda">
+                        Campo opcional. Informe somente os números ou utilize a formatação habitual.
+                    </small>
+
+                </div>
+
+                <div style="display: flex; justify-content: flex-end; gap: 8px;">
+
+                    <button
+                        type="button"
+                        onclick="fecharModalFornecedor()"
+                        style="background: #e5e7eb; border: none; padding: 10px 16px; cursor: pointer; font-weight: 500;"
+                    >
+                        Cancelar
+                    </button>
+
+                    <button
+                        type="submit"
+                        id="btnSalvarFornecedor"
+                        class="btn-primary-custom"
+                    >
+                        Salvar Fornecedor
+                    </button>
+
+                </div>
+
+            </form>
+
+        </div>
+
+    </div>
+
+    <!-- SCRIPTS -->
+
+    <script src="./js/auth.js"></script>
+    <script src="./js/app-shell.js"></script>
+
+    <script>
+
+        const Auth = window.Auth;
+
+        let fornecedoresDisponiveis = [];
+
+        // ==========================================
+        // FUNÇÕES AUXILIARES
+        // ==========================================
+
+        function escaparHTML(valor) {
+
+            return String(valor ?? '').replace(/[&<>"']/g, caractere => {
+
+                const entidades = {
+                    '&': '&amp;',
+                    '<': '&lt;',
+                    '>': '&gt;',
+                    '"': '&quot;',
+                    "'": '&#039;'
+                };
+
+                return entidades[caractere];
+            });
+        }
+
+        function formatarData(data) {
+
+            if (!data) return '-';
+
+            const parteData = String(data).slice(0, 10);
+            const partes = parteData.split('-');
+
+            if (partes.length !== 3) return '-';
+
+            return `${partes[2]}/${partes[1]}/${partes[0]}`;
+        }
+
+        function formatarDocumento(documento) {
+
+            if (!documento) return '-';
+
+            const numeros = String(documento).replace(/\D/g, '');
+
+            if (numeros.length === 11) {
+                return numeros.replace(
+                    /^(\d{3})(\d{3})(\d{3})(\d{2})$/,
+                    '$1.$2.$3-$4'
+                );
+            }
+
+            if (numeros.length === 14) {
+                return numeros.replace(
+                    /^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/,
+                    '$1.$2.$3/$4-$5'
+                );
+            }
+
+            return documento;
+        }
+
+        // ==========================================
+        // AUTENTICAÇÃO E REQUISIÇÕES
+        // ==========================================
+
+        async function obterEmpresaId() {
+
+            if (!Auth) {
+                throw new Error('Sistema de autenticação não foi carregado.');
+            }
+
+            let ativa = Auth.empresaAtiva();
+
+            if (!ativa) {
+                ativa = Auth.garantirEmpresaAtiva();
+            }
+
+            if (!ativa) {
+                throw new Error('Nenhuma empresa ativa encontrada.');
+            }
+
+            return Number(ativa.id);
+        }
+
+        async function fetchAPI(endpoint, options = {}) {
+
+            if (!Auth || typeof Auth.apiFetch !== 'function') {
+                throw new Error('Sistema de autenticação não foi carregado.');
+            }
+
+            return Auth.apiFetch(`/${endpoint}`, options);
+        }
+
+        // ==========================================
+        // INICIALIZAÇÃO
+        // ==========================================
+
+        document.addEventListener('DOMContentLoaded', async () => {
+
+            try {
+
+                if (Auth && typeof Auth.garantirEmpresaAtiva === 'function') {
+                    Auth.garantirEmpresaAtiva();
+                }
+
+                await carregarFornecedores();
+
+            } catch (err) {
+
+                console.error('Erro na inicialização da página:', err);
+
+                document.getElementById('tabelaFornecedoresBody').innerHTML = `
+                    <tr>
+                        <td colspan="4" style="text-align: center; color: #991b1b; padding: 24px;">
+                            Erro ao inicializar a página: ${escaparHTML(err.message)}
+                        </td>
+                    </tr>
+                `;
+            }
+        });
+
+        // ==========================================
+        // CARREGAR FORNECEDORES
+        // ==========================================
+
+        async function carregarFornecedores() {
+
+            const tbody = document.getElementById('tabelaFornecedoresBody');
+
+            tbody.innerHTML = `
+                <tr>
+                    <td colspan="4" class="estado-vazio">
+                        Carregando fornecedores...
+                    </td>
+                </tr>
+            `;
+
+            try {
+
+                const empresaId = await obterEmpresaId();
+
+                const data = await fetchAPI(
+                    `empresas/${empresaId}/fornecedores`
+                );
+
+                fornecedoresDisponiveis = Array.isArray(data.fornecedores)
+                    ? data.fornecedores
+                    : [];
+
+                filtrarFornecedores();
+
+            } catch (err) {
+
+                console.error('Erro ao carregar fornecedores:', err);
+
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="4" style="text-align: center; color: #991b1b; padding: 24px;">
+                            Erro ao carregar fornecedores: ${escaparHTML(err.message)}
+                        </td>
+                    </tr>
+                `;
+            }
+        }
+
+        // ==========================================
+        // FILTRAR E RENDERIZAR FORNECEDORES
+        // ==========================================
+
+        function filtrarFornecedores() {
+
+            const pesquisa = document
+                .getElementById('filtroFornecedor')
+                .value
+                .trim()
+                .toLowerCase();
+
+            const filtrados = fornecedoresDisponiveis.filter(fornecedor => {
+
+                const nome = String(fornecedor.nome || '').toLowerCase();
+
+                const documento = String(
+                    fornecedor.cpf_cnpj || ''
+                ).toLowerCase();
+
+                const documentoNumerico = documento.replace(/\D/g, '');
+
+                const pesquisaNumerica = pesquisa.replace(/\D/g, '');
+
+                return nome.includes(pesquisa) ||
+                    documento.includes(pesquisa) ||
+                    (
+                        pesquisaNumerica.length > 0 &&
+                        documentoNumerico.includes(pesquisaNumerica)
+                    );
+            });
+
+            renderizarTabelaFornecedores(filtrados);
+
+            document.getElementById('contadorFornecedores').textContent =
+                `${filtrados.length} fornecedor(es) exibido(s) de ${fornecedoresDisponiveis.length}`;
+        }
+
+        function renderizarTabelaFornecedores(fornecedores) {
+
+            const tbody = document.getElementById('tabelaFornecedoresBody');
+
+            if (!fornecedores || fornecedores.length === 0) {
+
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="4" class="estado-vazio">
+                            Nenhum fornecedor encontrado.
+                        </td>
+                    </tr>
+                `;
+
+                return;
+            }
+
+            tbody.innerHTML = fornecedores.map(fornecedor => `
+
+                <tr>
+
+                    <td>
+                        <strong>${escaparHTML(fornecedor.nome)}</strong>
+                    </td>
+
+                    <td>
+                        ${escaparHTML(formatarDocumento(fornecedor.cpf_cnpj))}
+                    </td>
+
+                    <td>
+                        ${formatarData(fornecedor.created_at)}
+                    </td>
+
+                    <td>
+                        <button
+                            type="button"
+                            class="btn-editar"
+                            onclick="editarFornecedor(${Number(fornecedor.id)})"
+                        >
+                            Editar
+                        </button>
+                    </td>
+
+                </tr>
+
+            `).join('');
+        }
+
+        // ==========================================
+        // MODAL
+        // ==========================================
+
+        function abrirModalFornecedor() {
+
+            document.getElementById('formFornecedor').reset();
+
+            document.getElementById('fornecedorId').value = '';
+
+            document.getElementById('tituloModal').textContent =
+                'Novo Fornecedor';
+
+            document.getElementById('btnSalvarFornecedor').textContent =
+                'Salvar Fornecedor';
+
+            document.getElementById('modalFornecedor').classList.add('active');
+
+            document.getElementById('nomeFornecedor').focus();
+        }
+
+        function fecharModalFornecedor() {
+
+            document.getElementById('modalFornecedor').classList.remove('active');
+        }
+
+        // ==========================================
+        // EDITAR FORNECEDOR
+        // ==========================================
+
+        function editarFornecedor(id) {
+
+            const fornecedor = fornecedoresDisponiveis.find(
+                f => Number(f.id) === Number(id)
+            );
+
+            if (!fornecedor) {
+                alert('Fornecedor não encontrado.');
+                return;
+            }
+
+            document.getElementById('formFornecedor').reset();
+
+            document.getElementById('fornecedorId').value = fornecedor.id;
+
+            document.getElementById('nomeFornecedor').value =
+                fornecedor.nome || '';
+
+            document.getElementById('cpfCnpjFornecedor').value =
+                fornecedor.cpf_cnpj || '';
+
+            document.getElementById('tituloModal').textContent =
+                'Editar Fornecedor';
+
+            document.getElementById('btnSalvarFornecedor').textContent =
+                'Salvar Alterações';
+
+            document.getElementById('modalFornecedor').classList.add('active');
+
+            document.getElementById('nomeFornecedor').focus();
+        }
+
+        // ==========================================
+        // VALIDAR DOCUMENTO
+        // ==========================================
+
+        function validarDocumento(documento) {
+
+            if (!documento) {
+                return null;
+            }
+
+            const numeros = documento.replace(/\D/g, '');
+
+            if (numeros.length !== 11 && numeros.length !== 14) {
+                throw new Error(
+                    'O CPF deve possuir 11 dígitos ou o CNPJ deve possuir 14 dígitos.'
+                );
+            }
+
+            return numeros;
+        }
+
+        // ==========================================
+        // SALVAR FORNECEDOR
+        // ==========================================
+
+        async function salvarFornecedor(event) {
+
+            event.preventDefault();
+
+            const btnSalvar = document.getElementById('btnSalvarFornecedor');
+
+            if (btnSalvar.disabled) {
+                return;
+            }
+
+            try {
+
+                const empresaId = await obterEmpresaId();
+
+                const fornecedorId = document.getElementById('fornecedorId').value;
+
+                const nome = document
+                    .getElementById('nomeFornecedor')
+                    .value
+                    .trim();
+
+                const documentoDigitado = document
+                    .getElementById('cpfCnpjFornecedor')
+                    .value
+                    .trim();
+
+                if (!nome) {
+                    throw new Error('Informe o nome do fornecedor.');
+                }
+
+                const cpfCnpj = validarDocumento(documentoDigitado);
+
+                const payload = {
+                    nome,
+                    cpf_cnpj: cpfCnpj
+                };
+
+                btnSalvar.disabled = true;
+
+                btnSalvar.textContent = fornecedorId
+                    ? 'Salvando alterações...'
+                    : 'Cadastrando...';
+
+                const endpoint = fornecedorId
+                    ? `empresas/${empresaId}/fornecedores/${fornecedorId}`
+                    : `empresas/${empresaId}/fornecedores`;
+
+                await fetchAPI(endpoint, {
+
+                    method: fornecedorId ? 'PUT' : 'POST',
+
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+
+                    body: JSON.stringify(payload)
+                });
+
+                alert(
+                    fornecedorId
+                        ? 'Fornecedor atualizado com sucesso!'
+                        : 'Fornecedor cadastrado com sucesso!'
+                );
+
+                fecharModalFornecedor();
+
+                await carregarFornecedores();
+
+            } catch (err) {
+
+                console.error('Erro ao salvar fornecedor:', err);
+
+                alert('Não foi possível salvar o fornecedor: ' + err.message);
+
+            } finally {
+
+                btnSalvar.disabled = false;
+
+                btnSalvar.textContent =
+                    document.getElementById('fornecedorId').value
+                        ? 'Salvar Alterações'
+                        : 'Salvar Fornecedor';
+            }
+        }
+
+    </script>
+
+</body>
+</html>

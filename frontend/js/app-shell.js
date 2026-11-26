@@ -13,6 +13,8 @@
       itens: [
         { href: 'plano-contas.html', rotulo: 'Plano de Contas' },
         { href: 'produtos.html', rotulo: 'Produtos' },
+        { href: 'fornecedores.html', rotulo: 'Fornecedores' },
+        { href: 'clientes.html', rotulo: 'Clientes' },
         { href: 'ativos.html', rotulo: 'Ativos' },
         { href: 'empresas.html', rotulo: 'Empresas' }
       ]
