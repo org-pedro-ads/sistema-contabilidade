@@ -3,9 +3,9 @@ DROP TABLE IF EXISTS empresa_usuarios CASCADE;
 DROP TABLE IF EXISTS auditoria_logs CASCADE;
 DROP TABLE IF EXISTS depreciacoes_ativos CASCADE;
 DROP TABLE IF EXISTS ativos CASCADE;
-DROP TABLE IF EXISTS venda_itens CASCADE;
+DROP TABLE IF EXISTS itens_venda CASCADE;
 DROP TABLE IF EXISTS vendas CASCADE;
-DROP TABLE IF EXISTS compra_itens CASCADE;
+DROP TABLE IF EXISTS itens_compra CASCADE;
 DROP TABLE IF EXISTS compras CASCADE;
 DROP TABLE IF EXISTS movimentacoes_estoque CASCADE;
 DROP TABLE IF EXISTS produtos CASCADE;
@@ -236,6 +236,43 @@ CREATE TABLE IF NOT EXISTS itens_venda (
         CHECK (preco_unitario >= 0),
 
     CONSTRAINT chk_itens_venda_custo
+        CHECK (custo_unitario >= 0)
+);
+
+--Tabelas de Compras
+-- O módulo de Compras (backend/src/routes/compras.js) depende destas duas
+-- tabelas. Elas faltavam neste schema, então um banco criado só com este
+-- arquivo subia sem o módulo de Compras funcionar.
+CREATE TABLE IF NOT EXISTS compras (
+    id SERIAL PRIMARY KEY,
+    empresa_id INTEGER NOT NULL REFERENCES empresas(id) ON DELETE CASCADE,
+    fornecedor_id INTEGER NOT NULL REFERENCES fornecedores(id),
+    data_compra DATE NOT NULL DEFAULT CURRENT_DATE,
+    numero_nf VARCHAR(50),
+    condicao_pagamento VARCHAR(20) NOT NULL,
+    -- Contrapartida: Caixa ou Bancos à vista, Fornecedores a prazo.
+    conta_financeira_id INTEGER REFERENCES plano_contas(id),
+    valor_total NUMERIC(15, 4) NOT NULL DEFAULT 0.0000,
+    observacoes TEXT,
+    lancamento_id INTEGER REFERENCES lancamentos(id),
+    criado_at TIMESTAMP WITHOUT TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT chk_compras_condicao
+        CHECK (condicao_pagamento IN ('AVISTA', 'APRAZO'))
+);
+
+CREATE TABLE IF NOT EXISTS itens_compra (
+    id SERIAL PRIMARY KEY,
+    compra_id INTEGER NOT NULL REFERENCES compras(id) ON DELETE CASCADE,
+    produto_id INTEGER NOT NULL REFERENCES produtos(id),
+    quantidade NUMERIC(15, 4) NOT NULL,
+    custo_unitario NUMERIC(15, 4) NOT NULL,
+    valor_total NUMERIC(15, 4) NOT NULL,
+
+    CONSTRAINT chk_itens_compra_quantidade
+        CHECK (quantidade > 0),
+
+    CONSTRAINT chk_itens_compra_custo
         CHECK (custo_unitario >= 0)
 );
 
