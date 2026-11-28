@@ -4,7 +4,7 @@
   "description": "Backend do sistema de contabilidade acadêmico",
   "main": "server.js",
   "scripts": {
-    "test": "node --test tests/unit/dinheiro.test.js tests/auth.test.js tests/livros.test.js tests/relatorios.test.js",
+    "test": "node --test tests/unit/dinheiro.test.js tests/unit/validacao.test.js tests/auth.test.js tests/livros.test.js tests/relatorios.test.js",
     "test:unit": "node --test tests/unit/",
     "test:relatorios": "node --test tests/relatorios.test.js",
     "test:livros": "node --test tests/livros.test.js",
