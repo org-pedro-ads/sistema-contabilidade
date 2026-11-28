@@ -1,4 +1,5 @@
 const saldos = require('./saldos');
+const { paraReais } = require('./dinheiro');
 const { classificarContaDre } = require('./constantes');
 
 function ordenarPorCodigo(a, b) {
@@ -12,7 +13,7 @@ function montarContas(grupo, sinal) {
     .map((conta) => ({
       codigo: conta.codigo,
       nome: conta.nome,
-      valor: saldos.paraReais(sinal * conta.saldo_centavos)
+      valor: paraReais(sinal * conta.saldo_centavos)
     }));
 }
 
@@ -34,6 +35,7 @@ function montarDre(contas, periodo, empresaId) {
   };
 
   const alertas = [];
+  let contasDeResultado = 0;
   const rotulos = {
     receita_bruta: 'Receita Bruta',
     custos: 'Custos',
@@ -56,6 +58,7 @@ function montarDre(contas, periodo, empresaId) {
     if (!classificacao) continue;
 
     grupos[classificacao.chave].push(conta);
+    contasDeResultado += 1;
 
     if (!classificacao.mapeada) {
       alertas.push({
@@ -88,7 +91,7 @@ function montarDre(contas, periodo, empresaId) {
     {
       chave: 'receita_bruta',
       descricao: 'Receita Bruta',
-      valor: saldos.paraReais(receitaBruta),
+      valor: paraReais(receitaBruta),
       nivel: 1,
       tipo: 'subtotal',
       contas: montarContas(grupos.receita_bruta, 1)
@@ -96,7 +99,7 @@ function montarDre(contas, periodo, empresaId) {
     {
       chave: 'custos',
       descricao: '(−) Custos',
-      valor: saldos.paraReais(-custos),
+      valor: paraReais(-custos),
       nivel: 1,
       tipo: 'subtotal',
       contas: montarContas(grupos.custos, -1)
@@ -104,7 +107,7 @@ function montarDre(contas, periodo, empresaId) {
     {
       chave: 'lucro_bruto',
       descricao: '= Lucro Bruto',
-      valor: saldos.paraReais(lucroBruto),
+      valor: paraReais(lucroBruto),
       nivel: 0,
       tipo: 'total',
       contas: []
@@ -112,7 +115,7 @@ function montarDre(contas, periodo, empresaId) {
     {
       chave: 'despesas_operacionais',
       descricao: '(−) Despesas Operacionais',
-      valor: saldos.paraReais(-despesasOperacionais),
+      valor: paraReais(-despesasOperacionais),
       nivel: 1,
       tipo: 'subtotal',
       contas: montarContas(grupos.despesas_operacionais, -1)
@@ -120,7 +123,7 @@ function montarDre(contas, periodo, empresaId) {
     {
       chave: 'resultado_operacional',
       descricao: '= Resultado Operacional',
-      valor: saldos.paraReais(resultadoOperacional),
+      valor: paraReais(resultadoOperacional),
       nivel: 0,
       tipo: 'total',
       contas: []
@@ -128,7 +131,7 @@ function montarDre(contas, periodo, empresaId) {
     {
       chave: 'despesas_financeiras',
       descricao: '(−) Despesas Financeiras',
-      valor: saldos.paraReais(-despesasFinanceiras),
+      valor: paraReais(-despesasFinanceiras),
       nivel: 1,
       tipo: 'subtotal',
       contas: montarContas(grupos.despesas_financeiras, -1)
@@ -136,7 +139,7 @@ function montarDre(contas, periodo, empresaId) {
     {
       chave: 'receita_financeira',
       descricao: '(+) Receitas Financeiras',
-      valor: saldos.paraReais(receitaFinanceira),
+      valor: paraReais(receitaFinanceira),
       nivel: 1,
       tipo: 'subtotal',
       contas: montarContas(grupos.receita_financeira, 1)
@@ -147,7 +150,7 @@ function montarDre(contas, periodo, empresaId) {
     linhas.push({
       chave: 'outras_receitas',
       descricao: '(+) Outras Receitas',
-      valor: saldos.paraReais(outrasReceitas),
+      valor: paraReais(outrasReceitas),
       nivel: 1,
       tipo: 'subtotal',
       contas: montarContas(grupos.outras_receitas, 1)
@@ -158,7 +161,7 @@ function montarDre(contas, periodo, empresaId) {
     linhas.push({
       chave: 'outras_despesas',
       descricao: '(−) Outras Despesas',
-      valor: saldos.paraReais(-outrasDespesas),
+      valor: paraReais(-outrasDespesas),
       nivel: 1,
       tipo: 'subtotal',
       contas: montarContas(grupos.outras_despesas, -1)
@@ -169,7 +172,7 @@ function montarDre(contas, periodo, empresaId) {
     {
       chave: 'resultado_antes_irpj',
       descricao: '= Resultado antes do IRPJ e CSLL',
-      valor: saldos.paraReais(resultadoAntesIrpj),
+      valor: paraReais(resultadoAntesIrpj),
       nivel: 0,
       tipo: 'total',
       contas: []
@@ -177,7 +180,7 @@ function montarDre(contas, periodo, empresaId) {
     {
       chave: 'irpj',
       descricao: '(−) IRPJ e CSLL',
-      valor: saldos.paraReais(-irpj),
+      valor: paraReais(-irpj),
       nivel: 1,
       tipo: 'subtotal',
       contas: montarContas(grupos.irpj, -1)
@@ -185,7 +188,7 @@ function montarDre(contas, periodo, empresaId) {
     {
       chave: 'resultado_liquido',
       descricao: '= Resultado Líquido do Exercício',
-      valor: saldos.paraReais(resultadoLiquido),
+      valor: paraReais(resultadoLiquido),
       nivel: 0,
       tipo: 'total',
       contas: []
@@ -197,6 +200,11 @@ function montarDre(contas, periodo, empresaId) {
       tipo: 'info',
       mensagem: 'Nenhum lançamento encontrado no período selecionado.'
     });
+  } else if (contasDeResultado === 0) {
+    alertas.push({
+      tipo: 'info',
+      mensagem: 'O período possui lançamentos, mas nenhum movimento de receita ou despesa.'
+    });
   }
 
   return {
@@ -204,18 +212,18 @@ function montarDre(contas, periodo, empresaId) {
     periodo,
     linhas,
     totais: {
-      receita_bruta: saldos.paraReais(receitaBruta),
-      custos: saldos.paraReais(-custos),
-      lucro_bruto: saldos.paraReais(lucroBruto),
-      despesas_operacionais: saldos.paraReais(-despesasOperacionais),
-      resultado_operacional: saldos.paraReais(resultadoOperacional),
-      despesas_financeiras: saldos.paraReais(-despesasFinanceiras),
-      receita_financeira: saldos.paraReais(receitaFinanceira),
-      outras_receitas: saldos.paraReais(outrasReceitas),
-      outras_despesas: saldos.paraReais(-outrasDespesas),
-      resultado_antes_irpj: saldos.paraReais(resultadoAntesIrpj),
-      irpj: saldos.paraReais(-irpj),
-      resultado_liquido: saldos.paraReais(resultadoLiquido)
+      receita_bruta: paraReais(receitaBruta),
+      custos: paraReais(-custos),
+      lucro_bruto: paraReais(lucroBruto),
+      despesas_operacionais: paraReais(-despesasOperacionais),
+      resultado_operacional: paraReais(resultadoOperacional),
+      despesas_financeiras: paraReais(-despesasFinanceiras),
+      receita_financeira: paraReais(receitaFinanceira),
+      outras_receitas: paraReais(outrasReceitas),
+      outras_despesas: paraReais(-outrasDespesas),
+      resultado_antes_irpj: paraReais(resultadoAntesIrpj),
+      irpj: paraReais(-irpj),
+      resultado_liquido: paraReais(resultadoLiquido)
     },
     alertas
   };

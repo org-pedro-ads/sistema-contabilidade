@@ -1,29 +1,11 @@
 const db = require('../../config/db');
 const { CONTAS_CAIXA } = require('./constantes');
-
-// Valores monetários são manipulados em centavos (inteiros) para evitar
-// diferenças de arredondamento de ponto flutuante.
-function paraCentavos(valor) {
-  return Math.round(Number(valor) * 100);
-}
-
-function paraReais(centavos) {
-  const reais = centavos / 100;
-  // Evita "-0" na saída JSON.
-  return Number((Math.abs(reais) < 0.005 ? 0 : reais).toFixed(2));
-}
-
-// Saldo natural: contas devedoras (D) têm saldo positivo com débitos;
-// credoras (C) têm saldo positivo com créditos.
-function saldoNaturalCentavos(conta, liquidoCentavos) {
-  return conta.natureza === 'D' ? liquidoCentavos : -liquidoCentavos;
-}
-
-// Contas de Apuração do Resultado são sempre apresentadas como
-// "crédito positivo" (lucro positivo), independentemente da natureza cadastrada.
-function saldoResultadoCentavos(liquidoCentavos) {
-  return -liquidoCentavos;
-}
+const {
+  paraCentavos,
+  paraReais,
+  saldoNaturalCentavos,
+  saldoResultadoCentavos
+} = require('./dinheiro');
 
 const CAMPOS_CONTA = `
   pc.id,
