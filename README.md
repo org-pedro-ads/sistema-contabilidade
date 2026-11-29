@@ -201,3 +201,34 @@ API: `GET|POST|PUT /api/v1/empresas/:id/lancamentos/saldos-iniciais`.
 - Livro Razão (saldo anterior, movimentações e saldo final por conta)
 - Balancete de Verificação (com alerta de equilíbrio)
 - Balanço Patrimonial, DRE e DFC
+
+## Implantação no Render
+
+O `render.yaml` na raiz descreve a implantação. É um **único** Web Service: o
+Express já serve a pasta `frontend/` como conteúdo estático e o frontend
+descobre a API pela própria origem (`apiBase()` em `frontend/js/auth.js`), então
+não existe URL de API para configurar.
+
+O banco fica no Supabase, fora do Render.
+
+1. **Supabase**: crie o projeto e carregue o schema uma vez:
+
+   ```bash
+   psql "$DATABASE_URL" -f database/schema.sql
+   psql "$DATABASE_URL" -f database/seeds.sql   # opcional, dados de exemplo
+   ```
+
+   Sem `psql` à mão, cole o conteúdo dos arquivos no SQL Editor do Supabase.
+
+2. **Render**: `New > Blueprint` e aponte para este repositório. O Render lê o
+   `render.yaml` e pede o valor de `DATABASE_URL`, que está como `sync: false`
+   justamente para a connection string não ficar versionada. Use a string do
+   *pooler* (porta `6543`), porque o plano free do Supabase limita conexões
+   diretas. O `JWT_SECRET` é gerado pelo próprio Render.
+
+3. Confira a saúde em `https://<seu-servico>.onrender.com/api/v1/health`, que
+   responde com a hora do banco quando a conexão está de pé.
+
+O SSL é ligado sozinho para host remoto em `backend/src/config/db.js`, então não
+precisa definir `DB_SSL`. No plano free o serviço hiberna sem tráfego, e a
+primeira requisição depois de um tempo parado demora alguns segundos.

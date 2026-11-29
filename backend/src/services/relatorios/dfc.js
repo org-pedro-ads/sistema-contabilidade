@@ -1,4 +1,5 @@
 const saldos = require('./saldos');
+const { paraReais } = require('./dinheiro');
 const { CONTAS_CAIXA, classificarAtividadeDfc } = require('./constantes');
 
 function novoItem(atividade, conta) {
@@ -80,7 +81,7 @@ function calcularFluxos(linhas, codigosCaixa) {
 
       alertas.push({
         tipo: 'inconsistencia',
-        mensagem: `O lançamento #${lancamento.lancamento_id} (${lancamento.data}) movimenta caixa, mas as contrapartidas não fecham a diferença de ${saldos.paraReais(diferencaCentavos)}.`
+        mensagem: `O lançamento #${lancamento.lancamento_id} (${lancamento.data}) movimenta caixa, mas as contrapartidas não fecham a diferença de ${paraReais(diferencaCentavos)}.`
       });
     }
   }
@@ -98,7 +99,7 @@ function calcularFluxos(linhas, codigosCaixa) {
       descricao: item.conta_nome,
       conta_codigo: item.conta_codigo,
       conta_nome: item.conta_nome,
-      valor: saldos.paraReais(item.valor_centavos),
+      valor: paraReais(item.valor_centavos),
       natureza: item.valor_centavos >= 0 ? 'entrada' : 'saida'
     };
 
@@ -121,14 +122,14 @@ function calcularFluxos(linhas, codigosCaixa) {
     );
 
     fluxos[atividade] = {
-      total: saldos.paraReais(totalCentavos),
+      total: paraReais(totalCentavos),
       itens: fluxos[atividade].itens
     };
   }
 
   if (naoClassificados.length > 0) {
     fluxos.nao_classificado = {
-      total: saldos.paraReais(
+      total: paraReais(
         naoClassificados.reduce((acc, item) => acc + Math.round(item.valor * 100), 0)
       ),
       itens: naoClassificados
@@ -160,7 +161,7 @@ function montarDfc({
   if (!conciliacaoOk) {
     alertas.push({
       tipo: 'inconsistencia',
-      mensagem: `A conciliação do caixa não fecha: saldo inicial + fluxos = ${saldos.paraReais(saldoFinalCalculadoCentavos)}, mas o saldo contábil das contas de caixa é ${saldos.paraReais(saldoFinalCentavos)}.`
+      mensagem: `A conciliação do caixa não fecha: saldo inicial + fluxos = ${paraReais(saldoFinalCalculadoCentavos)}, mas o saldo contábil das contas de caixa é ${paraReais(saldoFinalCentavos)}.`
     });
   }
 
@@ -181,11 +182,11 @@ function montarDfc({
     periodo,
     metodo: 'direto',
     contas_caixa: codigosCaixa,
-    saldo_inicial_caixa: saldos.paraReais(saldoInicialCentavos),
+    saldo_inicial_caixa: paraReais(saldoInicialCentavos),
     fluxos,
-    fluxo_liquido: saldos.paraReais(totalCentavos),
-    saldo_final_calculado: saldos.paraReais(saldoFinalCalculadoCentavos),
-    saldo_final_contabil: saldos.paraReais(saldoFinalCentavos),
+    fluxo_liquido: paraReais(totalCentavos),
+    saldo_final_calculado: paraReais(saldoFinalCalculadoCentavos),
+    saldo_final_contabil: paraReais(saldoFinalCentavos),
     conciliacao_ok: conciliacaoOk,
     transferencias_internas: transferenciasInternas,
     alertas

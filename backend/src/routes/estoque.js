@@ -1,6 +1,51 @@
 const express = require('express');
 const router = express.Router({ mergeParams: true });
 const { pool } = require('../config/db');
+const { processarLancamento } = require('../controllers/lancamentoController');
+
+// Conta patrimonial que representa o estoque no plano de contas padrão.
+const CODIGO_CONTA_ESTOQUE = '1.0.4';
+
+// O valor contábil vai para o lançamento com duas casas decimais, embora a
+// quantidade e o custo médio do estoque sejam guardados com quatro.
+function arredondarMoeda(valor) {
+    return Math.round((Number(valor) + Number.EPSILON) * 100) / 100;
+}
+
+function dataDeHoje() {
+    const agora = new Date();
+    const mes = String(agora.getMonth() + 1).padStart(2, '0');
+    const dia = String(agora.getDate()).padStart(2, '0');
+    return `${agora.getFullYear()}-${mes}-${dia}`;
+}
+
+async function buscarContaPorCodigo(client, empresaId, codigo, descricao) {
+    const r = await client.query(
+        `SELECT id, codigo, nome FROM plano_contas
+          WHERE empresa_id = $1 AND codigo = $2 AND ativo IS TRUE AND deleted_at IS NULL`,
+        [empresaId, codigo]
+    );
+
+    if (r.rows.length === 0) {
+        throw new Error(`A conta ${descricao} (${codigo}) não foi encontrada ou está inativa.`);
+    }
+
+    return r.rows[0];
+}
+
+async function buscarContaPorId(client, empresaId, contaId, descricao) {
+    const r = await client.query(
+        `SELECT id, codigo, nome FROM plano_contas
+          WHERE id = $1 AND empresa_id = $2 AND ativo IS TRUE AND deleted_at IS NULL`,
+        [contaId, empresaId]
+    );
+
+    if (r.rows.length === 0) {
+        throw new Error(`A conta de ${descricao} não pertence a esta empresa, não existe ou está inativa.`);
+    }
+
+    return r.rows[0];
+}
 
 // 1. Listar Produtos e Posição do Estoque
 router.get('/produtos', async (req, res) => {
@@ -105,7 +150,10 @@ router.post('/produtos', async (req, res) => {
 // 3. Registrar Movimentação (Entrada, Saída ou Ajuste) com Custo Médio Ponderado Móvel
 router.post('/movimentacoes', async (req, res) => {
     const { empresa_id } = req.params;
-    const { produto_id, tipo, quantidade, custo_unitario, origem, referencia_origem_id, justificativa } = req.body;
+    const {
+        produto_id, tipo, quantidade, custo_unitario, origem, referencia_origem_id,
+        justificativa, conta_contrapartida_id, data
+    } = req.body;
 
     const qtd = Number(quantidade);
     if (!produto_id || !tipo || isNaN(qtd) || qtd <= 0) {
@@ -118,6 +166,18 @@ router.post('/movimentacoes', async (req, res) => {
 
     if (tipo === 'AJUSTE' && (!justificativa || justificativa.trim() === '')) {
         return res.status(400).json({ error: 'Justificativa é obrigatória para ajustes de estoque.' });
+    }
+
+    // Movimentação manual precisa de contrapartida para ser contabilizada.
+    // Sem isso, a conta de Estoques descolava do estoque físico sem deixar
+    // rastro nos livros. Compras e Vendas já têm o lançamento próprio.
+    const origemMovimento = origem || 'MANUAL';
+    const exigeLancamento = origemMovimento === 'MANUAL';
+
+    if (exigeLancamento && !conta_contrapartida_id) {
+        return res.status(400).json({
+            error: 'Informe a conta de contrapartida para contabilizar a movimentação de estoque.'
+        });
     }
 
     const client = await pool.connect();
@@ -144,6 +204,8 @@ router.post('/movimentacoes', async (req, res) => {
         let novoCustoUnitario = Number(produto.custo_unitario);
         let custoMovimento = Number(custo_unitario) || novoCustoUnitario;
         let valorTotalMovimento = 0;
+        // +1 quando o estoque aumenta (débito em Estoques), -1 quando diminui.
+        let sentidoEstoque = 0;
 
         if (tipo === 'ENTRADA') {
             const valorTotalAtualEstoque = novaQuantidade * novoCustoUnitario;
@@ -156,6 +218,7 @@ router.post('/movimentacoes', async (req, res) => {
             }
             novaQuantidade = qtdTotalNova;
             valorTotalMovimento = valorNovaEntrada;
+            sentidoEstoque = 1;
 
         } else if (tipo === 'SAIDA') {
             if (qtd > novaQuantidade) {
@@ -165,6 +228,7 @@ router.post('/movimentacoes', async (req, res) => {
             custoMovimento = novoCustoUnitario;
             novaQuantidade -= qtd;
             valorTotalMovimento = qtd * custoMovimento;
+            sentidoEstoque = -1;
 
         } else if (tipo === 'AJUSTE') {
             const diferenca = qtd - novaQuantidade;
@@ -173,6 +237,8 @@ router.post('/movimentacoes', async (req, res) => {
             }
             novaQuantidade = qtd;
             valorTotalMovimento = Math.abs(diferenca) * novoCustoUnitario;
+            // Ajuste para cima é sobra, para baixo é falta. Igual não movimenta nada.
+            sentidoEstoque = diferenca > 0 ? 1 : (diferenca < 0 ? -1 : 0);
         }
 
         // Atualizar produto no banco
@@ -187,12 +253,63 @@ router.post('/movimentacoes', async (req, res) => {
             (empresa_id, produto_id, tipo, quantidade, custo_unitario, custo_medio_momento, valor_total, origem, referencia_origem_id, justificativa)
             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
         `, [
-            empresa_id, produto_id, tipo, tipo === 'AJUSTE' ? Math.abs(qtd - produto.quantidade_disponivel) : qtd, 
-            custoMovimento, novoCustoUnitario, valorTotalMovimento, origem || 'MANUAL', referencia_origem_id || null, justificativa || null
+            empresa_id, produto_id, tipo, tipo === 'AJUSTE' ? Math.abs(qtd - produto.quantidade_disponivel) : qtd,
+            custoMovimento, novoCustoUnitario, valorTotalMovimento, origemMovimento, referencia_origem_id || null, justificativa || null
         ]);
 
+        // Contabiliza a movimentação manual: Estoques contra a contrapartida
+        // escolhida. Entrada e sobra de inventário debitam Estoques; saída e
+        // falta creditam. Movimento de valor zero não gera lançamento.
+        let lancamento = null;
+        const valorContabil = arredondarMoeda(valorTotalMovimento);
+
+        if (exigeLancamento && sentidoEstoque !== 0 && valorContabil > 0) {
+            const contaEstoque = await buscarContaPorCodigo(client, empresa_id, CODIGO_CONTA_ESTOQUE, 'Estoques');
+            const contaContrapartida = await buscarContaPorId(client, empresa_id, conta_contrapartida_id, 'contrapartida');
+
+            if (contaContrapartida.id === contaEstoque.id) {
+                throw new Error('A contrapartida deve ser diferente da conta de Estoques.');
+            }
+
+            const rotulo = tipo === 'AJUSTE'
+                ? (sentidoEstoque > 0 ? 'Ajuste de estoque (sobra)' : 'Ajuste de estoque (falta)')
+                : (tipo === 'ENTRADA' ? 'Entrada manual de estoque' : 'Saída manual de estoque');
+
+            const historico = `${rotulo} - ${produto.codigo} ${produto.nome}` +
+                (justificativa ? ` - ${justificativa.trim()}` : '');
+
+            lancamento = await processarLancamento({
+                empresaId: empresa_id,
+                data: data || dataDeHoje(),
+                historico,
+                tipoOrigem: 'ESTOQUE',
+                linhas: sentidoEstoque > 0
+                    ? [
+                        { conta_id: contaEstoque.id, tipo: 'D', valor: valorContabil },
+                        { conta_id: contaContrapartida.id, tipo: 'C', valor: valorContabil }
+                      ]
+                    : [
+                        { conta_id: contaContrapartida.id, tipo: 'D', valor: valorContabil },
+                        { conta_id: contaEstoque.id, tipo: 'C', valor: valorContabil }
+                      ],
+                clientExterno: client
+            });
+
+            if (!lancamento) {
+                throw new Error('Não foi possível gerar o lançamento contábil da movimentação.');
+            }
+        }
+
         await client.query('COMMIT');
-        res.json({ message: 'Movimentação registrada com sucesso!', novo_saldo: novaQuantidade, custo_medio: novoCustoUnitario });
+        res.json({
+            message: lancamento
+                ? 'Movimentação registrada e contabilizada com sucesso!'
+                : 'Movimentação registrada com sucesso!',
+            novo_saldo: novaQuantidade,
+            custo_medio: novoCustoUnitario,
+            lancamento_id: lancamento ? lancamento.id : null,
+            numero_lancamento: lancamento ? lancamento.numero : null
+        });
     } catch (error) {
         await client.query('ROLLBACK');
         res.status(400).json({ error: error.message });

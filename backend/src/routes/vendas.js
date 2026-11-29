@@ -494,42 +494,29 @@ router.post('/', async (req, res) => {
     // 8. GERAR LANÇAMENTO CONTÁBIL
     // ----------------------------------------------------
 
-    const linhas = [
-      {
-        conta_id: contaContrapartida.id,
-        tipo: 'D',
-        valor: valorTotalVenda
-      },
-      {
-        conta_id: contaReceita.id,
-        tipo: 'C',
-        valor: valorTotalVenda
-      }
-    ];
-
-    if (valorCMV > 0) {
-      linhas.push(
-        {
-          conta_id: contaCMV.id,
-          tipo: 'D',
-          valor: valorCMV
-        },
-        {
-          conta_id: contaEstoque.id,
-          tipo: 'C',
-          valor: valorCMV
-        }
-      );
-    }
-
-    const historico = `Venda - NF ${numero_nota_fiscal} - Cliente: ${cliente.nome}`;
+    // A receita e o custo da mercadoria vendida são dois fatos contábeis
+    // distintos e vão em lançamentos separados. Juntá-los num único lançamento
+    // composto deixava a DFC sem como saber quais partidas fazem par com o
+    // caixa, e o CMV aparecia como se fosse saída de caixa no método direto.
+    const identificacao = `NF ${numero_nota_fiscal} - Cliente: ${cliente.nome}`;
 
     const lancamento = await processarLancamento({
       empresaId: empresa_id,
       data: data_venda,
-      historico,
+      historico: `Venda - ${identificacao}`,
       tipoOrigem: 'VENDA',
-      linhas,
+      linhas: [
+        {
+          conta_id: contaContrapartida.id,
+          tipo: 'D',
+          valor: valorTotalVenda
+        },
+        {
+          conta_id: contaReceita.id,
+          tipo: 'C',
+          valor: valorTotalVenda
+        }
+      ],
       clientExterno: client
     });
 
@@ -537,6 +524,34 @@ router.post('/', async (req, res) => {
       throw new Error(
         'Não foi possível recuperar o lançamento contábil gerado.'
       );
+    }
+
+    if (valorCMV > 0) {
+      const lancamentoCmv = await processarLancamento({
+        empresaId: empresa_id,
+        data: data_venda,
+        historico: `CMV da venda - ${identificacao}`,
+        tipoOrigem: 'VENDA',
+        linhas: [
+          {
+            conta_id: contaCMV.id,
+            tipo: 'D',
+            valor: valorCMV
+          },
+          {
+            conta_id: contaEstoque.id,
+            tipo: 'C',
+            valor: valorCMV
+          }
+        ],
+        clientExterno: client
+      });
+
+      if (!lancamentoCmv) {
+        throw new Error(
+          'Não foi possível recuperar o lançamento contábil do CMV.'
+        );
+      }
     }
 
     // ----------------------------------------------------

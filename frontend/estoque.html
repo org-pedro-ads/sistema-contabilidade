@@ -201,6 +201,14 @@
           <textarea id="mov-justificativa" rows="2" class="input" style="height: auto; padding: 8px 10px;" placeholder="Ex: Contagem física de inventário divergente."></textarea>
         </div>
 
+        <div id="grupo-contrapartida">
+          <label class="campo__rotulo" for="mov-contrapartida">Conta de contrapartida *</label>
+          <select id="mov-contrapartida" required class="select">
+            <option value="">Selecione...</option>
+          </select>
+          <span id="aviso-contrapartida" class="dica" style="display: block; margin-top: 4px;">A movimentação gera lançamento contábil contra esta conta, mantendo o estoque físico e a conta de Estoques em acordo.</span>
+        </div>
+
         <footer class="formulario__acoes" style="padding-top: 4px;">
           <button type="button" onclick="fecharModalMovimentacao()" class="btn btn--secundario">Cancelar</button>
           <button type="submit" id="btn-salvar-mov" class="btn btn--primario">Confirmar movimentação</button>
@@ -406,6 +414,8 @@
         selectProduto.innerHTML = '<option value="">Selecione um produto...</option>' +
           listaProdutosCache.map(p => `<option value="${p.id}">${p.codigo} - ${p.nome}</option>`).join('');
 
+        await carregarContasContrapartida();
+
         document.getElementById('modal-movimentacao').classList.remove('hidden');
         atualizarComportamentoMovimentacao();
       } catch (error) {
@@ -416,6 +426,36 @@
 
     function fecharModalMovimentacao() {
       document.getElementById('modal-movimentacao').classList.add('hidden');
+    }
+
+    // Contrapartida da movimentação manual. A própria conta de Estoques fica
+    // fora da lista: ela é sempre o outro lado do lançamento.
+    const CODIGO_CONTA_ESTOQUE = '1.0.4';
+
+    async function carregarContasContrapartida() {
+      const select = document.getElementById('mov-contrapartida');
+      select.innerHTML = '<option value="">Carregando contas...</option>';
+
+      try {
+        const resposta = await fetch(`${API_BASE}/empresas/${empresaAtiva.id}/contas`);
+        const dados = await resposta.json();
+        if (!resposta.ok) throw new Error(dados.error || 'Erro ao carregar o plano de contas.');
+
+        const contas = (dados.contas || []).filter(
+          (c) => c.ativo !== false && c.codigo !== CODIGO_CONTA_ESTOQUE
+        );
+
+        if (contas.length === 0) {
+          select.innerHTML = '<option value="">Nenhuma conta disponível</option>';
+          return;
+        }
+
+        select.innerHTML = '<option value="">Selecione...</option>' +
+          contas.map((c) => `<option value="${c.id}">${c.codigo} - ${c.nome}</option>`).join('');
+      } catch (erro) {
+        console.error('Erro ao carregar contas de contrapartida:', erro);
+        select.innerHTML = '<option value="">Erro ao carregar contas</option>';
+      }
     }
 
     function atualizarComportamentoMovimentacao() {
@@ -473,8 +513,16 @@
         quantidade: Number(document.getElementById('mov-quantidade').value),
         custo_unitario: Number(document.getElementById('mov-custo').value) || 0,
         origem: 'MANUAL',
-        justificativa: document.getElementById('mov-justificativa').value || null
+        justificativa: document.getElementById('mov-justificativa').value || null,
+        conta_contrapartida_id: Number(document.getElementById('mov-contrapartida').value) || null
       };
+
+      if (!payload.conta_contrapartida_id) {
+        btnSalvar.disabled = false;
+        btnSalvar.textContent = 'Confirmar movimentação';
+        alert('Selecione a conta de contrapartida para contabilizar a movimentação.');
+        return;
+      }
 
       try {
         const response = await fetch(`${API_BASE}/empresas/${empresaAtiva.id}/movimentacoes`, {

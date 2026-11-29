@@ -14,7 +14,15 @@ function valorParaCentavos(valor) {
 
   if (typeof valor === 'number' && Number.isFinite(valor)) {
     const centavos = Math.round(valor * 100);
-    return Number.isSafeInteger(centavos) ? centavos : null;
+    if (!Number.isSafeInteger(centavos)) return null;
+
+    // Recusa valor com mais de duas casas decimais, igual ao caminho de string.
+    // Sem isso, 10.555 era aceito e gravado arredondado, sem o usuário saber.
+    // A tolerância absorve o ruído do ponto flutuante: 19.99 * 100 não dá
+    // exatamente 1999, e 0.1 + 0.2 não dá exatamente 0.3.
+    if (Math.abs(valor * 100 - centavos) > 1e-6) return null;
+
+    return centavos;
   }
 
   return null;

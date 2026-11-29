@@ -1,0 +1,36 @@
+# Blueprint do Render para o sistema de contabilidade.
+#
+# Um unico Web Service atende a API e o frontend, porque o Express ja serve
+# a pasta frontend/ como conteudo estatico (backend/src/app.js) e o frontend
+# descobre a API sozinho via window.location.origin + /api/v1
+# (ver apiBase() em frontend/js/auth.js). Nao e preciso configurar URL de API.
+#
+# O banco fica no Supabase, fora do Render. O driver pg liga o SSL
+# automaticamente para host remoto (backend/src/config/db.js).
+#
+# Como usar: no Render, New > Blueprint e aponte para este repositorio.
+# DATABASE_URL esta marcada como sync: false, ou seja, o Render pede o valor
+# na primeira implantacao e ele nunca fica salvo neste arquivo.
+# Antes do primeiro deploy, carregue database/schema.sql no Supabase.
+
+services:
+  - type: web
+    name: sistema-contabilidade
+    runtime: node
+    plan: free
+    region: oregon
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /api/v1/health
+    envVars:
+      # Connection string do Supabase (Project settings > Database > Connection string).
+      # Use a porta 6543 do pooler para plano free, que limita conexoes diretas.
+      # Preenchida no painel do Render, nunca neste arquivo.
+      - key: DATABASE_URL
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: JWT_EXPIRA
+        value: 8h
+      - key: NODE_VERSION
+        value: "24"

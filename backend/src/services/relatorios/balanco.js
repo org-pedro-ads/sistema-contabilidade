@@ -1,4 +1,5 @@
 const saldos = require('./saldos');
+const { paraReais, saldoResultadoCentavos } = require('./dinheiro');
 const {
   GRUPOS_ATIVO,
   GRUPOS_PASSIVO,
@@ -34,11 +35,11 @@ function montarGrupos(contas, ordem, normalizarSubtipo, seletorValor) {
 
     grupos.push({
       subtipo: nome,
-      total: saldos.paraReais(totalGrupoCentavos),
+      total: paraReais(totalGrupoCentavos),
       contas: itens.map((item) => ({
         codigo: item.conta.codigo,
         nome: item.conta.nome,
-        saldo: saldos.paraReais(item.valorCentavos)
+        saldo: paraReais(item.valorCentavos)
       }))
     });
   }
@@ -80,7 +81,7 @@ function montarBalanco(contas, dataReferencia, empresaId) {
     .reduce((acc, conta) => acc + conta.liquido_centavos, 0);
 
   const apuracaoCentavos = contasApuracao.reduce(
-    (acc, conta) => acc + saldos.saldoResultadoCentavos(conta.liquido_centavos),
+    (acc, conta) => acc + saldoResultadoCentavos(conta.liquido_centavos),
     0
   );
 
@@ -104,7 +105,7 @@ function montarBalanco(contas, dataReferencia, empresaId) {
   if (diferencaCentavos !== 0) {
     alertas.push({
       tipo: 'inconsistencia',
-      mensagem: `O Balanço não fecha: a diferença entre Ativo (${saldos.paraReais(ativo.totalCentavos)}) e Passivo + PL (${saldos.paraReais(passivoMaisPlCentavos)}) é de ${saldos.paraReais(diferencaCentavos)}.`
+      mensagem: `O Balanço não fecha: a diferença entre Ativo (${paraReais(ativo.totalCentavos)}) e Passivo + PL (${paraReais(passivoMaisPlCentavos)}) é de ${paraReais(diferencaCentavos)}.`
     });
   }
 
@@ -119,31 +120,31 @@ function montarBalanco(contas, dataReferencia, empresaId) {
     empresa_id: Number(empresaId),
     data_referencia: dataReferencia,
     ativo: {
-      total: saldos.paraReais(ativo.totalCentavos),
+      total: paraReais(ativo.totalCentavos),
       grupos: ativo.grupos
     },
     passivo: {
-      total: saldos.paraReais(passivo.totalCentavos),
+      total: paraReais(passivo.totalCentavos),
       grupos: passivo.grupos
     },
     patrimonio_liquido: {
-      total: saldos.paraReais(plTotalCentavos),
+      total: paraReais(plTotalCentavos),
       contas: contasPatrimonioLiquido.map((conta) => ({
         codigo: conta.codigo,
         nome: conta.nome,
-        saldo: saldos.paraReais(-conta.liquido_centavos)
+        saldo: paraReais(-conta.liquido_centavos)
       })),
       resultado_exercicio: {
-        valor: saldos.paraReais(resultadoCentavos),
+        valor: paraReais(resultadoCentavos),
         origem: 'Receitas − Despesas acumuladas e Apuração do Resultado'
       }
     },
     totais: {
-      ativo: saldos.paraReais(ativo.totalCentavos),
-      passivo: saldos.paraReais(passivo.totalCentavos),
-      patrimonio_liquido: saldos.paraReais(plTotalCentavos),
-      passivo_mais_pl: saldos.paraReais(passivoMaisPlCentavos),
-      diferenca: saldos.paraReais(diferencaCentavos),
+      ativo: paraReais(ativo.totalCentavos),
+      passivo: paraReais(passivo.totalCentavos),
+      patrimonio_liquido: paraReais(plTotalCentavos),
+      passivo_mais_pl: paraReais(passivoMaisPlCentavos),
+      diferenca: paraReais(diferencaCentavos),
       fecha: diferencaCentavos === 0
     },
     alertas
