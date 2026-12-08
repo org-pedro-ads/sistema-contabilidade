@@ -10,6 +10,10 @@
   <div id="app-header"></div>
   <script src="js/auth.js"></script>
   <script src="js/app-shell.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.4/dist/jspdf.plugin.autotable.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="js/relatorio-exportar.js"></script>
 
   <div class="pagina pagina--larga">
 
@@ -34,6 +38,8 @@
           <div class="filtros__acoes">
             <button type="submit" class="btn btn--primario">Gerar balanço</button>
             <button type="button" onclick="usarHoje()" class="btn btn--secundario">Hoje</button>
+            <button type="button" id="btn-pdf" onclick="baixarPdf()" class="btn btn--primario" disabled>Gerar PDF</button>
+            <button type="button" id="btn-excel" onclick="baixarExcel()" class="btn btn--secundario" disabled>Exportar Excel</button>
             <button type="button" onclick="window.print()" class="btn btn--secundario">Imprimir</button>
           </div>
         </form>
@@ -77,6 +83,7 @@
     const API_BASE = Auth.apiBase();
     const moeda = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
     let empresaAtiva = null;
+    let ultimoRelatorio = null;
 
     function escaparHtml(valor) {
       return String(valor == null ? '' : valor).replace(/[&<>"']/g, (caractere) => ({
@@ -251,6 +258,10 @@
 
         if (!resposta.ok) throw new Error(dados.error || 'Erro ao gerar Balanço Patrimonial.');
 
+        ultimoRelatorio = dados;
+        document.getElementById('btn-pdf').disabled = false;
+        document.getElementById('btn-excel').disabled = false;
+
         renderizarRelatorio(dados);
       } catch (erro) {
         console.error(erro);
@@ -265,6 +276,26 @@
 
     document.getElementById('data-referencia').value = hojeISO();
     gerarBalanco();
+
+    // ----------------------------------------------------------- exportação
+    function metaRelatorio() {
+      const r = ultimoRelatorio;
+      return {
+        empresa: (empresaAtiva && empresaAtiva.nome) || 'Empresa',
+        titulo: "Balanço Patrimonial",
+        subtitulo: 'Posição patrimonial em ' + formatarData(r.data_referencia)
+      };
+    }
+
+    function baixarPdf() {
+      if (!ultimoRelatorio) return alert('Gere o relatório antes de exportar.');
+      RelatorioExport.pdfBalanco(metaRelatorio(), ultimoRelatorio);
+    }
+
+    function baixarExcel() {
+      if (!ultimoRelatorio) return alert('Gere o relatório antes de exportar.');
+      RelatorioExport.excelBalanco(metaRelatorio(), ultimoRelatorio);
+    }
   </script>
 </body>
 </html>
