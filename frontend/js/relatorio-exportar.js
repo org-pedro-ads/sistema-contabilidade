@@ -422,6 +422,21 @@
   }
 
   // ================================================== BALANÇO PATRIMONIAL
+  function consolidarGruposBalanco(grupos, ehCirculante) {
+    const circulante = { contas: [], total: 0 };
+    const naoCirculante = { contas: [], total: 0 };
+    const porCodigo = (a, b) => String(a.codigo).localeCompare(String(b.codigo), 'pt-BR', { numeric: true });
+
+    (grupos || []).forEach((g) => {
+      const alvo = ehCirculante(g.subtipo) ? circulante : naoCirculante;
+      alvo.total += Number(g.total) || 0;
+      (g.contas || []).forEach((c) => alvo.contas.push(c));
+    });
+    circulante.contas.sort(porCodigo);
+    naoCirculante.contas.sort(porCodigo);
+    return { circulante, naoCirculante };
+  }
+
   function pdfBalanco(meta, relatorio) {
     const doc = novoDocumento();
     desenharCabecalho(doc, meta);
@@ -432,30 +447,37 @@
     const pl = relatorio.patrimonio_liquido || { contas: [], total: 0 };
     const totais = relatorio.totais || {};
 
-    corpo.push(['ATIVO', '', '']);
-    (ativo.grupos || []).forEach((g) => {
-      corpo.push([`  ${g.subtipo}`, '', '']);
-      (g.contas || []).forEach((c) => {
+    const ativoBlocos = consolidarGruposBalanco(
+      ativo.grupos,
+      (s) => s === 'Circulante' || s === 'Ativo Circulante'
+    );
+    const passivoBlocos = consolidarGruposBalanco(
+      passivo.grupos,
+      (s) => s === 'Passivo Circulante' || s === 'Circulante'
+    );
+
+    const adicionarSecao = (tituloSecao, bloco) => {
+      corpo.push([`  ${tituloSecao}`, '', '']);
+      bloco.contas.forEach((c) => {
         corpo.push([`    ${c.codigo} - ${c.nome}`, moeda(c.saldo), '']);
       });
-      corpo.push([`  Subtotal ${g.subtipo}`, moeda(g.total), '']);
-    });
+      corpo.push([`  Subtotal ${tituloSecao}`, moeda(bloco.total), '']);
+    };
+
+    corpo.push(['ATIVO', '', '']);
+    adicionarSecao('Ativo Circulante', ativoBlocos.circulante);
+    adicionarSecao('Ativo Não Circulante', ativoBlocos.naoCirculante);
     corpo.push(['TOTAL DO ATIVO', moeda(ativo.total), '']);
 
     corpo.push(['PASSIVO E PATRIMÔNIO LÍQUIDO', '', '']);
-    (passivo.grupos || []).forEach((g) => {
-      corpo.push([`  ${g.subtipo}`, '', '']);
-      (g.contas || []).forEach((c) => {
-        corpo.push([`    ${c.codigo} - ${c.nome}`, moeda(c.saldo), '']);
-      });
-      corpo.push([`  Subtotal ${g.subtipo}`, moeda(g.total), '']);
-    });
+    adicionarSecao('Passivo Circulante', passivoBlocos.circulante);
+    adicionarSecao('Passivo Não Circulante', passivoBlocos.naoCirculante);
 
     corpo.push(['  Patrimônio Líquido', '', '']);
     (pl.contas || []).forEach((c) => {
       corpo.push([`    ${c.codigo} - ${c.nome}`, moeda(c.saldo), '']);
     });
-    if (pl.resultado_exercicio) {
+    if (pl.resultado_exercicio && Number(pl.resultado_exercicio.valor || 0) !== 0) {
       corpo.push(['    Resultado do Exercício', moeda(pl.resultado_exercicio.valor), '']);
     }
     corpo.push(['  Subtotal Patrimônio Líquido', moeda(pl.total), '']);
@@ -498,28 +520,35 @@
     const pl = relatorio.patrimonio_liquido || {};
     const totais = relatorio.totais || {};
 
-    linhas.push({ 'Grupo Contábil / Descrição': 'ATIVO' });
-    (ativo.grupos || []).forEach((g) => {
-      linhas.push({ 'Grupo Contábil / Descrição': `  ${g.subtipo}` });
-      (g.contas || []).forEach((c) => {
+    const ativoBlocos = consolidarGruposBalanco(
+      ativo.grupos,
+      (s) => s === 'Circulante' || s === 'Ativo Circulante'
+    );
+    const passivoBlocos = consolidarGruposBalanco(
+      passivo.grupos,
+      (s) => s === 'Passivo Circulante' || s === 'Circulante'
+    );
+
+    const adicionarSecaoExcel = (tituloSecao, bloco) => {
+      linhas.push({ 'Grupo Contábil / Descrição': `  ${tituloSecao}` });
+      bloco.contas.forEach((c) => {
         linhas.push({ 'Grupo Contábil / Descrição': `    ${c.codigo} - ${c.nome}`, 'Valor (R$)': c.saldo });
       });
-      linhas.push({ 'Grupo Contábil / Descrição': `  Subtotal ${g.subtipo}`, 'Valor (R$)': g.total });
-    });
+      linhas.push({ 'Grupo Contábil / Descrição': `  Subtotal ${tituloSecao}`, 'Valor (R$)': bloco.total });
+    };
+
+    linhas.push({ 'Grupo Contábil / Descrição': 'ATIVO' });
+    adicionarSecaoExcel('Ativo Circulante', ativoBlocos.circulante);
+    adicionarSecaoExcel('Ativo Não Circulante', ativoBlocos.naoCirculante);
     linhas.push({ 'Grupo Contábil / Descrição': 'TOTAL DO ATIVO', 'Valor (R$)': ativo.total });
     linhas.push({ 'Grupo Contábil / Descrição': 'PASSIVO E PATRIMÔNIO LÍQUIDO' });
-    (passivo.grupos || []).forEach((g) => {
-      linhas.push({ 'Grupo Contábil / Descrição': `  ${g.subtipo}` });
-      (g.contas || []).forEach((c) => {
-        linhas.push({ 'Grupo Contábil / Descrição': `    ${c.codigo} - ${c.nome}`, 'Valor (R$)': c.saldo });
-      });
-      linhas.push({ 'Grupo Contábil / Descrição': `  Subtotal ${g.subtipo}`, 'Valor (R$)': g.total });
-    });
+    adicionarSecaoExcel('Passivo Circulante', passivoBlocos.circulante);
+    adicionarSecaoExcel('Passivo Não Circulante', passivoBlocos.naoCirculante);
     linhas.push({ 'Grupo Contábil / Descrição': '  Patrimônio Líquido' });
     (pl.contas || []).forEach((c) => {
       linhas.push({ 'Grupo Contábil / Descrição': `    ${c.codigo} - ${c.nome}`, 'Valor (R$)': c.saldo });
     });
-    if (pl.resultado_exercicio) {
+    if (pl.resultado_exercicio && Number(pl.resultado_exercicio.valor || 0) !== 0) {
       linhas.push({ 'Grupo Contábil / Descrição': '    Resultado do Exercício', 'Valor (R$)': pl.resultado_exercicio.valor });
     }
     linhas.push({ 'Grupo Contábil / Descrição': '  Subtotal Patrimônio Líquido', 'Valor (R$)': pl.total });
@@ -664,9 +693,6 @@
       const grupo = fluxos[chave] || { total: 0, itens: [] };
       const rotulo = ROTULOS_DFC[chave];
       corpo.push([`FLUXO DE CAIXA DAS ATIVIDADES ${rotulo}`, '']);
-      if (!(grupo.itens || []).length) {
-        corpo.push(['  Nenhuma movimentação nesta categoria', '']);
-      }
       (grupo.itens || []).forEach((i) => {
         corpo.push([`  ${i.descricao || i.conta_nome}`, moeda(i.valor)]);
       });
