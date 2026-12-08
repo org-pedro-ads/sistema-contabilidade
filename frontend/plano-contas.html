@@ -10,6 +10,10 @@
   <div id="app-header"></div>
   <script src="js/auth.js"></script>
   <script src="js/app-shell.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.4/dist/jspdf.plugin.autotable.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="js/relatorio-exportar.js"></script>
 
   <div class="pagina pagina--larga">
 
@@ -21,6 +25,8 @@
       <div class="pagina__acoes">
         <button onclick="carregarPlanoPadrao()" class="btn btn--primario">Carregar plano padrão (40 contas)</button>
         <button onclick="abrirModalCriacao()" class="btn btn--secundario">+ Nova conta</button>
+        <button id="btn-pdf" onclick="baixarPdf()" class="btn btn--secundario" disabled>Gerar PDF</button>
+        <button id="btn-excel" onclick="baixarExcel()" class="btn btn--secundario" disabled>Exportar Excel</button>
       </div>
     </div>
 
@@ -110,6 +116,7 @@
   <script>
     const API_BASE = Auth.apiBase();
     let empresaAtiva = null;
+    let contasCarregadas = [];
 
     // Subtipos permitidos por tipo contábil
     const subtiposPorTipo = {
@@ -178,6 +185,11 @@
         const data = await response.json();
 
         if (!response.ok) throw new Error(data.error || 'Erro ao carregar contas.');
+
+        contasCarregadas = data.contas || [];
+        const temContas = contasCarregadas.length > 0;
+        document.getElementById('btn-pdf').disabled = !temContas;
+        document.getElementById('btn-excel').disabled = !temContas;
 
         const tbody = document.getElementById('tabela-contas');
         if (data.contas.length === 0) {
@@ -308,6 +320,25 @@
         el.textContent = '';
         el.classList.add('hidden');
       }, 4000);
+    }
+
+    // Exportação em PDF e Excel
+    function metaRelatorio() {
+      return {
+        empresa: (empresaAtiva && empresaAtiva.nome) || 'Empresa',
+        titulo: 'Plano de Contas',
+        subtitulo: 'Estrutura de contas contábeis da empresa'
+      };
+    }
+
+    function baixarPdf() {
+      if (!contasCarregadas.length) return alert('Nenhuma conta cadastrada para exportar.');
+      RelatorioExport.pdfPlanoContas(metaRelatorio(), contasCarregadas);
+    }
+
+    function baixarExcel() {
+      if (!contasCarregadas.length) return alert('Nenhuma conta cadastrada para exportar.');
+      RelatorioExport.excelPlanoContas(metaRelatorio(), contasCarregadas);
     }
 
     // Inicialização
