@@ -714,6 +714,126 @@
     planilha(linhas, 'DFC', nomeArquivo('DFC', meta.empresa, 'xlsx'), [55, 20], [1]);
   }
 
+  // ======================================================= SALDOS INICIAIS
+  function pdfSaldosIniciais(meta, relatorio) {
+    const doc = novoDocumento();
+    desenharCabecalho(doc, meta);
+
+    const linhas = relatorio.linhas || [];
+    const totais = relatorio.totais || { debitos: 0, creditos: 0 };
+    const corpo = linhas.map((l) => [
+      l.codigo, l.nome, moedaOuTraco(l.debito), moedaOuTraco(l.credito)
+    ]);
+    corpo.push(['', 'TOTAIS DA ABERTURA', moeda(totais.debitos), moeda(totais.creditos)]);
+    const fecha = Math.abs((totais.debitos || 0) - (totais.creditos || 0)) < 0.01;
+
+    tabela(doc, {
+      startY: inicioTabela(meta, 34),
+      head: [['Código', 'Nome da Conta Contábil', 'Débito (R$)', 'Crédito (R$)']],
+      body: corpo,
+      headStyles: {
+        fillColor: COR_CABECALHO_TABELA, textColor: [255, 255, 255],
+        fontSize: 8.5, fontStyle: 'bold'
+      },
+      bodyStyles: { fontSize: 8, textColor: COR_TEXTO_TABELA, cellPadding: 2.2 },
+      columnStyles: {
+        0: { cellWidth: 28, halign: 'center' },
+        1: { cellWidth: 84 },
+        2: { cellWidth: 35, halign: 'right' },
+        3: { cellWidth: 35, halign: 'right' }
+      },
+      didParseCell: (d) => {
+        if (d.row.index === corpo.length - 1) {
+          d.cell.styles.fontStyle = 'bold';
+          d.cell.styles.fillColor = fecha ? COR_OK_FUNDO : COR_ERRO_FUNDO;
+          d.cell.styles.textColor = fecha ? COR_OK_TEXTO : COR_ERRO_TEXTO;
+        }
+      }
+    });
+
+    finalizar(doc, 'SaldosIniciais', meta);
+  }
+
+  function excelSaldosIniciais(meta, relatorio) {
+    const linhas = (relatorio.linhas || []).map((l) => ({
+      Conta: `${l.codigo} - ${l.nome}`,
+      'Débito': l.debito || 0,
+      'Crédito': l.credito || 0
+    }));
+    const t = relatorio.totais || {};
+    linhas.push({});
+    linhas.push({ Conta: 'TOTAIS DA ABERTURA', 'Débito': t.debitos || 0, 'Crédito': t.creditos || 0 });
+    planilha(linhas, 'Saldos Iniciais', nomeArquivo('SaldosIniciais', meta.empresa, 'xlsx'),
+      [50, 18, 18], [1, 2]);
+  }
+
+  // ======================================================== PLANO DE CONTAS
+  // A API devolve "ativo" como booleano, mas 0/1 também aparece em alguns
+  // drivers; só tratamos como desativada quando o valor é explicitamente falso.
+  function situacaoConta(conta) {
+    return conta.ativo === false || conta.ativo === 0 ? 'Desativada' : 'Ativa';
+  }
+
+  function naturezaConta(conta) {
+    if (conta.natureza === 'D') return 'Devedora';
+    if (conta.natureza === 'C') return 'Credora';
+    return conta.natureza || '-';
+  }
+
+  function pdfPlanoContas(meta, contas) {
+    const doc = novoDocumento();
+    desenharCabecalho(doc, meta);
+
+    const lista = contas || [];
+    const corpo = lista.map((c) => [
+      c.codigo, c.nome, c.tipo || '-', c.subtipo || '-',
+      naturezaConta(c), situacaoConta(c)
+    ]);
+    const ativas = lista.filter((c) => situacaoConta(c) === 'Ativa').length;
+    corpo.push(['', `TOTAL: ${lista.length} conta(s) — ${ativas} ativa(s)`, '', '', '', '']);
+
+    tabela(doc, {
+      startY: inicioTabela(meta, 34),
+      head: [['Código', 'Nome da Conta', 'Tipo', 'Subtipo', 'Natureza', 'Situação']],
+      body: corpo,
+      headStyles: {
+        fillColor: COR_CABECALHO_TABELA, textColor: [255, 255, 255],
+        fontSize: 8, fontStyle: 'bold'
+      },
+      bodyStyles: { fontSize: 7.5, textColor: COR_TEXTO_TABELA, cellPadding: 2 },
+      // A soma precisa caber em 182 mm (A4 menos as margens de 14 mm).
+      columnStyles: {
+        0: { cellWidth: 20, halign: 'center' },
+        1: { cellWidth: 58 },
+        2: { cellWidth: 30 },
+        3: { cellWidth: 34 },
+        4: { cellWidth: 20, halign: 'center' },
+        5: { cellWidth: 20, halign: 'center' }
+      },
+      didParseCell: (d) => {
+        if (d.row.index === corpo.length - 1) {
+          d.cell.styles.fontStyle = 'bold';
+          d.cell.styles.fillColor = COR_TOTAL;
+        }
+      }
+    });
+
+    finalizar(doc, 'PlanoDeContas', meta);
+  }
+
+  function excelPlanoContas(meta, contas) {
+    const linhas = (contas || []).map((c) => ({
+      'Número': c.codigo,
+      'Nome da Conta': c.nome,
+      Tipo: c.tipo || '',
+      Subtipo: c.subtipo || '',
+      Natureza: naturezaConta(c),
+      'Situação': situacaoConta(c)
+    }));
+    planilha(linhas, 'Plano de Contas', nomeArquivo('PlanoDeContas', meta.empresa, 'xlsx'),
+      [14, 42, 22, 26, 14, 14], []);
+  }
+
   // ---------------------------------------------------------------- fachada
   function protegido(fn) {
     return function () {
@@ -740,6 +860,10 @@
     pdfDre: protegido(pdfDre),
     excelDre: protegido(excelDre),
     pdfDfc: protegido(pdfDfc),
-    excelDfc: protegido(excelDfc)
+    excelDfc: protegido(excelDfc),
+    pdfSaldosIniciais: protegido(pdfSaldosIniciais),
+    excelSaldosIniciais: protegido(excelSaldosIniciais),
+    pdfPlanoContas: protegido(pdfPlanoContas),
+    excelPlanoContas: protegido(excelPlanoContas)
   };
 })(window);

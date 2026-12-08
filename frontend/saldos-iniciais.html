@@ -10,6 +10,10 @@
   <div id="app-header"></div>
   <script src="js/auth.js"></script>
   <script src="js/app-shell.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.4/dist/jspdf.plugin.autotable.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="js/relatorio-exportar.js"></script>
 
   <div class="pagina">
 
@@ -55,6 +59,8 @@
 
           <div class="barra-acoes no-print">
             <button type="button" id="btn-descartar" class="btn btn--secundario hidden">Descartar alterações</button>
+            <button type="button" id="btn-pdf" onclick="baixarPdf()" class="btn btn--primario">Gerar PDF</button>
+            <button type="button" id="btn-excel" onclick="baixarExcel()" class="btn btn--secundario">Exportar Excel</button>
             <button type="button" onclick="window.print()" class="btn btn--secundario">Imprimir</button>
           </div>
         </div>
@@ -764,6 +770,45 @@
         evento.returnValue = '';
       }
     });
+
+    // Exportação em PDF e Excel
+    function dadosRelatorio() {
+      const lista = contasIncluidasOrdenadas();
+      if (!lista.length) {
+        alert('Inclua ao menos uma conta antes de exportar.');
+        return null;
+      }
+
+      const totais = calcularTotais();
+      return {
+        data_base: dataBase || document.getElementById('data-base').value || '',
+        linhas: lista.map((conta) => ({
+          codigo: conta.codigo,
+          nome: conta.nome,
+          debito: valorDaConta(conta.id, 'D') / 100,
+          credito: valorDaConta(conta.id, 'C') / 100
+        })),
+        totais: { debitos: totais.debitos / 100, creditos: totais.creditos / 100 }
+      };
+    }
+
+    function metaRelatorio(relatorio) {
+      return {
+        empresa: (empresaAtiva && empresaAtiva.nome) || 'Empresa',
+        titulo: 'Saldos Iniciais',
+        subtitulo: 'Posição patrimonial de abertura em ' + formatarData(relatorio.data_base)
+      };
+    }
+
+    function baixarPdf() {
+      const relatorio = dadosRelatorio();
+      if (relatorio) RelatorioExport.pdfSaldosIniciais(metaRelatorio(relatorio), relatorio);
+    }
+
+    function baixarExcel() {
+      const relatorio = dadosRelatorio();
+      if (relatorio) RelatorioExport.excelSaldosIniciais(metaRelatorio(relatorio), relatorio);
+    }
 
     // Inicialização
     (async function init() {
