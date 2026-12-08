@@ -85,7 +85,33 @@ function montarBalanco(contas, dataReferencia, empresaId) {
     0
   );
 
-  const resultadoCentavos = receitasCentavos - despesasCentavos + apuracaoCentavos;
+  const despesasAre = contasResultado
+    .filter((conta) => conta.tipo === 'Despesa' && conta.liquido_centavos !== 0)
+    .slice()
+    .sort(ordenarPorCodigo)
+    .map((conta) => ({
+      codigo: conta.codigo,
+      nome: conta.nome,
+      valor: paraReais(conta.liquido_centavos)
+    }));
+
+  const receitasAre = contasResultado
+    .filter((conta) => conta.tipo === 'Receita' && conta.liquido_centavos !== 0)
+    .slice()
+    .sort(ordenarPorCodigo)
+    .map((conta) => ({
+      codigo: conta.codigo,
+      nome: conta.nome,
+      valor: paraReais(-conta.liquido_centavos)
+    }));
+
+  const saldoAreCentavos = receitasCentavos - despesasCentavos;
+  const areFechado =
+    despesasAre.length === 0 &&
+    receitasAre.length === 0 &&
+    apuracaoCentavos === 0;
+
+  const resultadoCentavos = saldoAreCentavos + apuracaoCentavos;
 
   const contasPatrimonioLiquido = contasPl
     .filter((conta) => -conta.liquido_centavos !== 0)
@@ -129,6 +155,7 @@ function montarBalanco(contas, dataReferencia, empresaId) {
     },
     patrimonio_liquido: {
       total: paraReais(plTotalCentavos),
+      contas_total: paraReais(plContasCentavos),
       contas: contasPatrimonioLiquido.map((conta) => ({
         codigo: conta.codigo,
         nome: conta.nome,
@@ -138,6 +165,15 @@ function montarBalanco(contas, dataReferencia, empresaId) {
         valor: paraReais(resultadoCentavos),
         origem: 'Receitas − Despesas acumuladas e Apuração do Resultado'
       }
+    },
+    are_razonete: {
+      titulo_conta: '7.0.1 - Resultado do Exercício',
+      fechado: areFechado,
+      debitos: despesasAre,
+      creditos: receitasAre,
+      total_debitos: paraReais(despesasCentavos),
+      total_creditos: paraReais(receitasCentavos),
+      saldo: paraReais(saldoAreCentavos)
     },
     totais: {
       ativo: paraReais(ativo.totalCentavos),

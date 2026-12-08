@@ -313,11 +313,10 @@
 
     // ----------------------------------------------------------- exportação
     function metaRelatorio() {
-      const r = ultimoRelatorio;
       return {
         empresa: (empresaAtiva && empresaAtiva.nome) || 'Empresa',
         titulo: "Demonstração dos Fluxos de Caixa (DFC)",
-        subtitulo: 'Método Direto Simplificado — ' + formatarData(r.periodo.data_inicial) + ' a ' + formatarData(r.periodo.data_final)
+        subtitulo: 'Método Direto Simplificado'
       };
     }
 
