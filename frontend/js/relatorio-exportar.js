@@ -15,8 +15,9 @@
 
   // ---------------------------------------------------------------- medidas
   const MARGEM = { left: 14, right: 14, bottom: 16 };
-  const COR_FAIXA = [5, 46, 22];          // verde-escuro do cabeçalho
-  const COR_TITULO = [250, 204, 21];      // amarelo do título
+  const COR_FAIXA = [133, 15, 3];          // vermelho-escuro da marca (#850f03)
+  const COR_TITULO = [245, 210, 125];      // dourado claro do título
+  const COR_ASSINATURA = [232, 220, 196];  // dourado suave da assinatura (#e8dcc4)
   const COR_CABECALHO_TABELA = [30, 41, 59];
   const COR_TEXTO_TABELA = [30, 41, 59];
   const COR_DESTAQUE_FORTE = [226, 232, 240];
@@ -107,7 +108,7 @@
     doc.text(emissao, largura - 20 - doc.getTextWidth(emissao), 18);
 
     doc.setFontSize(7);
-    doc.setTextColor(187, 247, 208);
+    doc.setTextColor.apply(doc, COR_ASSINATURA);
     doc.text(ASSINATURA, largura - 20 - doc.getTextWidth(ASSINATURA), 25);
 
     if (meta.subtitulo) {
@@ -487,33 +488,6 @@
       }
     });
 
-    // Quadro de conferência: o balanço só está correto quando fecha.
-    const posY = (doc.lastAutoTable && doc.lastAutoTable.finalY) || 120;
-    const fecha = !!totais.fecha;
-    tabela(doc, {
-      startY: posY + 6,
-      head: [[{
-        content: 'Conferência do Equilíbrio Patrimonial',
-        colSpan: 2,
-        styles: { halign: 'center', fillColor: COR_CABECALHO_TABELA, fontStyle: 'bold', fontSize: 8.5 }
-      }]],
-      body: [
-        ['Total do Ativo', moeda(totais.ativo)],
-        ['Total do Passivo + Patrimônio Líquido', moeda(totais.passivo_mais_pl)],
-        ['Diferença', moeda(totais.diferenca)],
-        ['Situação', fecha ? 'BALANÇO FECHA' : 'BALANÇO NÃO FECHA']
-      ],
-      bodyStyles: { fontSize: 8, cellPadding: 2 },
-      columnStyles: { 0: { cellWidth: 120 }, 1: { cellWidth: 62, halign: 'right', fontStyle: 'bold' } },
-      didParseCell: (d) => {
-        if (d.row.index === 3) {
-          d.cell.styles.fillColor = fecha ? COR_OK_FUNDO : COR_ERRO_FUNDO;
-          d.cell.styles.textColor = fecha ? COR_OK_TEXTO : COR_ERRO_TEXTO;
-          d.cell.styles.fontStyle = 'bold';
-        }
-      }
-    });
-
     finalizar(doc, 'BalancoPatrimonial', meta);
   }
 
@@ -729,32 +703,6 @@
         } else if (rotulo.startsWith('Caixa Líquido') || rotulo.includes('SALDO INICIAL')) {
           d.cell.styles.fontStyle = 'bold';
           d.cell.styles.fillColor = COR_DESTAQUE_LEVE;
-        }
-      }
-    });
-
-    // Conciliação: o saldo calculado precisa bater com o contábil.
-    const posY = (doc.lastAutoTable && doc.lastAutoTable.finalY) || 120;
-    const ok = !!relatorio.conciliacao_ok;
-    tabela(doc, {
-      startY: posY + 6,
-      head: [[{
-        content: 'Conciliação do Caixa',
-        colSpan: 2,
-        styles: { halign: 'center', fillColor: COR_CABECALHO_TABELA, fontStyle: 'bold', fontSize: 8.5 }
-      }]],
-      body: [
-        ['Saldo final calculado pelos fluxos', moeda(relatorio.saldo_final_calculado)],
-        ['Saldo contábil das contas de caixa', moeda(relatorio.saldo_final_contabil)],
-        ['Situação', ok ? 'CONCILIADO' : 'NÃO CONCILIADO']
-      ],
-      bodyStyles: { fontSize: 8, cellPadding: 2 },
-      columnStyles: { 0: { cellWidth: 130 }, 1: { cellWidth: 52, halign: 'right', fontStyle: 'bold' } },
-      didParseCell: (d) => {
-        if (d.row.index === 2) {
-          d.cell.styles.fillColor = ok ? COR_OK_FUNDO : COR_ERRO_FUNDO;
-          d.cell.styles.textColor = ok ? COR_OK_TEXTO : COR_ERRO_TEXTO;
-          d.cell.styles.fontStyle = 'bold';
         }
       }
     });
