@@ -404,11 +404,15 @@
 
     // ----------------------------------------------------------- exportação
     function metaRelatorio() {
-      const r = ultimoRelatorio;
+      const f = (ultimoRelatorio && ultimoRelatorio.filtros) || {};
+      let subtitulo;
+      if (f.data_inicial || f.data_final) {
+        subtitulo = `Período: ${f.data_inicial ? formatarData(f.data_inicial) : 'Início'} até ${f.data_final ? formatarData(f.data_final) : 'Atual'}`;
+      }
       return {
         empresa: (empresaAtiva && empresaAtiva.nome) || 'Empresa',
         titulo: "Livro Diário",
-        subtitulo: 'Período de ' + formatarData(r.filtros.data_inicial) + ' a ' + formatarData(r.filtros.data_final)
+        subtitulo
       };
     }
 
