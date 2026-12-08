@@ -45,6 +45,18 @@
     return Number(valor || 0) === 0 ? '-' : moeda(valor);
   }
 
+  function textoPdf(valor) {
+    return String(valor == null ? '' : valor).replace(/\u2212/g, '-');
+  }
+
+  function limparCelulasPdf(linhas) {
+    return (linhas || []).map((linha) =>
+      Array.isArray(linha)
+        ? linha.map((cel) => (typeof cel === 'string' ? textoPdf(cel) : cel))
+        : linha
+    );
+  }
+
   function dataBr(iso) {
     if (!iso) return '-';
     const partes = String(iso).slice(0, 10).split('-');
@@ -82,12 +94,12 @@
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(12);
     doc.setTextColor(255, 255, 255);
-    doc.text(meta.empresa || 'EMPRESA', 20, 19);
+    doc.text(textoPdf(meta.empresa || 'EMPRESA'), 20, 19);
 
     doc.setFont('helvetica', 'normal');
     doc.setFontSize(9);
     doc.setTextColor.apply(doc, COR_TITULO);
-    doc.text(String(meta.titulo || '').toUpperCase(), 20, 26);
+    doc.text(textoPdf(String(meta.titulo || '').toUpperCase()), 20, 26);
 
     doc.setFontSize(7.5);
     doc.setTextColor(220, 220, 220);
@@ -102,7 +114,7 @@
       doc.setFont('helvetica', 'italic');
       doc.setFontSize(8.5);
       doc.setTextColor(80, 80, 80);
-      doc.text(meta.subtitulo, 14, 36);
+      doc.text(textoPdf(meta.subtitulo), 14, 36);
     }
   }
 
@@ -129,7 +141,7 @@
   }
 
   function tabela(doc, config) {
-    doc.autoTable(Object.assign({
+    const ajustada = Object.assign({
       theme: 'grid',
       margin: MARGEM,
       headStyles: {
@@ -138,7 +150,17 @@
         fontStyle: 'bold'
       },
       bodyStyles: { textColor: COR_TEXTO_TABELA }
-    }, config));
+    }, config);
+    if (ajustada.head) ajustada.head = limparCelulasPdf(ajustada.head);
+    if (ajustada.body) ajustada.body = limparCelulasPdf(ajustada.body);
+    if (typeof ajustada.didParseCell === 'function') {
+      const fn = ajustada.didParseCell;
+      ajustada.didParseCell = (d) => {
+        if (d.section !== 'body') return;
+        fn(d);
+      };
+    }
+    doc.autoTable(ajustada);
   }
 
   function finalizar(doc, prefixo, meta) {
@@ -260,7 +282,7 @@
     const anterior = relatorio.saldo_anterior || { valor: 0, natureza: '—' };
     const corpo = [[
       '', 'Saldo Anterior', '-', '-',
-      `${moeda(anterior.valor)}${anterior.natureza && anterior.natureza !== '—' ? ' ' + anterior.natureza : ''}`
+      `${moeda(Math.abs(anterior.valor || 0))}${anterior.natureza && anterior.natureza !== '—' ? ' ' + anterior.natureza : ''}`
     ]];
 
     movimentos.forEach((m) => {
@@ -277,7 +299,7 @@
     const final = relatorio.saldo_final || { valor: 0, natureza: '' };
     corpo.push([
       '', 'TOTAIS DO PERÍODO', moeda(totais.debitos), moeda(totais.creditos),
-      `${moeda(final.valor)}${final.natureza && final.natureza !== '—' ? ' ' + final.natureza : ''}`
+      `${moeda(Math.abs(final.valor || 0))}${final.natureza && final.natureza !== '—' ? ' ' + final.natureza : ''}`
     ]);
 
     tabela(doc, {
@@ -328,7 +350,7 @@
     linhas.push({
       Data: '', 'Histórico': 'TOTAIS DO PERÍODO',
       'Débito (+)': totais.debitos || 0, 'Crédito (-)': totais.creditos || 0,
-      'Saldo Acumulado': final.liquido != null ? final.liquido : final.valor
+      'Saldo Acumulado': final.valor != null ? final.valor : final.liquido
     });
     const conta = relatorio.conta || {};
     planilha(linhas, 'Livro Razao',
@@ -535,24 +557,64 @@
   }
 
   // ==================================================================== DRE
+  const CHAVES_RECEITA_DRE = new Set(['receita_bruta', 'receita_financeira', 'outras_receitas']);
+
+  function extrairGruposDre(relatorio) {
+    const receitas = [];
+    const despesas = [];
+
+    (relatorio.linhas || []).forEach((linha) => {
+      if (!linha || linha.tipo === 'total' || String(linha.descricao || '').startsWith('=')) return;
+      const ehReceita = linha.chave
+        ? CHAVES_RECEITA_DRE.has(linha.chave)
+        : /receita/i.test(String(linha.descricao || '')) && !/[\u2212-]/.test(String(linha.descricao || ''));
+
+      (linha.contas || []).forEach((c) => {
+        const valor = ehReceita ? (Number(c.valor) || 0) : -(Number(c.valor) || 0);
+        const item = { codigo: c.codigo || '', nome: c.nome || '', valor };
+        if (ehReceita) receitas.push(item);
+        else despesas.push(item);
+      });
+    });
+
+    const porCodigo = (a, b) => String(a.codigo).localeCompare(String(b.codigo), 'pt-BR', { numeric: true });
+    receitas.sort(porCodigo);
+    despesas.sort(porCodigo);
+
+    const totalReceitas = receitas.reduce((s, c) => s + c.valor, 0);
+    const totalDespesas = despesas.reduce((s, c) => s + c.valor, 0);
+    const totais = relatorio.totais || {};
+    const resultadoLiquido = totais.resultado_liquido != null
+      ? Number(totais.resultado_liquido)
+      : totalReceitas - totalDespesas;
+
+    return { receitas, despesas, totalReceitas, totalDespesas, resultadoLiquido };
+  }
+
   function pdfDre(meta, relatorio) {
     const doc = novoDocumento();
     desenharCabecalho(doc, meta);
 
+    const dre = extrairGruposDre(relatorio);
     const corpo = [];
-    (relatorio.linhas || []).forEach((linha) => {
-      corpo.push([linha.descricao, moeda(linha.valor)]);
-      (linha.contas || []).forEach((c) => {
-        corpo.push([`    ${c.codigo} - ${c.nome}`, moeda(c.valor)]);
-      });
-    });
 
-    const totais = relatorio.totais || {};
-    const resultado = totais.resultado_liquido || 0;
+    corpo.push(['RECEITAS OPERACIONAIS', '']);
+    dre.receitas.forEach((c) => {
+      corpo.push([`  ${c.codigo} - ${c.nome}`, moeda(c.valor)]);
+    });
+    corpo.push(['TOTAL DE RECEITAS (+)', moeda(dre.totalReceitas)]);
     corpo.push(['', '']);
+
+    corpo.push(['DESPESAS OPERACIONAIS', '']);
+    dre.despesas.forEach((c) => {
+      corpo.push([`  ${c.codigo} - ${c.nome}`, moeda(c.valor)]);
+    });
+    corpo.push(['TOTAL DE DESPESAS (-)', moeda(dre.totalDespesas)]);
+    corpo.push(['', '']);
+
     corpo.push([
-      resultado >= 0 ? 'LUCRO LÍQUIDO DO EXERCÍCIO' : 'PREJUÍZO LÍQUIDO DO EXERCÍCIO',
-      moeda(resultado)
+      dre.resultadoLiquido >= 0 ? 'LUCRO LÍQUIDO DO EXERCÍCIO' : 'PREJUÍZO LÍQUIDO DO EXERCÍCIO',
+      moeda(dre.resultadoLiquido)
     ]);
 
     tabela(doc, {
@@ -571,14 +633,12 @@
       didParseCell: (d) => {
         const rotulo = d.row.raw && d.row.raw[0];
         if (!rotulo) return;
-        if (rotulo.includes('LÍQUIDO DO EXERCÍCIO')) {
+        if (rotulo.startsWith('TOTAL DE') || rotulo.includes('LÍQUIDO DO EXERCÍCIO')) {
           d.cell.styles.fontStyle = 'bold';
           d.cell.styles.fillColor = COR_TOTAL;
-          d.cell.styles.textColor = rotulo.includes('LUCRO') ? COR_LUCRO : COR_PREJUIZO;
-        } else if (rotulo.startsWith('=')) {
-          d.cell.styles.fontStyle = 'bold';
-          d.cell.styles.fillColor = COR_TOTAL;
-        } else if (!rotulo.startsWith('    ')) {
+          if (rotulo.includes('LUCRO LÍQUIDO')) d.cell.styles.textColor = COR_LUCRO;
+          else if (rotulo.includes('PREJUÍZO LÍQUIDO')) d.cell.styles.textColor = COR_PREJUIZO;
+        } else if (rotulo === 'RECEITAS OPERACIONAIS' || rotulo === 'DESPESAS OPERACIONAIS') {
           d.cell.styles.fontStyle = 'bold';
           d.cell.styles.fillColor = COR_DESTAQUE_FORTE;
         }
@@ -589,19 +649,25 @@
   }
 
   function excelDre(meta, relatorio) {
-    const linhas = [];
-    (relatorio.linhas || []).forEach((linha) => {
-      linhas.push({ 'Discriminação': linha.descricao, Valor: linha.valor });
-      (linha.contas || []).forEach((c) => {
-        linhas.push({ 'Discriminação': `    ${c.codigo} - ${c.nome}`, Valor: c.valor });
-      });
+    const dre = extrairGruposDre(relatorio);
+    const linhas = [
+      { 'Discriminação': 'RECEITAS OPERACIONAIS' }
+    ];
+    dre.receitas.forEach((c) => {
+      linhas.push({ 'Discriminação': `  ${c.codigo} - ${c.nome}`, Valor: c.valor });
     });
-    const totais = relatorio.totais || {};
+    linhas.push({ 'Discriminação': 'TOTAL DE RECEITAS (+)', Valor: dre.totalReceitas });
+    linhas.push({});
+    linhas.push({ 'Discriminação': 'DESPESAS OPERACIONAIS' });
+    dre.despesas.forEach((c) => {
+      linhas.push({ 'Discriminação': `  ${c.codigo} - ${c.nome}`, Valor: -c.valor });
+    });
+    linhas.push({ 'Discriminação': 'TOTAL DE DESPESAS (-)', Valor: -dre.totalDespesas });
     linhas.push({});
     linhas.push({
-      'Discriminação': (totais.resultado_liquido || 0) >= 0
+      'Discriminação': dre.resultadoLiquido >= 0
         ? 'LUCRO LÍQUIDO DO EXERCÍCIO' : 'PREJUÍZO LÍQUIDO DO EXERCÍCIO',
-      Valor: totais.resultado_liquido || 0
+      Valor: dre.resultadoLiquido
     });
     planilha(linhas, 'DRE', nomeArquivo('DRE', meta.empresa, 'xlsx'), [50, 20], [1]);
   }
