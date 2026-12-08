@@ -205,11 +205,19 @@
     return String(numero == null ? '' : numero).padStart(6, '0');
   }
 
+  function ordenarDiarioDesc(lancamentos) {
+    return (lancamentos || []).slice().sort((a, b) => {
+      const cmpData = String(b.data || '').localeCompare(String(a.data || ''));
+      if (cmpData !== 0) return cmpData;
+      return (Number(b.numero) || 0) - (Number(a.numero) || 0);
+    });
+  }
+
   function pdfDiario(meta, relatorio) {
     const doc = novoDocumento();
     desenharCabecalho(doc, meta);
 
-    const lancamentos = relatorio.lancamentos || [];
+    const lancamentos = ordenarDiarioDesc(relatorio.lancamentos);
     let total = 0;
     const corpo = lancamentos.map((l) => {
       const valor = (l.totais && l.totais.debitos) || 0;
@@ -255,7 +263,7 @@
   }
 
   function excelDiario(meta, relatorio) {
-    const linhas = (relatorio.lancamentos || []).map((l) => ({
+    const linhas = ordenarDiarioDesc(relatorio.lancamentos).map((l) => ({
       'Ref.': referencia(l.numero),
       Data: dataBr(l.data),
       'Histórico': l.historico || '',
@@ -281,10 +289,12 @@
 
     const movimentos = relatorio.movimentos || [];
     const anterior = relatorio.saldo_anterior || { valor: 0, natureza: '—' };
-    const corpo = [[
-      '', 'Saldo Anterior', '-', '-',
-      `${moeda(Math.abs(anterior.valor || 0))}${anterior.natureza && anterior.natureza !== '—' ? ' ' + anterior.natureza : ''}`
-    ]];
+    const temSaldoAnterior = Number(anterior.valor || 0) !== 0;
+    const corpo = [];
+
+    if (temSaldoAnterior) {
+      corpo.push(['', 'Saldo Anterior', '-', '-', moeda(anterior.valor || 0)]);
+    }
 
     movimentos.forEach((m) => {
       corpo.push([
@@ -292,7 +302,7 @@
         m.historico || '',
         moedaOuTraco(m.debito),
         moedaOuTraco(m.credito),
-        `${moeda(Math.abs(m.saldo_acumulado))}${m.natureza_saldo ? ' ' + m.natureza_saldo : ''}`
+        moeda(m.saldo_acumulado)
       ]);
     });
 
@@ -300,7 +310,7 @@
     const final = relatorio.saldo_final || { valor: 0, natureza: '' };
     corpo.push([
       '', 'TOTAIS DO PERÍODO', moeda(totais.debitos), moeda(totais.creditos),
-      `${moeda(Math.abs(final.valor || 0))}${final.natureza && final.natureza !== '—' ? ' ' + final.natureza : ''}`
+      moeda(final.valor || 0)
     ]);
 
     tabela(doc, {
@@ -320,7 +330,7 @@
         4: { cellWidth: 30, halign: 'right', fontStyle: 'bold' }
       },
       didParseCell: (d) => {
-        if (d.row.index === 0 || d.row.index === corpo.length - 1) {
+        if ((temSaldoAnterior && d.row.index === 0) || d.row.index === corpo.length - 1) {
           d.cell.styles.fontStyle = 'bold';
           d.cell.styles.fillColor = COR_TOTAL;
         }
@@ -473,18 +483,29 @@
     adicionarSecao('Passivo Circulante', passivoBlocos.circulante);
     adicionarSecao('Passivo Não Circulante', passivoBlocos.naoCirculante);
 
+    const are = relatorio.are_razonete;
+    const fechamentoPendente = !!(are && !are.fechado);
+    const plContasTotal = pl.contas_total != null
+      ? Number(pl.contas_total)
+      : (pl.contas || []).reduce((s, c) => s + (Number(c.saldo) || 0), 0);
+    const totalPlExibido = fechamentoPendente ? plContasTotal : pl.total;
+    const totalPassivoEPl = fechamentoPendente
+      ? ((Number(passivo.total) || 0) + plContasTotal)
+      : totais.passivo_mais_pl;
+
     corpo.push(['  Patrimônio Líquido', '', '']);
     (pl.contas || []).forEach((c) => {
       corpo.push([`    ${c.codigo} - ${c.nome}`, moeda(c.saldo), '']);
     });
-    if (pl.resultado_exercicio && Number(pl.resultado_exercicio.valor || 0) !== 0) {
+    if (!fechamentoPendente && pl.resultado_exercicio && Number(pl.resultado_exercicio.valor || 0) !== 0) {
       corpo.push(['    Resultado do Exercício', moeda(pl.resultado_exercicio.valor), '']);
     }
-    corpo.push(['  Subtotal Patrimônio Líquido', moeda(pl.total), '']);
-    corpo.push(['TOTAL DO PASSIVO E PL', moeda(totais.passivo_mais_pl), '']);
+    corpo.push(['  Subtotal Patrimônio Líquido', moeda(totalPlExibido), '']);
+    corpo.push(['TOTAL DO PASSIVO E PL', moeda(totalPassivoEPl), '']);
 
+    const startY = inicioTabela(meta, 34);
     tabela(doc, {
-      startY: inicioTabela(meta, 34),
+      startY,
       head: [['Grupo Contábil / Descrição', 'Valor (R$)', 'Status']],
       body: corpo,
       headStyles: {
@@ -510,6 +531,71 @@
       }
     });
 
+    if (fechamentoPendente) {
+      const finalY = (doc.lastAutoTable && doc.lastAutoTable.finalY) || startY + 120;
+      const alturaPagina = doc.internal.pageSize.getHeight();
+      const debitos = are.debitos || [];
+      const creditos = are.creditos || [];
+      const linhasPares = Math.max(debitos.length, creditos.length, 1);
+      const alturaEstimada = linhasPares * 6 + 40;
+      let yAre = finalY + 8;
+      if (yAre + alturaEstimada > alturaPagina - 20) {
+        doc.addPage();
+        yAre = 20;
+      }
+
+      const corpoAre = [];
+      for (let i = 0; i < linhasPares; i++) {
+        const dItem = debitos[i];
+        const cItem = creditos[i];
+        corpoAre.push([
+          dItem ? `${dItem.codigo} - ${dItem.nome}` : '',
+          dItem ? moeda(dItem.valor) : '',
+          cItem ? `${cItem.codigo} - ${cItem.nome}` : '',
+          cItem ? moeda(cItem.valor) : ''
+        ]);
+      }
+      corpoAre.push(['Total Débitos', moeda(are.total_debitos), 'Total Créditos', moeda(are.total_creditos)]);
+      if (Number(are.saldo || 0) >= 0) {
+        corpoAre.push(['', '', 'Saldo Credor (Lucro a Destinar)', moeda(are.saldo)]);
+      } else {
+        corpoAre.push(['Saldo Devedor (Prejuízo a Destinar)', moeda(Math.abs(are.saldo)), '', '']);
+      }
+
+      const idxTotais = linhasPares;
+      const idxSaldo = linhasPares + 1;
+      tabela(doc, {
+        startY: yAre,
+        head: [
+          [{
+            content: `Razonete da ARE (${are.titulo_conta || '7.0.1 - Resultado do Exercício'}) - Fechamento Pendente`,
+            colSpan: 4,
+            styles: { halign: 'center', fillColor: COR_CABECALHO_TABELA, fontStyle: 'bold', fontSize: 8.5 }
+          }],
+          ['DÉBITO (D) - Despesas / ARE', 'Valor (R$)', 'CRÉDITO (C) - Receitas / ARE', 'Valor (R$)']
+        ],
+        body: corpoAre,
+        headStyles: { fillColor: [51, 65, 85], textColor: [255, 255, 255], fontSize: 7.5, fontStyle: 'bold' },
+        bodyStyles: { fontSize: 7, textColor: COR_TEXTO_TABELA, cellPadding: 1.6 },
+        columnStyles: {
+          0: { cellWidth: 64 },
+          1: { cellWidth: 27, halign: 'right', fontStyle: 'bold' },
+          2: { cellWidth: 64 },
+          3: { cellWidth: 27, halign: 'right', fontStyle: 'bold' }
+        },
+        didParseCell: (d) => {
+          if (d.row.index === idxTotais) {
+            d.cell.styles.fontStyle = 'bold';
+            d.cell.styles.fillColor = COR_TOTAL;
+          } else if (d.row.index === idxSaldo) {
+            d.cell.styles.fontStyle = 'bold';
+            d.cell.styles.fillColor = COR_DESTAQUE_FORTE;
+            d.cell.styles.textColor = [15, 23, 42];
+          }
+        }
+      });
+    }
+
     finalizar(doc, 'BalancoPatrimonial', meta);
   }
 
@@ -519,6 +605,15 @@
     const passivo = relatorio.passivo || {};
     const pl = relatorio.patrimonio_liquido || {};
     const totais = relatorio.totais || {};
+    const are = relatorio.are_razonete;
+    const fechamentoPendente = !!(are && !are.fechado);
+    const plContasTotal = pl.contas_total != null
+      ? Number(pl.contas_total)
+      : (pl.contas || []).reduce((s, c) => s + (Number(c.saldo) || 0), 0);
+    const totalPlExibido = fechamentoPendente ? plContasTotal : pl.total;
+    const totalPassivoEPl = fechamentoPendente
+      ? ((Number(passivo.total) || 0) + plContasTotal)
+      : totais.passivo_mais_pl;
 
     const ativoBlocos = consolidarGruposBalanco(
       ativo.grupos,
@@ -548,13 +643,31 @@
     (pl.contas || []).forEach((c) => {
       linhas.push({ 'Grupo Contábil / Descrição': `    ${c.codigo} - ${c.nome}`, 'Valor (R$)': c.saldo });
     });
-    if (pl.resultado_exercicio && Number(pl.resultado_exercicio.valor || 0) !== 0) {
+    if (!fechamentoPendente && pl.resultado_exercicio && Number(pl.resultado_exercicio.valor || 0) !== 0) {
       linhas.push({ 'Grupo Contábil / Descrição': '    Resultado do Exercício', 'Valor (R$)': pl.resultado_exercicio.valor });
     }
-    linhas.push({ 'Grupo Contábil / Descrição': '  Subtotal Patrimônio Líquido', 'Valor (R$)': pl.total });
-    linhas.push({ 'Grupo Contábil / Descrição': 'TOTAL DO PASSIVO E PL', 'Valor (R$)': totais.passivo_mais_pl });
-    linhas.push({});
-    linhas.push({ 'Grupo Contábil / Descrição': 'Diferença', 'Valor (R$)': totais.diferenca });
+    linhas.push({ 'Grupo Contábil / Descrição': '  Subtotal Patrimônio Líquido', 'Valor (R$)': totalPlExibido });
+    linhas.push({ 'Grupo Contábil / Descrição': 'TOTAL DO PASSIVO E PL', 'Valor (R$)': totalPassivoEPl });
+    if (fechamentoPendente) {
+      linhas.push({});
+      linhas.push({ 'Grupo Contábil / Descrição': `RAZONETE DA ARE (${are.titulo_conta || '7.0.1 - Resultado do Exercício'}) - FECHAMENTO PENDENTE` });
+      linhas.push({ 'Grupo Contábil / Descrição': 'DÉBITO (D) - Despesas / ARE:' });
+      (are.debitos || []).forEach((dItem) => {
+        linhas.push({ 'Grupo Contábil / Descrição': `  ${dItem.codigo} - ${dItem.nome}`, 'Valor (R$)': dItem.valor });
+      });
+      linhas.push({ 'Grupo Contábil / Descrição': 'Total Débitos ARE', 'Valor (R$)': are.total_debitos });
+      linhas.push({ 'Grupo Contábil / Descrição': 'CRÉDITO (C) - Receitas / ARE:' });
+      (are.creditos || []).forEach((cItem) => {
+        linhas.push({ 'Grupo Contábil / Descrição': `  ${cItem.codigo} - ${cItem.nome}`, 'Valor (R$)': cItem.valor });
+      });
+      linhas.push({ 'Grupo Contábil / Descrição': 'Total Créditos ARE', 'Valor (R$)': are.total_creditos });
+      linhas.push({
+        'Grupo Contábil / Descrição': Number(are.saldo || 0) >= 0
+          ? 'Saldo Credor Apurado (Lucro a Destinar)'
+          : 'Saldo Devedor Apurado (Prejuízo a Destinar)',
+        'Valor (R$)': Math.abs(are.saldo || 0)
+      });
+    }
 
     planilha(linhas, 'Balanco', nomeArquivo('BalancoPatrimonial', meta.empresa, 'xlsx'), [60, 22], [1]);
   }

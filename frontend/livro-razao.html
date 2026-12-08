@@ -350,10 +350,14 @@
     // ----------------------------------------------------------- exportação
     function metaRelatorio() {
       const r = ultimoRelatorio;
+      const p = r.periodo || {};
+      const periodo = p.data_inicial || p.data_final
+        ? ` | Período: ${p.data_inicial ? formatarData(p.data_inicial) : 'Início'} até ${p.data_final ? formatarData(p.data_final) : 'Atual'}`
+        : '';
       return {
         empresa: (empresaAtiva && empresaAtiva.nome) || 'Empresa',
         titulo: "Livro Razão",
-        subtitulo: r.conta.codigo + ' - ' + r.conta.nome + ' — ' + formatarData(r.periodo.data_inicial) + ' a ' + formatarData(r.periodo.data_final)
+        subtitulo: `Conta: ${r.conta.codigo} - ${r.conta.nome}${periodo}`
       };
     }
 
