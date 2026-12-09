@@ -6,83 +6,9 @@
     <title>LL Finance — Gestão de Vendas</title>
 
     <link rel="stylesheet" href="./css/globals.css">
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 
-    <style>
-        .vendas-container {
-            max-width: 1200px;
-            margin: 0 auto;
-            padding: 24px;
-        }
-
-        .page-header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-bottom: 24px;
-        }
-
-        .filters-card {
-            background: #fff;
-            padding: 16px;
-            border: 1px solid #e5e7eb;
-            margin-bottom: 20px;
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)) 120px;
-            gap: 12px;
-            align-items: end;
-        }
-
-        .table-container {
-            background: #fff;
-            border: 1px solid #e5e7eb;
-            overflow-x: auto;
-        }
-
-        table {
-            width: 100%;
-            border-collapse: collapse;
-            text-align: left;
-            font-size: 14px;
-        }
-
-        th, td {
-            padding: 12px 16px;
-            border-bottom: 1px solid #e5e7eb;
-            white-space: nowrap;
-        }
-
-        th {
-            background: #f9fafb;
-            font-weight: 600;
-            color: #374151;
-        }
-
-        .modal {
-            display: none;
-            position: fixed;
-            inset: 0;
-            background: rgba(0,0,0,0.5);
-            justify-content: center;
-            align-items: center;
-            z-index: 1000;
-            padding: 16px;
-        }
-
-        .modal.active {
-            display: flex;
-        }
-
-        .modal-content {
-            background: #fff;
-            width: 100%;
-            max-width: 900px;
-            max-height: 92vh;
-            overflow-y: auto;
-            padding: 24px;
-            border: 1px solid #e5e7eb;
-        }
-
+        <style>
+        /* Layout dos itens e resumo (específico deste formulário). */
         .item-row {
             display: grid;
             grid-template-columns: minmax(180px, 2fr) 0.8fr 1fr 1fr 40px;
@@ -91,91 +17,47 @@
             margin-bottom: 8px;
         }
 
-        .btn-danger {
-            background: #fee2e2;
-            color: #991b1b;
-            border: none;
-            padding: 8px;
-            cursor: pointer;
-            font-weight: 600;
+        .item-row > * {
+            min-width: 0;
         }
 
-        .btn-danger:hover {
-            background: #fecaca;
-        }
-
-        .campo-select {
-            width: 100%;
-            padding: 8px;
-            border: 1px solid #d1d5db;
-            background: #fff;
-        }
-
-        .campo-label {
-            font-size: 12px;
-            font-weight: 500;
-            display: block;
-            margin-bottom: 4px;
-        }
-
-        .campo-ajuda {
-            color: #6b7280;
+        .cabecalho-itens {
+            display: grid;
+            grid-template-columns: minmax(180px, 2fr) 0.8fr 1fr 1fr 40px;
+            gap: 8px;
+            margin-bottom: 6px;
             font-size: 11px;
-            margin-top: 4px;
-            display: block;
+            font-weight: 600;
+            color: var(--texto-suave);
         }
 
         .resumo-venda {
             display: flex;
+            flex-wrap: wrap;
             justify-content: space-between;
             gap: 16px;
-            flex-wrap: wrap;
-            background: #f9fafb;
-            border: 1px solid #e5e7eb;
-            padding: 14px 16px;
+            padding: 12px 16px;
             margin-bottom: 20px;
+            background: var(--fundo-alt);
+            border: 1px solid var(--borda);
         }
 
-        .resumo-venda strong {
-            font-size: 16px;
+        .resumo-venda__rotulo {
+            display: block;
+            font-size: 12px;
+            color: var(--texto-suave);
         }
 
         .estoque-info {
             display: block;
-            color: #6b7280;
-            font-size: 11px;
             margin-top: 3px;
+            font-size: 11px;
+            color: var(--texto-suave);
         }
 
         @media (max-width: 760px) {
-            .vendas-container {
-                padding: 12px;
-            }
-
-            .page-header {
-                flex-direction: column;
-                align-items: flex-start;
-                gap: 12px;
-            }
-
-            .filters-card {
-                grid-template-columns: 1fr;
-            }
-
-            .item-row {
-                grid-template-columns: 1fr 1fr;
-                border: 1px solid #e5e7eb;
-                padding: 10px;
-                margin-bottom: 12px;
-            }
-
-            .item-produto {
-                grid-column: 1 / -1;
-            }
-
-            .modal-content {
-                padding: 16px;
-            }
+            .item-row, .cabecalho-itens { grid-template-columns: 1fr 1fr; }
+            .item-produto { grid-column: 1 / -1; }
         }
     </style>
 </head>
@@ -184,282 +66,187 @@
 
     <div id="app-header"></div>
 
-    <main class="vendas-container">
+    <main class="pagina pagina--larga">
 
-        <div class="page-header">
+        <div class="pagina__cabecalho">
             <div>
-                <h1 style="font-size: 24px; font-weight: 700; color: #111827;">
-                    Módulo de Vendas
-                </h1>
-
-                <p style="color: #6b7280; font-size: 14px;">
-                    Gerencie vendas, recebimentos, saídas de estoque e escrituração contábil.
-                </p>
+                <h1 class="pagina__titulo">Módulo de Vendas</h1>
+                <p class="pagina__subtitulo">Gerencie vendas, recebimentos, saídas de estoque e escrituração contábil.</p>
             </div>
 
-            <button
-                type="button"
-                onclick="abrirModalVenda()"
-                class="btn-primary"
-                style="background: #166534; color: #fff; padding: 10px 16px; border: none; font-weight: 600; cursor: pointer;"
-            >
-                + Nova Venda
-            </button>
-        </div>
-
-        <!-- FILTROS -->
-
-        <div class="filters-card">
-
-            <div>
-                <label class="campo-label" for="filtroCliente">Cliente</label>
-                <input
-                    type="text"
-                    id="filtroCliente"
-                    placeholder="Pesquisar cliente..."
-                    style="width: 100%; padding: 8px; border: 1px solid #d1d5db;"
-                >
-            </div>
-
-            <div>
-                <label class="campo-label" for="filtroNF">Nº Nota Fiscal</label>
-                <input
-                    type="text"
-                    id="filtroNF"
-                    placeholder="Ex: 000123"
-                    style="width: 100%; padding: 8px; border: 1px solid #d1d5db;"
-                >
-            </div>
-
-            <div>
-                <label class="campo-label" for="filtroDataInicio">Data Início</label>
-                <input
-                    type="date"
-                    id="filtroDataInicio"
-                    style="width: 100%; padding: 8px; border: 1px solid #d1d5db;"
-                >
-            </div>
-
-            <div>
-                <label class="campo-label" for="filtroDataFim">Data Fim</label>
-                <input
-                    type="date"
-                    id="filtroDataFim"
-                    style="width: 100%; padding: 8px; border: 1px solid #d1d5db;"
-                >
-            </div>
-
-            <div>
-                <button
-                    type="button"
-                    onclick="carregarVendas()"
-                    style="width: 100%; background: #374151; color: #fff; padding: 9px; border: none; font-weight: 600; cursor: pointer;"
-                >
-                    Filtrar
+            <div class="pagina__acoes">
+                <button type="button" onclick="abrirModalVenda()" class="btn btn--primario">
+                    + Nova Venda
                 </button>
             </div>
-
         </div>
 
-        <!-- TABELA -->
+        <section class="card">
+            <div class="card__corpo">
+                <div class="filtros">
+                    <div class="filtros__campo">
+                        <label class="campo__rotulo" for="filtroCliente">Cliente</label>
+                        <input type="text" id="filtroCliente" class="input" placeholder="Pesquisar cliente...">
+                    </div>
 
-        <div class="table-container">
-            <table>
-                <thead>
-                    <tr>
-                        <th>Data</th>
-                        <th>NF</th>
-                        <th>Cliente</th>
-                        <th>Condição</th>
-                        <th>Conta de Recebimento</th>
-                        <th>Total (R$)</th>
-                        <th>Ações</th>
-                    </tr>
-                </thead>
+                    <div class="filtros__campo">
+                        <label class="campo__rotulo" for="filtroNF">Nº Nota Fiscal</label>
+                        <input type="text" id="filtroNF" class="input" placeholder="Ex: 000123">
+                    </div>
 
-                <tbody id="tabelaVendasBody">
-                    <tr>
-                        <td colspan="7" style="text-align: center; color: #6b7280; padding: 24px;">
-                            Carregando vendas...
-                        </td>
-                    </tr>
-                </tbody>
-            </table>
-        </div>
+                    <div class="filtros__campo">
+                        <label class="campo__rotulo" for="filtroDataInicio">Data Início</label>
+                        <input type="date" id="filtroDataInicio" class="input input--data">
+                    </div>
+
+                    <div class="filtros__campo">
+                        <label class="campo__rotulo" for="filtroDataFim">Data Fim</label>
+                        <input type="date" id="filtroDataFim" class="input input--data">
+                    </div>
+
+                    <div class="filtros__acoes">
+                        <button type="button" onclick="carregarVendas()" class="btn btn--secundario">
+                            Filtrar
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="card" style="margin-top: 12px;">
+            <div class="tabela-rolagem">
+                <table class="tabela">
+                    <thead>
+                        <tr>
+                            <th>Data</th>
+                            <th>NF</th>
+                            <th>Cliente</th>
+                            <th>Condição</th>
+                            <th>Conta de Recebimento</th>
+                            <th class="texto-direita">Total (R$)</th>
+                            <th class="col-acoes">Ações</th>
+                        </tr>
+                    </thead>
+
+                    <tbody id="tabelaVendasBody">
+                        <tr>
+                            <td colspan="7" class="vazio">Carregando vendas...</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
 
     </main>
 
     <!-- MODAL DE NOVA VENDA -->
 
-    <div id="modalVenda" class="modal">
-        <div class="modal-content">
+    <div id="modalVenda" class="modal hidden">
+        <div class="modal__caixa modal__caixa--largo">
 
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
-                <h2 style="font-size: 18px; font-weight: 700;">
-                    Registrar Nova Venda
-                </h2>
+            <header class="modal__cabecalho">
+                <h2 class="modal__titulo">Registrar Nova Venda</h2>
+                <button type="button" onclick="fecharModalVenda()" class="modal__fechar" aria-label="Fechar">×</button>
+            </header>
 
-                <button
-                    type="button"
-                    onclick="fecharModalVenda()"
-                    style="background: none; border: none; font-size: 22px; cursor: pointer;"
-                    aria-label="Fechar"
-                >
-                    ×
-                </button>
-            </div>
+            <form id="formVenda" class="formulario" onsubmit="salvarVenda(event)">
 
-            <form id="formVenda" onsubmit="salvarVenda(event)">
-
-                <!-- DADOS DA VENDA -->
-
-                <div style="display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 12px; margin-bottom: 16px;">
-
-                    <div>
-                        <label class="campo-label" for="clienteId">Cliente *</label>
-                        <select id="clienteId" class="campo-select" required>
+                <div class="grade-3">
+                    <div class="campo">
+                        <label class="campo__rotulo" for="clienteId">Cliente *</label>
+                        <select id="clienteId" class="select" required>
                             <option value="">Carregando clientes...</option>
                         </select>
                     </div>
 
-                    <div>
-                        <label class="campo-label" for="dataVenda">Data da Venda *</label>
-                        <input
-                            type="date"
-                            id="dataVenda"
-                            required
-                            style="width: 100%; padding: 8px; border: 1px solid #d1d5db;"
-                        >
+                    <div class="campo">
+                        <label class="campo__rotulo" for="dataVenda">Data da Venda *</label>
+                        <input type="date" id="dataVenda" class="input input--data" required>
                     </div>
 
-                    <div>
-                        <label class="campo-label" for="numeroNF">Nota Fiscal *</label>
-                        <input
-                            type="text"
-                            id="numeroNF"
-                            required
-                            placeholder="Nº da NF"
-                            style="width: 100%; padding: 8px; border: 1px solid #d1d5db;"
-                        >
+                    <div class="campo">
+                        <label class="campo__rotulo" for="numeroNF">Nota Fiscal *</label>
+                        <input type="text" id="numeroNF" class="input" required placeholder="Nº da NF">
                     </div>
-
                 </div>
 
-                <!-- CONDIÇÃO E CONTA -->
-
-                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 20px;">
-
-                    <div>
-                        <label class="campo-label" for="condicaoPagamento">
-                            Condição de Pagamento *
-                        </label>
-
-                        <select
-                            id="condicaoPagamento"
-                            class="campo-select"
-                            required
-                            onchange="alternarContaFinanceira()"
-                        >
+                <div class="grade-2">
+                    <div class="campo">
+                        <label class="campo__rotulo" for="condicaoPagamento">Condição de Pagamento *</label>
+                        <select id="condicaoPagamento" class="select" required onchange="alternarContaFinanceira()">
                             <option value="AVISTA">À Vista</option>
                             <option value="APRAZO">A Prazo</option>
                         </select>
                     </div>
 
-                    <div id="campoContaFinanceira">
-                        <label class="campo-label" for="contaFinanceira">
-                            Conta de Recebimento *
-                        </label>
-
-                        <select id="contaFinanceira" class="campo-select">
+                    <div id="campoContaFinanceira" class="campo">
+                        <label class="campo__rotulo" for="contaFinanceira">Conta de Recebimento *</label>
+                        <select id="contaFinanceira" class="select">
                             <option value="">Carregando contas...</option>
                         </select>
-
-                        <small id="ajudaConta" class="campo-ajuda">
+                        <small id="ajudaConta" class="dica" style="display: block; margin-top: 4px;">
                             Selecione Caixa ou Bancos para registrar o recebimento.
                         </small>
                     </div>
-
                 </div>
 
-                <hr style="border: none; border-top: 1px solid #e5e7eb; margin-bottom: 16px;">
+                <hr style="border: none; border-top: 1px solid var(--borda); margin: 0;">
 
-                <!-- ITENS -->
-
-                <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 8px;">
+                <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px;">
                     <div>
-                        <h3 style="font-size: 14px; font-weight: 600;">Itens da Venda</h3>
-                        <small class="campo-ajuda">
+                        <h3>Itens da Venda</h3>
+                        <small class="dica">
                             Informe o preço de venda de cada produto. O CMV será calculado pelo custo médio do estoque.
                         </small>
                     </div>
 
-                    <button
-                        type="button"
-                        onclick="adicionarItemLinha()"
-                        style="background: #111827; color: #fff; padding: 6px 12px; border: none; font-size: 12px; cursor: pointer; white-space: nowrap;"
-                    >
+                    <button type="button" onclick="adicionarItemLinha()" class="btn btn--secundario btn--sm">
                         + Adicionar Produto
                     </button>
                 </div>
 
-                <div
-                    style="display: grid; grid-template-columns: minmax(180px, 2fr) 0.8fr 1fr 1fr 40px; gap: 8px; margin-bottom: 6px; color: #6b7280; font-size: 11px; font-weight: 600;"
-                    class="cabecalho-itens"
-                >
+                <div class="cabecalho-itens">
                     <span>PRODUTO</span>
                     <span>QUANTIDADE</span>
                     <span>PREÇO UNIT. (R$)</span>
-                    <span style="text-align: right;">SUBTOTAL</span>
+                    <span class="texto-direita">SUBTOTAL</span>
                     <span></span>
                 </div>
 
-                <div id="listaItensContainer" style="margin-bottom: 16px; max-height: 260px; overflow-y: auto;">
-                </div>
-
-                <!-- TOTAL -->
+                <div id="listaItensContainer" style="max-height: 260px; overflow-y: auto;"></div>
 
                 <div class="resumo-venda">
                     <div>
-                        <span style="display: block; color: #6b7280; font-size: 12px;">Total da venda</span>
+                        <span class="resumo-venda__rotulo">Total da venda</span>
                         <strong>R$ <span id="spanTotalGeral">0,00</span></strong>
                     </div>
 
-                    <div style="text-align: right;">
-                        <span style="display: block; color: #6b7280; font-size: 12px;">Quantidade de itens</span>
+                    <div class="texto-direita">
+                        <span class="resumo-venda__rotulo">Quantidade de itens</span>
                         <strong id="spanQuantidadeItens">0</strong>
                     </div>
                 </div>
 
-                <div style="margin-bottom: 20px;">
-                    <label class="campo-label" for="observacoes">Observações</label>
+                <div class="campo">
+                    <label class="campo__rotulo" for="observacoes">Observações</label>
                     <textarea
                         id="observacoes"
                         rows="2"
                         maxlength="2000"
                         placeholder="Informações adicionais sobre a venda (opcional)"
-                        style="width: 100%; padding: 8px; border: 1px solid #d1d5db; resize: vertical;"
+                        class="input"
+                        style="height: auto; padding: 8px 10px; resize: vertical;"
                     ></textarea>
                 </div>
 
-                <!-- AÇÕES -->
-
-                <div style="display: flex; justify-content: flex-end; gap: 8px;">
-                    <button
-                        type="button"
-                        onclick="fecharModalVenda()"
-                        style="background: #e5e7eb; border: none; padding: 10px 16px; cursor: pointer; font-weight: 500;"
-                    >
+                <footer class="formulario__acoes">
+                    <button type="button" onclick="fecharModalVenda()" class="btn btn--secundario">
                         Cancelar
                     </button>
-
-                    <button
-                        type="submit"
-                        id="btnSalvarVenda"
-                        style="background: #166534; color: #fff; border: none; padding: 10px 16px; cursor: pointer; font-weight: 600;"
-                    >
+                    <button type="submit" id="btnSalvarVenda" class="btn btn--primario">
                         Confirmar e Registrar
                     </button>
-                </div>
+                </footer>
 
             </form>
         </div>
@@ -578,9 +365,7 @@
 
                 document.getElementById('tabelaVendasBody').innerHTML = `
                     <tr>
-                        <td colspan="7" style="text-align: center; color: #991b1b; padding: 24px;">
-                            Erro ao inicializar a página: ${escaparHTML(err.message)}
-                        </td>
+                        <td colspan="7" class="vazio texto-erro">Erro ao inicializar a página: ${escaparHTML(err.message)}</td>
                     </tr>
                 `;
             }
@@ -722,9 +507,7 @@
 
                 tbody.innerHTML = `
                     <tr>
-                        <td colspan="7" style="text-align: center; color: #991b1b; padding: 24px;">
-                            Erro ao carregar vendas: ${escaparHTML(err.message)}
-                        </td>
+                        <td colspan="7" class="vazio texto-erro">Erro ao carregar vendas: ${escaparHTML(err.message)}</td>
                     </tr>
                 `;
             }
@@ -736,9 +519,7 @@
             if (!vendas || vendas.length === 0) {
                 tbody.innerHTML = `
                     <tr>
-                        <td colspan="7" style="text-align: center; color: #6b7280; padding: 24px;">
-                            Nenhuma venda registrada.
-                        </td>
+                        <td colspan="7" class="vazio">Nenhuma venda registrada.</td>
                     </tr>
                 `;
                 return;
@@ -756,7 +537,7 @@
                         <button
                             type="button"
                             onclick="verDetalhes(${Number(v.id)})"
-                            style="background: #f3f4f6; border: 1px solid #d1d5db; padding: 4px 8px; cursor: pointer; font-size: 12px;"
+                            class="acao-tabela"
                         >
                             Detalhes
                         </button>
@@ -802,7 +583,7 @@
                 alternarContaFinanceira();
                 adicionarItemLinha();
 
-                document.getElementById('modalVenda').classList.add('active');
+                document.getElementById('modalVenda').classList.remove('hidden');
 
             } catch (err) {
                 console.error('Erro ao abrir formulário de venda:', err);
@@ -811,7 +592,7 @@
         }
 
         function fecharModalVenda() {
-            document.getElementById('modalVenda').classList.remove('active');
+            document.getElementById('modalVenda').classList.add('hidden');
         }
 
         function alternarContaFinanceira() {
@@ -881,7 +662,7 @@
             div.innerHTML = `
                 <div class="item-produto">
                     <select
-                        class="campo-select item-produto-select"
+                        class="select item-produto-select"
                         required
                         onchange="atualizarInfoEstoque('${rowId}')"
                     >
@@ -892,36 +673,31 @@
 
                 <input
                     type="number"
-                    class="item-qtd"
+                    class="input item-qtd"
                     placeholder="Qtd"
                     step="0.0001"
                     min="0.0001"
                     required
                     oninput="calcularTotalGeral()"
-                    style="width: 100%; min-width: 0; padding: 8px; border: 1px solid #d1d5db;"
                 >
 
                 <input
                     type="number"
-                    class="item-preco"
+                    class="input item-preco"
                     placeholder="Preço unit."
                     step="0.0001"
                     min="0"
                     required
                     oninput="calcularTotalGeral()"
-                    style="width: 100%; min-width: 0; padding: 8px; border: 1px solid #d1d5db;"
                 >
 
-                <span
-                    class="item-subtotal"
-                    style="font-weight: 600; font-size: 13px; text-align: right;"
-                >
+                <span class="item-subtotal valor texto-forte texto-direita">
                     R$ 0,00
                 </span>
 
                 <button
                     type="button"
-                    class="btn-danger"
+                    class="acao-tabela acao-tabela--remover"
                     onclick="removerItemLinha('${rowId}')"
                     aria-label="Remover item"
                 >
