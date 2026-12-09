@@ -142,7 +142,8 @@ CREATE TABLE produtos (
     quantidade_disponivel NUMERIC(15, 4) NOT NULL DEFAULT 0.0000,
     ativo BOOLEAN NOT NULL DEFAULT TRUE,
     criado_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    CONSTRAINT uk_produto_codigo_empresa UNIQUE (empresa_id, codigo)
+    CONSTRAINT uk_produto_codigo_empresa UNIQUE (empresa_id, codigo),
+    CONSTRAINT chk_produtos_quantidade_nao_negativa CHECK (quantidade_disponivel >= 0)
 );
 
 -- Tabela de Histórico de Movimentações de Estoque
