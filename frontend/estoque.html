@@ -89,7 +89,7 @@
           </div>
           <div>
             <label class="campo__rotulo" for="prod-qtd">Quantidade inicial *</label>
-            <input type="number" step="0.01" id="prod-qtd" required value="0" class="input input--valor">
+            <input type="number" step="0.01" id="prod-qtd" required min="0" value="0" class="input input--valor">
           </div>
         </div>
         <div>
@@ -149,7 +149,11 @@
             <input type="text" id="edit-prod-categoria" class="input">
           </div>
         </div>
-        <p class="dica">A quantidade em estoque é controlada exclusivamente através das movimentações.</p>
+        <div>
+          <label class="campo__rotulo" for="edit-prod-qtd">Quantidade em estoque *</label>
+          <input type="number" step="0.01" id="edit-prod-qtd" required min="0" class="input input--valor">
+        </div>
+        <p class="dica">A quantidade pode ser ajustada diretamente. Para entradas e saídas com atualização do custo médio, use as movimentações.</p>
         <footer class="formulario__acoes" style="padding-top: 4px;">
           <button type="button" onclick="fecharModalEditar()" class="btn btn--secundario">Cancelar</button>
           <button type="submit" class="btn btn--primario">Salvar alterações</button>
@@ -284,6 +288,7 @@
       document.getElementById('edit-prod-descricao').value = produto.descricao || '';
       document.getElementById('edit-prod-unidade').value = produto.unidade || 'unidade';
       document.getElementById('edit-prod-custo').value = produto.custo_unitario;
+      document.getElementById('edit-prod-qtd').value = Number(produto.quantidade_disponivel || 0);
       document.getElementById('edit-prod-categoria').value = produto.categoria || '';
 
       document.getElementById('erro-edicao').classList.add('hidden');
@@ -301,13 +306,22 @@
       const erroDiv = document.getElementById('erro-edicao');
       erroDiv.classList.add('hidden');
 
+      const quantidade = Number(document.getElementById('edit-prod-qtd').value);
+
+      if (!Number.isFinite(quantidade) || quantidade < 0) {
+        erroDiv.textContent = 'A quantidade em estoque não pode ser negativa.';
+        erroDiv.classList.remove('hidden');
+        return;
+      }
+
       const payload = {
         codigo: document.getElementById('edit-prod-codigo').value,
         nome: document.getElementById('edit-prod-nome').value,
         descricao: document.getElementById('edit-prod-descricao').value,
         unidade: document.getElementById('edit-prod-unidade').value,
         custo_unitario: Number(document.getElementById('edit-prod-custo').value),
-        categoria: document.getElementById('edit-prod-categoria').value
+        categoria: document.getElementById('edit-prod-categoria').value,
+        quantidade_disponivel: quantidade
       };
 
       try {
@@ -363,12 +377,19 @@
     document.getElementById('form-produto').addEventListener('submit', async (e) => {
       e.preventDefault();
 
+      const quantidadeInicial = Number(document.getElementById('prod-qtd').value);
+
+      if (!Number.isFinite(quantidadeInicial) || quantidadeInicial < 0) {
+        alert('A quantidade inicial não pode ser negativa.');
+        return;
+      }
+
       const payload = {
         codigo: document.getElementById('prod-codigo').value,
         nome: document.getElementById('prod-nome').value,
         unidade: document.getElementById('prod-unidade').value,
         custo_unitario: document.getElementById('prod-custo').value,
-        quantidade_inicial: document.getElementById('prod-qtd').value,
+        quantidade_inicial: quantidadeInicial,
         categoria: document.getElementById('prod-categoria').value
       };
 

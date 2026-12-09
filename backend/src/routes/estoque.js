@@ -19,6 +19,12 @@ function dataDeHoje() {
     return `${agora.getFullYear()}-${mes}-${dia}`;
 }
 
+// Converte campos numéricos opcionais, tratando vazio/ausente como o padrão.
+function converterNumero(valor, padrao = 0) {
+    if (valor === undefined || valor === null || valor === '') return padrao;
+    return Number(valor);
+}
+
 async function buscarContaPorCodigo(client, empresaId, codigo, descricao) {
     const r = await client.query(
         `SELECT id, codigo, nome FROM plano_contas
@@ -100,6 +106,17 @@ router.post('/produtos', async (req, res) => {
         return res.status(400).json({ error: 'Código e Nome são obrigatórios.' });
     }
 
+    const custoIni = converterNumero(custo_unitario);
+    const qtdIni = converterNumero(quantidade_inicial);
+
+    if (!Number.isFinite(custoIni) || custoIni < 0) {
+        return res.status(400).json({ error: 'O custo unitário não pode ser negativo.' });
+    }
+
+    if (!Number.isFinite(qtdIni) || qtdIni < 0) {
+        return res.status(400).json({ error: 'A quantidade inicial não pode ser negativa.' });
+    }
+
     const client = await pool.connect();
     try {
         await client.query('BEGIN');
@@ -112,9 +129,6 @@ router.post('/produtos', async (req, res) => {
         if (checkDuplicado.rows.length > 0) {
             throw new Error('Já existe um produto cadastrado com este código nesta empresa.');
         }
-
-        const custoIni = Number(custo_unitario) || 0;
-        const qtdIni = Number(quantidade_inicial) || 0;
 
         // Inserir produto (certifique-se de que a tabela possui todas essas colunas no banco)
         const insertProdQuery = `
@@ -387,10 +401,23 @@ router.get('/produtos/:id', async (req, res) => {
 // 6. Editar Informações Cadastrais Completas do Produto
 router.put('/produtos/:id', async (req, res) => {
     const { empresa_id, id } = req.params;
-    const { codigo, nome, descricao, unidade, categoria, custo_unitario } = req.body;
+    const { codigo, nome, descricao, unidade, categoria, custo_unitario, quantidade_disponivel } = req.body;
 
     if (!codigo || !nome) {
         return res.status(400).json({ error: 'Código e Nome são obrigatórios.' });
+    }
+
+    const temCusto = custo_unitario !== undefined && custo_unitario !== null && custo_unitario !== '';
+    const temQuantidade = quantidade_disponivel !== undefined && quantidade_disponivel !== null && quantidade_disponivel !== '';
+    const custoNumero = temCusto ? Number(custo_unitario) : null;
+    const quantidadeNumero = temQuantidade ? Number(quantidade_disponivel) : null;
+
+    if (temCusto && (!Number.isFinite(custoNumero) || custoNumero < 0)) {
+        return res.status(400).json({ error: 'O custo unitário não pode ser negativo.' });
+    }
+
+    if (temQuantidade && (!Number.isFinite(quantidadeNumero) || quantidadeNumero < 0)) {
+        return res.status(400).json({ error: 'A quantidade em estoque não pode ser negativa.' });
     }
 
     const client = await pool.connect();
@@ -408,13 +435,15 @@ router.put('/produtos/:id', async (req, res) => {
 
         const query = `
             UPDATE produtos 
-            SET codigo = $1, nome = $2, descricao = $3, unidade = $4, categoria = $5, custo_unitario = COALESCE($6, custo_unitario)
-            WHERE id = $7 AND empresa_id = $8
+            SET codigo = $1, nome = $2, descricao = $3, unidade = $4, categoria = $5,
+                custo_unitario = COALESCE($6, custo_unitario),
+                quantidade_disponivel = COALESCE($7, quantidade_disponivel)
+            WHERE id = $8 AND empresa_id = $9
             RETURNING *;
         `;
         const { rows } = await client.query(query, [
-            codigo, nome, descricao || '', unidade || 'unidade', categoria || '', 
-            custo_unitario !== undefined ? Number(custo_unitario) : null, id, empresa_id
+            codigo, nome, descricao || '', unidade || 'unidade', categoria || '',
+            custoNumero, quantidadeNumero, id, empresa_id
         ]);
 
         if (rows.length === 0) {
